@@ -2,11 +2,33 @@
 
 C++20 경량 IDS/IPS 엔진과 후속 Python/PyTorch 보조 탐지기를 만드는 교육·연구용 프로젝트다. Suricata에서 영감을 얻은 독립 구현이다.
 
-**현재 상태(2026-11-09): C++ IPS A0~A8 개발자 검증 완료.** 최종 Debug·Release/clang-tidy·ASan/UBSan에서 동일262개 각각 전부 통과했고 실패·disabled·skip0 및 포맷 통과를 확인했다. 각 빌드의 격리 live11/NFQUEUE14/TCP·압박4시나리오도 통과했다. 기준 성능·F-01~F-06 인수 증거·실행 가이드를 저장했고 독립 최종 리뷰에서 신규 결함0건이었다. [A8 실행 증거](docs/a8-validation-2026-11-09.json)와 [사용자 자체 테스트 가이드](docs/ips-test-guide.md)를 참고한다. 다음은 사용자 자체 IPS 테스트·결과 확인이며, 명시적 AI 착수 지시 전에는 AI 개발을 시작하지 않는다.
+**현재 상태(2026-11-18): IPS A0~A8와 사용자 기본 테스트 확인 후 B0 데이터셋 검증 진행 중.** 사용자 B0 진행 지시에 따라 공식 개선 라벨의 작은 표본을 검사했다. 원본 PCAP은 아직 없어 실제 통신과 정답 라벨의 결합률은 미측정이며 **B0 미완료**다. [데이터 카드](docs/ai-data-card.md)와 [B0 검증 기록](docs/b0-validation-2026-11-18.json)을 참고한다. B1 특징 추출·모델 학습은 시작하지 않았다. 기존 [A8 실행 증거](docs/a8-validation-2026-11-09.json)와 [사용자 테스트 결과](docs/user-tests-2026-11-09.md)는 보존한다.
 
 앞서 발생했던 WSL 설치 오류와 도구 부재는 [환경 복구 전 기록](docs/a0-validation-2026-11-05.json)에, 복구 후 실제 명령과 결과는 [Linux 실행 기록](docs/a0-validation-2026-11-05-linux.json)에 보관한다.
 
 작업 규칙은 [AGENTS.md](AGENTS.md), 기능 계약은 [PROJECT_SPEC.md](PROJECT_SPEC.md), 개발 단계는 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), 코드 규칙은 [CODING_STYLE.md](CODING_STYLE.md)를 따른다.
+
+## 16특징 계산 unittest 준비 — 2026-11-18
+
+사용자 unittest 진행 지시에 따라 합성 통신 메타데이터의16특징 계산을 선행 준비했다. 신규20개와 기존 B0 18개, 총38개를 통과했다. [검사 범위·손계산 예제](docs/b1-unit-preflight.md)와 [실행 증거](docs/b1-unit-preflight-validation-2026-11-18.json)를 참고한다. 원본 PCAP·라벨 조인·B1 전체 구현은 남아 있다.
+
+```bash
+# WSL/Linux, 저장소 루트
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+## B0 데이터셋 후보 검증 — 2026-11-18
+
+후보는 CIC-IDS2017 원본 PCAP + CNS2022 Improved 라벨이다. 공식 개선 CSV에서 첫5,000행만 확보했다. 전부 BENIGN이며 현재 지원하는 IPv4 TCP/UDP 검사에 남은 행은4,977개, 미지원 프로토콜 제외는23개다. 이 숫자는 학습에 쓸 수 있다고 확정한 Flow 수가 아니다.
+
+```bash
+# WSL/Linux, 저장소 루트에서 실행. 출력 파일은 새 경로를 사용한다.
+python3 -m unittest discover -s tests -p test_b0_dataset_audit.py
+python3 tools/b0_dataset_audit.py data/b0/cns2022-wednesday-prefix.csv \
+  --capture-id CICIDS2017-Wednesday --output build-b0-work/labels-audit-local.json
+```
+
+CSV와 원본 데이터는 Git에서 제외한다. 표본이 없는 새 체크아웃에서는 단위 검사만 바로 실행할 수 있다. 표본 출처·정규화·해시·획득 범위는 데이터 카드와 검증 기록에 있다. 사용자가 등록 후 연 브라우저에서 원본 PCAP 목록을 확인했다. [접근 확인](docs/b0-registered-access-2026-11-18.md)에 별도 부분 수신403과 사용자의 수요일 원본 다운로드 보류 결정을 기록했다. 정상/공격 통신 구간을 확보해 실제 결합률·제외량을 측정해야 B0 완료를 판단할 수 있다.
 
 ## A8 종합 검증·사용자 테스트 준비 — 2026-11-09
 
@@ -17,7 +39,7 @@ C++20 경량 IDS/IPS 엔진과 후속 Python/PyTorch 보조 탐지기를 만드�
 - [기준 성능 보고서](docs/a8-performance-2026-11-09.json): Release 합성 UDP50000개/128 Flow, 룰 없음/고정 룰 warm-up 후5회씩, CPU/최대 RSS/평균 환산 비용. 실제 회선 성능이나 공격 탐지율의 증거가 아니다.
 - [기능별 인수 표](docs/test-plan.md)와 [A8 실행 증거](docs/a8-validation-2026-11-09.json): F-01~F-06 검사·입력/룰/도구/바이너리 해시·미실행 범위.
 
-다음은 사용자 자체 테스트와 결과 확인이다. 사용자가 AI 착수를 지시하기 전에는 데이터셋 준비·모델 학습·UDS를 시작하지 않는다. 고정 합성 룰 rules/a8-baseline.json을 평가 결과에 맞춰 바꾸지 않는다.
+당시 다음 단계는 사용자 자체 테스트였다. 이후 [사용자 기본 테스트 결과](docs/user-tests-2026-11-09.md)와 B0 진행 지시를 확인해 현재는 B0만 진행한다. 고정 합성 룰 rules/a8-baseline.json을 평가 결과에 맞춰 바꾸지 않는다.
 
 ## A7 NFQUEUE Inline IPS — 2026-11-08
 

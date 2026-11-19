@@ -1,5 +1,31 @@
 # 테스트 계획과 실제 검증
 
+## B0 등록 접근 확인 — 2026-11-18
+
+실제 등록 브라우저에서 원본 PCAP5개/대응 MD5 파일 목록을 관측했다. 수요일 링크의 별도 HEAD,64byte Range GET,MD5 256byte Range GET은3개 모두 HTTP403으로 거부되어 파일 본문0bytes였다. 부분 다운로드·파일 무결성·라벨 조인 성공으로 집계하지 않는다. [접근 증거](b0-registered-access-2026-11-18.json)와 [남은 결정](b0-registered-access-2026-11-18.md)을 별도로 보존했다. 계산기/기존38개 unittest의 소스는 변경하지 않았다.
+
+## 합성16특징 unittest — 2026-11-18
+
+사용자 unittest 지시에 따른 제한된 선행 준비다. `python3 -m unittest discover -s tests -p 'test_*.py' -v`로 신규20개+기존 B0 18개=38개 전부 통과했다. 최초 모듈 부재 RED(기존18통과+새모듈 import오류1) 후 참조 계산기를 구현했다. [손계산 정답과 범위](b1-unit-preflight.md), [실행 증거](b1-unit-preflight-validation-2026-11-18.json)를 보관한다.
+
+전체16벡터·순서/버전, 최초방향/역방향,UDP,빈 방향,0초/1µs,역행 시각,반복 패킷,복합flags,FIN/RST유지,불변 prefix,혼합tuple/프로토콜,120초 경계/활동 갱신,잘못된 메타데이터를 검사했다. 단위 기대값은 손계산 상수, 정수 exact/소수 abs1e-9 rel1e-12다. 원본 PCAP/라벨/C++ 동등성은 이번 통과 범위에 포함하지 않는다.
+
+## B0 라벨 표본 검사 — 2026-11-18
+
+현재는 **원본 PCAP 없이 가능한 준비 검증**이다. [B0 실행 기록](b0-validation-2026-11-18.json)과 [데이터 카드](ai-data-card.md)에 실제 관측과 미실행을 구분한다.
+
+```bash
+python3 -m unittest discover -s tests -p test_b0_dataset_audit.py
+python3 tools/b0_dataset_audit.py data/b0/cns2022-wednesday-prefix.csv \
+  --capture-id CICIDS2017-Wednesday --output build-b0-work/labels-audit-local.json
+```
+
+단위 검사는 정확한 UTCµs, Attempted 두 신호·불일치, 미확인 라벨, 잘못된 주소/숫자/프로토콜, 비유한 참조 값, 중복/충돌, 역방향·재사용 tuple, 분할 간 그룹 누수, 손상/중복/누락 CSV 헤더, 여분 필드, 행 제한, 기존 보고서 보존을 다룬다. 최초 모듈 부재 RED→14 GREEN 후 닫히지 않은 헤더 따옴표의 원시 csv.Error를 재현해 RED→15 GREEN으로 수정했다. 최종 리뷰의 숫자 밑줄 허용 문제는18개 중2개 실패로 재현한 뒤 결합 필드·참조 수치의 숫자 표기를 공통 검증해18개 전부 통과했다. 정상 정수/소수/지수 표기와 NaN/Infinity 분류도 유지했다. CLI는 실제 표본 성공, 기존 보고서 보존, 파일 부재, 손상 헤더의 실패 경로4개를 확인했다.
+
+실제 표본5,000행/91열: TCP904+UDP4,073=4,977행, 미지원 Protocol0의22행+ICMP1행=23행. 전부 BENIGN이며 중복 interval·충돌·Attempted·invalid는0이다. 그룹2,589개 중 tuple 재사용 그룹1,074개다. CSV 표본 검사는 PCAP 결합률이 아니다. PCAP·공격 표본·공격 실행 세션별 분할·개선 데이터 사용 조건은 미확정이며 B0 인수 기준이 남아 있다.
+
+C++ 엔진/룰/A8 증거는 변경하지 않는다. 이번 Python/문서 변경 때문에 기존 C++ 전체 검사를 재실행하지 않으며 기존 소스85개의 A8 해시 보존을 확인한다. 원본 PCAP 확보 후에는 작은 정상+공격 구간에서 결합 분모, 단일/다중/미매칭, 중복/충돌/Attempted/경계 잘림 제외량을 실제 측정한다.
+
 ## A8 종합 검증 — 2026-11-09
 
 **A8 및 C++ A단계 개발자 검증 완료.** Debug·Release/strict clang-tidy·ASan/UBSan에서 동일262개 각각 전부 통과, 실패·disabled·skip0, 포맷 통과. 각 빌드의 실제 격리 live11/NFQUEUE14/TCP3·수신 압박1도 모두 통과했다. [설계](superpowers/specs/2026-11-08-a8-design.md), [계획](superpowers/plans/2026-11-08-a8.md), [사용자 자체 테스트 가이드](ips-test-guide.md)를 따른다.

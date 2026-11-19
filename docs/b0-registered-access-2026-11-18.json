@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-18",
+  "browser_registered_listing_observed": true,
+  "browser_pcap_names": [
+    "Friday-WorkingHours.pcap",
+    "Monday-WorkingHours.pcap",
+    "Thursday-WorkingHours.pcap",
+    "Tuesday-WorkingHours.pcap",
+    "Wednesday-workingHours.pcap"
+  ],
+  "browser_listing": "https://cicresearch.ca/CICDataset/CIC-IDS-2017/browse.php?p=CIC-IDS-2017%2FPCAPs",
+  "cookies_or_credentials_exported": false,
+  "full_pcap_downloaded": false,
+  "probes": [
+    {
+      "url": "https://cicresearch.ca/CICDataset/CIC-IDS-2017/download.php?file=CIC-IDS-2017%2FPCAPs%2FWednesday-workingHours.pcap",
+      "method": "HEAD",
+      "status": 403,
+      "error": "HTTP Error 403: Forbidden",
+      "body_bytes_read": 0
+    },
+    {
+      "url": "https://cicresearch.ca/CICDataset/CIC-IDS-2017/download.php?file=CIC-IDS-2017%2FPCAPs%2FWednesday-workingHours.pcap",
+      "method": "GET",
+      "status": 403,
+      "error": "HTTP Error 403: Forbidden",
+      "body_bytes_read": 0
+    },
+    {
+      "url": "https://cicresearch.ca/CICDataset/CIC-IDS-2017/download.php?file=CIC-IDS-2017%2FPCAPs%2FWednesday-workingHours.md5",
+      "method": "GET",
+      "status": 403,
+      "error": "HTTP Error 403: Forbidden",
+      "body_bytes_read": 0
+    }
+  ],
+  "user_decision": {
+    "choice": "defer_download",
+    "automatic_retry": false,
+    "download_started": false,
+    "scope": "Wednesday PCAP and checksum",
+    "date": "2026-11-18"
+  }
+}

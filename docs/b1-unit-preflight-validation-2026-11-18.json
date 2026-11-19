@@ -1,0 +1,264 @@
+{
+  "date": "2026-11-18",
+  "stage": "synthetic_unittest_preflight",
+  "result": "prepared_tests_passed",
+  "B0": "incomplete",
+  "B1": "incomplete",
+  "authorization": "User approved unittest preparation for the discussed synthetic16-feature tests; no full B1/data pipeline approval",
+  "python": "3.12.3 (main, Jul 15 2026, 23:46:41) [GCC 13.3.0]",
+  "baseline_head": "667bd10558e0b3eafbd36b3c98122c0b5f43afdc",
+  "tests": {
+    "command": "python3 -m unittest discover -s tests -p 'test_*.py' -v",
+    "total": 38,
+    "new": 20,
+    "existing_B0": 18,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "exit_code": 0,
+    "test_ids": [
+      "test_b0_dataset_audit.DatasetAuditTests.test_duplicate_interval_with_conflicting_labels_is_not_selected",
+      "test_b0_dataset_audit.DatasetAuditTests.test_duplicate_or_missing_headers_are_rejected",
+      "test_b0_dataset_audit.DatasetAuditTests.test_either_attempted_signal_excludes_and_mismatch_is_visible",
+      "test_b0_dataset_audit.DatasetAuditTests.test_existing_report_is_preserved",
+      "test_b0_dataset_audit.DatasetAuditTests.test_extra_csv_field_is_rejected",
+      "test_b0_dataset_audit.DatasetAuditTests.test_group_leakage_between_partitions_is_rejected",
+      "test_b0_dataset_audit.DatasetAuditTests.test_invalid_join_fields_are_counted_not_truncated",
+      "test_b0_dataset_audit.DatasetAuditTests.test_malformed_numeric_spelling_is_not_a_valid_join_key",
+      "test_b0_dataset_audit.DatasetAuditTests.test_malformed_reference_numbers_are_excluded",
+      "test_b0_dataset_audit.DatasetAuditTests.test_nonfinite_reference_features_are_flagged_without_imputation",
+      "test_b0_dataset_audit.DatasetAuditTests.test_reverse_and_reused_tuple_share_one_conservative_group",
+      "test_b0_dataset_audit.DatasetAuditTests.test_row_budget_is_not_reported_as_complete_input",
+      "test_b0_dataset_audit.DatasetAuditTests.test_standard_numeric_forms_and_nonfinite_classification_are_preserved",
+      "test_b0_dataset_audit.DatasetAuditTests.test_unclosed_header_quote_is_a_validation_error",
+      "test_b0_dataset_audit.DatasetAuditTests.test_unknown_and_misspelled_labels_never_become_benign",
+      "test_b0_dataset_audit.DatasetAuditTests.test_unsupported_protocol_and_ipv6_are_distinct_from_invalid",
+      "test_b0_dataset_audit.DatasetAuditTests.test_utc_microseconds_are_exact",
+      "test_b0_dataset_audit.DatasetAuditTests.test_valid_labels_do_not_claim_pcap_match",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_basic_conversation_all_sixteen_hand_calculated_values",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_empty_input_is_rejected_not_zero_vector",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_feature_order_version_and_no_identifiers_or_labels",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_fin_rst_do_not_immediately_split_same_tuple_within_idle_window",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_first_observation_defines_direction_even_when_address_sorts_last",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_first_response_can_become_forward_without_assuming_client",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_generator_and_list_inputs_produce_same_values",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_idle_expiry_at_exact_boundary_is_rejected",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_idle_uses_activity_not_absolute_age",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_invalid_metadata_is_rejected",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_microsecond_time_is_converted_to_ms_and_seconds_correctly",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_mixed_tuple_or_protocol_is_rejected_instead_of_combined",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_multiple_tcp_flag_bits_are_counted_independently",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_out_of_order_time_uses_zero_gap_and_does_not_rewind_last_time",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_packet_and_snapshot_are_immutable_and_mapping_is_independent",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_repeated_observed_packet_is_counted_again",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_simultaneous_packets_use_fixed_one_microsecond_rate_denominator",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_single_packet_empty_reverse_and_zero_duration_are_finite",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_snapshot_is_owned_and_cannot_gain_future_packets",
+      "test_flow_feature_preflight.FeaturePreflightTests.test_udp_has_zero_tcp_flags_and_ip_length_bytes"
+    ]
+  },
+  "red_green": {
+    "baseline": "18 existing unittest pass; wrapper metadata-name collision after test success, existing baseline snapshot preserved",
+    "red": "18 existing pass + missing newmodule importerror1, unittest exit1",
+    "green": "all new and existing tests pass",
+    "log": {
+      "path": "build-b1-preflight-work/green.log",
+      "sha256": "a21a420bdc0a53abb3726e4be0c121acbcc7ad3a05430f7fe01022615c2a910f"
+    }
+  },
+  "candidate_contract": {
+    "version": "flow-v1-unit-preflight-1",
+    "rate_epsilon_seconds": 1e-06,
+    "idle_boundary_us": 120000000,
+    "input": "decoded synthetic IPv4 TCP/UDP metadata for one observed Flow prefix",
+    "feature_order_source": "PROJECT_SPEC.md8.1",
+    "count_bytes_flags": "int",
+    "times_means_rates": "float",
+    "integer_comparison": "exact",
+    "float_abs_tolerance": 1e-09,
+    "float_rel_tolerance": 1e-12
+  },
+  "py_compile": {
+    "files": 2,
+    "exit_code": 0
+  },
+  "review": {
+    "reviewer": "/root/feature_preflight_review",
+    "root_disposition": "Declined items remain unimplemented actual-data/later-stage scope; no B0/B1/C2 criteria waived",
+    "original_findings": {
+      "minor": 2,
+      "important": 1,
+      "critical": 0
+    },
+    "declined_to_judge": [
+      "RawPCAP parsing",
+      "actual label join/distribution/split",
+      "model performance",
+      "C++ parity",
+      "real-time scheduling/concurrency"
+    ],
+    "important_fixed": 1,
+    "fix": "Recorded test IDs use complete module.Class.method without repeating method name",
+    "rereview": false,
+    "important_remaining": 0,
+    "fresh_context": true,
+    "fix_verification": {
+      "green": "independent evidence check passed;38IDs match discoverable cases",
+      "red": "independent evidence check failed"
+    },
+    "model": "gpt-6.2-astra",
+    "deferred_minors": [
+      {
+        "issue": "Zero/one-packet mean wording ambiguous; actual one-packet length mean is packet length and IAT is zero",
+        "path": "docs/superpowers/specs/2026-11-18-b1-unit-preflight-design.md"
+      },
+      {
+        "issue": "Oracle helper zip is not strict and float expectations do not check exact type; current oracle vectors have16entries",
+        "path": "tests/test_flow_feature_preflight.py"
+      }
+    ],
+    "status": "completed_one_fix_pass"
+  },
+  "consistency": {
+    "local_links": 199,
+    "missing_links": [],
+    "git_diff_check_exit": 0,
+    "git_environment": "native Windows Git/repository settings",
+    "a8_sources_preserved": 85,
+    "B0_artifacts_preserved": [
+      {
+        "sha256": "f26898f127152a9140ddb08a7441298192b6fdbea9ad7a256988abe1d5f9c7cc",
+        "path": ".gitignore"
+      },
+      {
+        "sha256": "aecce54794c330e50452d003e3aafa2c3334931144de0e113b1d7eac32492447",
+        "path": "tools/b0_dataset_audit.py"
+      },
+      {
+        "sha256": "f3ff370d677cf58245804702f3e1941a226e7da5e9d559da56fd1124e19fac32",
+        "path": "tests/test_b0_dataset_audit.py"
+      },
+      {
+        "sha256": "88998247626b0b86c09e6b77f1ec8fe52693e2d65156c25d52f7be8fc69c5aa1",
+        "path": "docs/b0-validation-2026-11-18.json"
+      },
+      {
+        "sha256": "490248f7742e2ba03f96277f195089658d046c6979a5080f1e9aceca67c5ffa3",
+        "path": "docs/ai-data-card.md"
+      },
+      {
+        "sha256": "16e63ae3921e52ca41ee7180ab703a318c4d50fac308d5999e7af7927d112f50",
+        "path": "docs/b0-acquisition-script-2026-11-18.py"
+      }
+    ]
+  },
+  "rulings": [
+    {
+      "decision": "Limited synthetic test preparation before B0",
+      "cost": "Does not establish B0/B1 actual-data acceptance"
+    },
+    {
+      "decision": "Decoded metadata input/current checkout",
+      "cost": "No raw PCAP parser or C++16feature parity verification"
+    },
+    {
+      "decision": "Candidate1microsecond rate minimum",
+      "cost": "Real distribution and tensor dtype require later verification"
+    }
+  ],
+  "not_run": [
+    "raw PCAP parsing",
+    "actual benign/attack label join",
+    "real dataset distribution and split",
+    "C++16feature parity (C2)",
+    "model training/scaler",
+    "C++ suite rerun (sources unchanged)",
+    "Ruff (not installed)"
+  ],
+  "source_hashes": [
+    {
+      "path": "tools/flow_feature_preflight.py",
+      "sha256": "9cf8c9da61edb45e200e0e59dd4059889409bb846d87d9fc3484cb0ef1c8d7a2"
+    },
+    {
+      "path": "tests/test_flow_feature_preflight.py",
+      "sha256": "3f997e7111fce5a035fe29805a6eae022aac72d26ca9d7e6c6c29a1a7d84bd1b"
+    }
+  ],
+  "document_hashes": [
+    {
+      "path": "README.md",
+      "sha256": "09029b0911f757aed3c14960086d59a77692b68c2fa1160a80edc6140ad88883"
+    },
+    {
+      "path": "IMPLEMENTATION_PLAN.md",
+      "sha256": "4d9179213af4f7d944a7c046da6e470d42f23a0491d55e171af6b908c50dba30"
+    },
+    {
+      "path": "docs/b1-unit-preflight.md",
+      "sha256": "585ebf1f67e9821afee1815fc80dfba86faa4fa8d5a862f8262b4ac0b89ddd54"
+    },
+    {
+      "path": "docs/design-decisions.md",
+      "sha256": "679b1de439a5a328ea6af83d9a5d10eafa61078928709e2a2d095d53057015db"
+    },
+    {
+      "path": "docs/known-limitations.md",
+      "sha256": "a73b56025410de2ded4537177dc1dd13cf67c334de6b139cdc835d26107b3079"
+    },
+    {
+      "path": "docs/test-plan.md",
+      "sha256": "8bcfb88e1469c5a158259eff01ef38f040400df06853f6301e6ff8c9098b258a"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-18-b1-unit-preflight-design.md",
+      "sha256": "3daee1a60c5e36a306021048f0662b0cfe50c5118254e5c2afaf36f53fe1eb5e"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-18-b1-unit-preflight.md",
+      "sha256": "3c081d3e16786b7ee5f4f154ab14f00f79e443cdc4c692b65924a79e17a58dd4"
+    }
+  ],
+  "local_evidence_hashes": [
+    {
+      "path": "build-b1-preflight-work/baseline.log",
+      "sha256": "48bb8af0e685064d3a0a8333179111cbf87c4a80d6bbf55136421a409842bcee"
+    },
+    {
+      "path": "build-b1-preflight-work/red.log",
+      "sha256": "05f5976371f04a4d60f643ed2a242dd8fd0558e69ad2a6be20112048ee22d66e"
+    },
+    {
+      "path": "build-b1-preflight-work/green.log",
+      "sha256": "a21a420bdc0a53abb3726e4be0c121acbcc7ad3a05430f7fe01022615c2a910f"
+    },
+    {
+      "path": "build-b1-preflight-work/evidence-ids-red.log",
+      "sha256": "12eeafe525c7221c446a9ba18ecb657fe6193dfa1d492cdbbaad1e12f3297418"
+    },
+    {
+      "path": "build-b1-preflight-work/evidence-ids-green.log",
+      "sha256": "24c88ea96b1a97fdeecb1c53ac8b61c518b07cff64838240dbd7d1f093d67c2c"
+    },
+    {
+      "path": "build-b1-preflight-work/review.json",
+      "sha256": "3e436a8f222d4fd01aad33fafe7ea120b3929a60d0ba98957bf83f540db3bab1"
+    }
+  ],
+  "log_hashes": [
+    {
+      "path": "build-b1-preflight-work/baseline.log",
+      "sha256": "48bb8af0e685064d3a0a8333179111cbf87c4a80d6bbf55136421a409842bcee"
+    },
+    {
+      "path": "build-b1-preflight-work/red.log",
+      "sha256": "05f5976371f04a4d60f643ed2a242dd8fd0558e69ad2a6be20112048ee22d66e"
+    },
+    {
+      "path": "build-b1-preflight-work/green.log",
+      "sha256": "a21a420bdc0a53abb3726e4be0c121acbcc7ad3a05430f7fe01022615c2a910f"
+    }
+  ],
+  "commit_created": false,
+  "pushed": false
+}

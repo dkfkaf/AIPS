@@ -1,0 +1,636 @@
+{
+  "date": "2026-11-18",
+  "timezone": "Asia/Seoul",
+  "stage": "B0",
+  "result": "incomplete",
+  "prepared_work": "verified",
+  "candidate": "UNB CIC-IDS2017 raw PCAP + CNS2022 Improved CIC-IDS2017 labels; not finalized",
+  "baseline_head": "667bd10558e0b3eafbd36b3c98122c0b5f43afdc",
+  "authorized_scope": "B0 only after IPS user tests and explicit B0 start/resume; no B1 or training",
+  "data_card": "docs/ai-data-card.md",
+  "remaining_gates": [
+    "Original PCAP unavailable; user confirmed none held. Registration not submitted.",
+    "Small actual benign and attack PCAP samples with corrected labels, matching rate and exclusions not measured.",
+    "Actual attack-execution grouping and per-split class/scenario distribution not validated.",
+    "Independent improved-CSV reuse/redistribution terms remain unresolved; original UNB terms do not automatically transfer."
+  ],
+  "official_sources_confirmed": [
+    "https://www.unb.ca/cic/datasets/ids-2017.html",
+    "https://www.unb.ca/cic/datasets/index.html",
+    "https://cicresearch.ca/CICDataset/CIC-IDS-2017/",
+    "https://intrusion-detection.distrinet-research.be/CNS2022/Dataset_Download.html",
+    "https://intrusion-detection.distrinet-research.be/CNS2022/Tools_Documentation.html",
+    "https://intrusion-detection.distrinet-research.be/CNS2022/CICIDS2017.html"
+  ],
+  "access": {
+    "official_form_get": 200,
+    "server_error_text_initially_hidden": true,
+    "registration_submitted": false,
+    "unregistered_browse_head": 403,
+    "user_has_original_pcap": false,
+    "post_registration_file_access": "not_tested"
+  },
+  "acquisition": {
+    "date": "2026-11-18",
+    "url": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip",
+    "archive_bytes": 343549013,
+    "archive_etag": "\"147a2455-5fa525a6eab30\"",
+    "member": "wednesday.csv",
+    "member_uncompressed_bytes": 291290505,
+    "member_compressed_bytes": 89163460,
+    "member_crc32_metadata": "f5b1c8f4",
+    "member_crc_verified": false,
+    "archive_sha256": null,
+    "bytes_received": 1049108,
+    "ranges": [
+      [
+        343548991,
+        343549012
+      ],
+      [
+        343548971,
+        343549012
+      ],
+      [
+        343548545,
+        343549012
+      ],
+      [
+        254384994,
+        254909281
+      ],
+      [
+        254905261,
+        255429548
+      ]
+    ],
+    "row_policy": "first 5000 source rows; normalized CSV serialization; join feasibility only",
+    "rows": 5000,
+    "header": [
+      "id",
+      "Flow ID",
+      "Src IP",
+      "Src Port",
+      "Dst IP",
+      "Dst Port",
+      "Protocol",
+      "Timestamp",
+      "Flow Duration",
+      "Total Fwd Packet",
+      "Total Bwd packets",
+      "Total Length of Fwd Packet",
+      "Total Length of Bwd Packet",
+      "Fwd Packet Length Max",
+      "Fwd Packet Length Min",
+      "Fwd Packet Length Mean",
+      "Fwd Packet Length Std",
+      "Bwd Packet Length Max",
+      "Bwd Packet Length Min",
+      "Bwd Packet Length Mean",
+      "Bwd Packet Length Std",
+      "Flow Bytes/s",
+      "Flow Packets/s",
+      "Flow IAT Mean",
+      "Flow IAT Std",
+      "Flow IAT Max",
+      "Flow IAT Min",
+      "Fwd IAT Total",
+      "Fwd IAT Mean",
+      "Fwd IAT Std",
+      "Fwd IAT Max",
+      "Fwd IAT Min",
+      "Bwd IAT Total",
+      "Bwd IAT Mean",
+      "Bwd IAT Std",
+      "Bwd IAT Max",
+      "Bwd IAT Min",
+      "Fwd PSH Flags",
+      "Bwd PSH Flags",
+      "Fwd URG Flags",
+      "Bwd URG Flags",
+      "Fwd RST Flags",
+      "Bwd RST Flags",
+      "Fwd Header Length",
+      "Bwd Header Length",
+      "Fwd Packets/s",
+      "Bwd Packets/s",
+      "Packet Length Min",
+      "Packet Length Max",
+      "Packet Length Mean",
+      "Packet Length Std",
+      "Packet Length Variance",
+      "FIN Flag Count",
+      "SYN Flag Count",
+      "RST Flag Count",
+      "PSH Flag Count",
+      "ACK Flag Count",
+      "URG Flag Count",
+      "CWR Flag Count",
+      "ECE Flag Count",
+      "Down/Up Ratio",
+      "Average Packet Size",
+      "Fwd Segment Size Avg",
+      "Bwd Segment Size Avg",
+      "Fwd Bytes/Bulk Avg",
+      "Fwd Packet/Bulk Avg",
+      "Fwd Bulk Rate Avg",
+      "Bwd Bytes/Bulk Avg",
+      "Bwd Packet/Bulk Avg",
+      "Bwd Bulk Rate Avg",
+      "Subflow Fwd Packets",
+      "Subflow Fwd Bytes",
+      "Subflow Bwd Packets",
+      "Subflow Bwd Bytes",
+      "FWD Init Win Bytes",
+      "Bwd Init Win Bytes",
+      "Fwd Act Data Pkts",
+      "Fwd Seg Size Min",
+      "Active Mean",
+      "Active Std",
+      "Active Max",
+      "Active Min",
+      "Idle Mean",
+      "Idle Std",
+      "Idle Max",
+      "Idle Min",
+      "ICMP Code",
+      "ICMP Type",
+      "Total TCP Flow Time",
+      "Label",
+      "Attempted Category"
+    ],
+    "labels": {
+      "BENIGN": 5000
+    },
+    "first_rows": [
+      {
+        "id": "1",
+        "Flow ID": "192.168.10.9-52.197.242.182-13793-443-6",
+        "Src IP": "192.168.10.9",
+        "Src Port": "13793",
+        "Dst IP": "52.197.242.182",
+        "Dst Port": "443",
+        "Protocol": "6",
+        "Timestamp": "2017-07-05 11:43:34.783702",
+        "Flow Duration": "187889",
+        "Total TCP Flow Time": "187889",
+        "Label": "BENIGN",
+        "Attempted Category": "-1"
+      },
+      {
+        "id": "2",
+        "Flow ID": "192.168.10.9-52.197.242.182-13793-443-6",
+        "Src IP": "192.168.10.9",
+        "Src Port": "13793",
+        "Dst IP": "52.197.242.182",
+        "Dst Port": "443",
+        "Protocol": "6",
+        "Timestamp": "2017-07-05 11:43:35.484765",
+        "Flow Duration": "187758",
+        "Total TCP Flow Time": "187758",
+        "Label": "BENIGN",
+        "Attempted Category": "-1"
+      },
+      {
+        "id": "3",
+        "Flow ID": "192.168.10.9-54.65.28.113-13794-443-6",
+        "Src IP": "192.168.10.9",
+        "Src Port": "13794",
+        "Dst IP": "54.65.28.113",
+        "Dst Port": "443",
+        "Protocol": "6",
+        "Timestamp": "2017-07-05 11:43:36.375217",
+        "Flow Duration": "189882",
+        "Total TCP Flow Time": "189882",
+        "Label": "BENIGN",
+        "Attempted Category": "-1"
+      }
+    ],
+    "sample": "data/b0/cns2022-wednesday-prefix.csv",
+    "sha256": "ddf31d3da5d71abe6b62aff30e6f0e159cf93c09688e142be73aebefebc2982f",
+    "earlier_metadata_probe_bytes": 488,
+    "acquisition_budget_bytes": 8388608,
+    "script_snapshot": {
+      "path": "docs/b0-acquisition-script-2026-11-18.py",
+      "bytes": 4699,
+      "sha256": "16e63ae3921e52ca41ee7180ab703a318c4d50fac308d5999e7af7927d112f50"
+    },
+    "normalization": "csv.DictWriter, UTF-8 without BOM, LF, source fields/header/order preserved",
+    "source_and_sample_byte_identity": false,
+    "full_archive_downloaded": false,
+    "original_pcap_downloaded": false
+  },
+  "actual_label_audit": {
+    "readiness": "incomplete",
+    "scope": "CSV label readiness only; not training or actual PCAP matching",
+    "capture_id": "CICIDS2017-Wednesday",
+    "source": {
+      "path": "data/b0/cns2022-wednesday-prefix.csv",
+      "bytes": 2578249,
+      "sha256": "ddf31d3da5d71abe6b62aff30e6f0e159cf93c09688e142be73aebefebc2982f"
+    },
+    "rows": 5000,
+    "header_columns": 91,
+    "header": [
+      "id",
+      "Flow ID",
+      "Src IP",
+      "Src Port",
+      "Dst IP",
+      "Dst Port",
+      "Protocol",
+      "Timestamp",
+      "Flow Duration",
+      "Total Fwd Packet",
+      "Total Bwd packets",
+      "Total Length of Fwd Packet",
+      "Total Length of Bwd Packet",
+      "Fwd Packet Length Max",
+      "Fwd Packet Length Min",
+      "Fwd Packet Length Mean",
+      "Fwd Packet Length Std",
+      "Bwd Packet Length Max",
+      "Bwd Packet Length Min",
+      "Bwd Packet Length Mean",
+      "Bwd Packet Length Std",
+      "Flow Bytes/s",
+      "Flow Packets/s",
+      "Flow IAT Mean",
+      "Flow IAT Std",
+      "Flow IAT Max",
+      "Flow IAT Min",
+      "Fwd IAT Total",
+      "Fwd IAT Mean",
+      "Fwd IAT Std",
+      "Fwd IAT Max",
+      "Fwd IAT Min",
+      "Bwd IAT Total",
+      "Bwd IAT Mean",
+      "Bwd IAT Std",
+      "Bwd IAT Max",
+      "Bwd IAT Min",
+      "Fwd PSH Flags",
+      "Bwd PSH Flags",
+      "Fwd URG Flags",
+      "Bwd URG Flags",
+      "Fwd RST Flags",
+      "Bwd RST Flags",
+      "Fwd Header Length",
+      "Bwd Header Length",
+      "Fwd Packets/s",
+      "Bwd Packets/s",
+      "Packet Length Min",
+      "Packet Length Max",
+      "Packet Length Mean",
+      "Packet Length Std",
+      "Packet Length Variance",
+      "FIN Flag Count",
+      "SYN Flag Count",
+      "RST Flag Count",
+      "PSH Flag Count",
+      "ACK Flag Count",
+      "URG Flag Count",
+      "CWR Flag Count",
+      "ECE Flag Count",
+      "Down/Up Ratio",
+      "Average Packet Size",
+      "Fwd Segment Size Avg",
+      "Bwd Segment Size Avg",
+      "Fwd Bytes/Bulk Avg",
+      "Fwd Packet/Bulk Avg",
+      "Fwd Bulk Rate Avg",
+      "Bwd Bytes/Bulk Avg",
+      "Bwd Packet/Bulk Avg",
+      "Bwd Bulk Rate Avg",
+      "Subflow Fwd Packets",
+      "Subflow Fwd Bytes",
+      "Subflow Bwd Packets",
+      "Subflow Bwd Bytes",
+      "FWD Init Win Bytes",
+      "Bwd Init Win Bytes",
+      "Fwd Act Data Pkts",
+      "Fwd Seg Size Min",
+      "Active Mean",
+      "Active Std",
+      "Active Max",
+      "Active Min",
+      "Idle Mean",
+      "Idle Std",
+      "Idle Max",
+      "Idle Min",
+      "ICMP Code",
+      "ICMP Type",
+      "Total TCP Flow Time",
+      "Label",
+      "Attempted Category"
+    ],
+    "raw_label_counts": {
+      "BENIGN": 5000
+    },
+    "structurally_supported_rows": 4977,
+    "eligible_label_rows": 4977,
+    "eligible_label_counts": {
+      "BENIGN": 4977
+    },
+    "exclusive_exclusions": {
+      "invalid": 0,
+      "unsupported": 23,
+      "duplicate_interval": 0,
+      "unknown_label": 0,
+      "attempted": 0,
+      "nonfinite": 0,
+      "nonnumeric_reference": 0,
+      "zero_port": 0
+    },
+    "invalid_reasons": {},
+    "flags": {
+      "attempted_rows": 0,
+      "attempted_annotation_mismatch": 0,
+      "nonfinite_rows": 0,
+      "nonnumeric_reference_rows": 0,
+      "zero_transport_port_rows": 0
+    },
+    "min_start_utc": "2017-07-05T11:42:42.282021+00:00",
+    "max_end_utc": "2017-07-05T12:23:45.929800+00:00",
+    "flow_groups": 2589,
+    "reused_tuple_groups": 1074,
+    "mixed_label_tuple_groups": 0,
+    "duplicate_interval_groups": 0,
+    "duplicate_extra_rows": 0,
+    "conflicting_interval_groups": 0,
+    "group_policy": "capture_id + canonical numeric IPv4 endpoint pair + protocol; reused tuples stay together",
+    "actual_ml_partitions_created": false,
+    "attack_session_grouping": "not_validated",
+    "pcap_label_join": {
+      "status": "not_run",
+      "reason": "original_pcap_missing",
+      "denominator_flows": null,
+      "matched_flows": null,
+      "match_rate": null,
+      "excluded_flows": null
+    }
+  },
+  "raw_protocol_counts": {
+    "6": 904,
+    "17": 4073,
+    "0": 22,
+    "1": 1
+  },
+  "synthetic_unit_and_cli_verification": {
+    "unit_tests": {
+      "command": "python3 -m unittest discover -s tests -p test_b0_dataset_audit.py",
+      "exit_code": 0,
+      "tests": 18,
+      "failed": 0,
+      "skipped": 0,
+      "output": "..................\n----------------------------------------------------------------------\nRan 18 tests in 0.021s\n\nOK"
+    },
+    "py_compile": {
+      "exit_code": 0,
+      "files": 2
+    },
+    "cli_cases": [
+      {
+        "name": "actual_csv_audit",
+        "expected_exit": 0,
+        "actual_exit": 0
+      },
+      {
+        "name": "existing_report_preserved",
+        "expected_exit": 2,
+        "actual_exit": 2
+      },
+      {
+        "name": "missing_input",
+        "expected_exit": 1,
+        "actual_exit": 1
+      },
+      {
+        "name": "malformed_header",
+        "expected_exit": 1,
+        "actual_exit": 1
+      }
+    ],
+    "a8_source_hashes": {
+      "checked": 85,
+      "mismatches": []
+    },
+    "sample_hash_matches_acquisition": true,
+    "ruff": "not_installed"
+  },
+  "red_green": [
+    {
+      "case": "initial API",
+      "red": "module import missing",
+      "green_tests": 14
+    },
+    {
+      "case": "malformed header quote",
+      "red_tests": 15,
+      "red_errors": 1,
+      "red_error": "raw csv.Error unexpected end of data",
+      "green_tests": 15,
+      "fix": "translate header parsing csv.Error to ValueError with malformed_csv reason"
+    },
+    {
+      "case": "Decimal accepts malformed underscore numeric spellings",
+      "red_tests": 18,
+      "red_failures": 2,
+      "green_tests": 18,
+      "green_failures": 0,
+      "fix": "shared lexical grammar before Decimal conversion for join keys and numeric references"
+    }
+  ],
+  "review": {
+    "status": "completed_one_fix_pass",
+    "reviewer": "/root/b0_final_review",
+    "fresh_context": true,
+    "read_only": true,
+    "original_findings": {
+      "critical": 0,
+      "important": 1,
+      "minor": 2
+    },
+    "important_fixed": 1,
+    "important_remaining": 0,
+    "fix": "Shared numeric spelling gate rejects underscores before Decimal parsing in join keys and numeric references",
+    "regression_evidence": {
+      "red_tests": 18,
+      "red_failures": 2,
+      "green_tests": 18,
+      "green_failures": 0,
+      "cli_cases_passed": 4
+    },
+    "rereview_performed": false,
+    "deferred_minors": [
+      {
+        "path": "tools/b0_dataset_audit.py",
+        "issue": "Whitespace-only Flow ID passes required identifier check; tuple key is independent"
+      },
+      {
+        "path": "docs/b0-acquisition-script-2026-11-18.py",
+        "issue": "Historical snapshot can overwrite acquisition manifest if sample alone was removed; preserves existing sample"
+      }
+    ],
+    "declined_to_judge_disposition": "Accepted as actual B0 blockers or later stages, not waived: original-PCAP joining, actual attack grouping/distributions, full-archive integrity, improved-data rights, ML features/split/training",
+    "stage_acceptance": "B0 incomplete; prepared-work handoff only"
+  },
+  "consistency": {
+    "markdown_local_links_checked": 186,
+    "missing": [],
+    "git_diff_check_exit": 0,
+    "git_check_environment": "Windows Git with repository configuration",
+    "a8_source_hashes": {
+      "checked": 85,
+      "mismatches": []
+    },
+    "preserved_evidence": [
+      {
+        "path": "docs/a8-validation-2026-11-09.json",
+        "bytes": 41945,
+        "sha256": "9d4017930f81e805c5911bf1789e7c4259e264d66646f3023136a69bf8bf55eb"
+      },
+      {
+        "path": "docs/a8-performance-2026-11-09.json",
+        "bytes": 18903,
+        "sha256": "5aa7b4b419e70995d4700a5a794339b09cedcd2ff1fc5234e7cc92e6b70a3443"
+      },
+      {
+        "path": "docs/user-tests-2026-11-09.md",
+        "bytes": 5603,
+        "sha256": "53cf8f9640f55a4c7675101a94b61444afce4230bf81b791e88791cfe468a6f5"
+      },
+      {
+        "path": "rules/a8-baseline.json",
+        "bytes": 1097,
+        "sha256": "09df84f8ff0e4781cfd3a5b8af4656bf323b78fe1ab72a9bda0a3b99c20064b8"
+      }
+    ]
+  },
+  "rulings": [
+    {
+      "decision": "Retain current dataset as candidate until actual PCAP joining",
+      "reason": "Project B0 acceptance gate",
+      "cost": "Wait for registered access; may need a different dataset if actual joining fails"
+    },
+    {
+      "decision": "Version-pinned exact HTTP206 prefix acquisition under8MiB",
+      "reason": "Bounded official sample without entire archive download",
+      "cost": "BENIGN-only sample lacks attack representativeness; replay needs same archive version"
+    }
+  ],
+  "not_run": [
+    "real PCAP/corrected-label join",
+    "actual attack sample and Attempted composition",
+    "actual ML dataset split/scaler",
+    "B1 feature extraction",
+    "model training",
+    "C++ regression rerun (engine unchanged;85 source hashes match)",
+    "Ruff (not installed)"
+  ],
+  "approval_history": {
+    "2026-11-10_sample_request": "not executed: usage limit in automatic approval review",
+    "2026-11-18_resumed_request": "authorized sample retry succeeded",
+    "2026-11-18_evidence_assembly": "usage-limit review failed without execution; user resumed and retry executed",
+    "active_approval_block": false
+  },
+  "raw_data_in_git": false,
+  "commit_created": false,
+  "pushed": false,
+  "source_hashes": [
+    {
+      "path": ".gitignore",
+      "bytes": 190,
+      "sha256": "f26898f127152a9140ddb08a7441298192b6fdbea9ad7a256988abe1d5f9c7cc"
+    },
+    {
+      "path": "tools/b0_dataset_audit.py",
+      "bytes": 11625,
+      "sha256": "aecce54794c330e50452d003e3aafa2c3334931144de0e113b1d7eac32492447"
+    },
+    {
+      "path": "tests/test_b0_dataset_audit.py",
+      "bytes": 7865,
+      "sha256": "f3ff370d677cf58245804702f3e1941a226e7da5e9d559da56fd1124e19fac32"
+    },
+    {
+      "path": "docs/b0-acquisition-script-2026-11-18.py",
+      "bytes": 4699,
+      "sha256": "16e63ae3921e52ca41ee7180ab703a318c4d50fac308d5999e7af7927d112f50"
+    }
+  ],
+  "document_hashes": [
+    {
+      "path": "README.md",
+      "bytes": 30428,
+      "sha256": "b2091c916773664a8d5d510f34b30c977386fbc20ff26404959b3667f594f081"
+    },
+    {
+      "path": "IMPLEMENTATION_PLAN.md",
+      "bytes": 30188,
+      "sha256": "7a9507bb4488f39808ed7d65196f59eb6c32741e11923b965e1d23a88a045cf4"
+    },
+    {
+      "path": "docs/ai-data-card.md",
+      "bytes": 17903,
+      "sha256": "490248f7742e2ba03f96277f195089658d046c6979a5080f1e9aceca67c5ffa3"
+    },
+    {
+      "path": "docs/design-decisions.md",
+      "bytes": 36276,
+      "sha256": "556ca06128a00e9db4cc0a8e0e12c28463a8bf5b7f4612c9e9f332b4c8bcd60d"
+    },
+    {
+      "path": "docs/known-limitations.md",
+      "bytes": 30047,
+      "sha256": "b861b00e43acb92feaf14af78fb1227bd8efd43cc4af283358fb50549ce24b8f"
+    },
+    {
+      "path": "docs/test-plan.md",
+      "bytes": 53837,
+      "sha256": "e42ac40b410a1159e98c2e3022f9ce51dd27c0d63d52608b3b7fe912c0f8fb19"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-18-b0-design.md",
+      "bytes": 3681,
+      "sha256": "851c8f86b07e9fb626884e4013eb91e33bad00c83b28860028e8bcf059026303"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-18-b0.md",
+      "bytes": 3343,
+      "sha256": "1bde9397edb1cd3189be73625a5f24f9ff191c5150bc20a9b1029ba8b250fb4b"
+    }
+  ],
+  "local_log_hashes": [
+    {
+      "path": "build-b0-work/audit-red.log",
+      "bytes": 918,
+      "sha256": "b74747b02fc07977148093b4bfbdabef04442088ec2e619ff6859a907fac44eb"
+    },
+    {
+      "path": "build-b0-work/header-red.log",
+      "bytes": 977,
+      "sha256": "98f44cdcf37e87265eee66e0806a11152b030899382d581519ff60b4749dc25c"
+    },
+    {
+      "path": "build-b0-work/audit-final-tests.log",
+      "bytes": 117,
+      "sha256": "3a66af0080e75b337de5e23ea0ef2bd20487e15b70e4bb8bee04314b84afbb9a"
+    },
+    {
+      "path": "build-b0-work/labels-audit-final.json",
+      "bytes": 3702,
+      "sha256": "a9a2d5c65d3d0ab5810cd2d03a546697efc416682b9e02e86d4cbd620bf714ae"
+    },
+    {
+      "path": "build-b0-work/label-acquisition.json",
+      "bytes": 4276,
+      "sha256": "9254ea56269c9ff941274dbe07c3e8a7dc157623d2cbaa750757a6e85eaf4ed4"
+    },
+    {
+      "path": "build-b0-work/prepared-checks.json",
+      "bytes": 927,
+      "sha256": "0bbc411c0672483feb42e76f15fa1765cca3cfdf675b278dc13d71cd00adf954"
+    }
+  ]
+}
