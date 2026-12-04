@@ -3,9 +3,10 @@ use std::process::ExitCode;
 
 use miniips::cli::{Capture, Command, HELP_TEXT, USAGE_ERROR, parse};
 use miniips::events::{LogOpenError, ignore_file_size_signal};
+use miniips::live::RunSignals;
 use miniips::rules::RuleLoadError;
 
-mod offline;
+mod capture_run;
 
 fn main() -> ExitCode {
     let arguments = std::env::args_os().skip(1).collect();
@@ -16,16 +17,24 @@ fn main() -> ExitCode {
         }
         Ok(Command::Capture(config)) => {
             let mut errors = io::stderr().lock();
-            let result = match &config.capture {
-                Capture::Pcap(path) => {
-                    if config.log.is_some() && ignore_file_size_signal().is_err() {
-                        let _ = writeln!(errors, "log_error: Cannot handle log output signals.");
-                        return ExitCode::FAILURE;
-                    }
-                    offline::run(path, &config, &mut io::stdout().lock(), &mut errors)
-                }
-                _ => Err("capture mode is unavailable in this Rust build.".into()),
-            };
+            if !matches!(config.capture, Capture::Inline { .. })
+                && config.log.is_some()
+                && ignore_file_size_signal().is_err()
+            {
+                let _ = writeln!(errors, "log_error: Cannot handle log output signals.");
+                return ExitCode::FAILURE;
+            }
+            let result = (|| {
+                let signals = matches!(config.capture, Capture::Live { .. })
+                    .then(RunSignals::install)
+                    .transpose()?;
+                capture_run::run(
+                    &config,
+                    signals.as_ref(),
+                    &mut io::stdout().lock(),
+                    &mut errors,
+                )
+            })();
             return match result {
                 Ok(true) => ExitCode::SUCCESS,
                 Ok(false) => ExitCode::FAILURE,

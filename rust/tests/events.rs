@@ -3,7 +3,20 @@ use std::io::{self, Write};
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use miniips::events::{EventLogger, publish_capture_error};
+use miniips::engine::{
+    Engine, EngineConfig, EngineEnd, FinishResult, FlowEnd, FlowEndReason, PacketMetadata,
+    PacketResult,
+};
+use miniips::events::{
+    CaptureMode, EventLogger, LivePublication, publish_capture_error,
+    publish_capture_error_in_mode, publish_live_finish, publish_packet_in_mode,
+};
+use miniips::flow::{
+    FlowDirection, FlowEndpoint, FlowKey, FlowObservation, FlowSnapshot, FlowTableConfig,
+};
+use miniips::live::CaptureStats;
+use miniips::packet::TransportProtocol;
+use miniips::rules::{DetectionAction, DetectionDecision};
 use serde_json::Value;
 
 #[test]
@@ -126,4 +139,183 @@ fn logs_are_private_and_file_creation_preserves_existing_targets() {
         fs::remove_file(existing).unwrap();
     }
     fs::remove_dir(directory).unwrap();
+}
+
+fn empty_finish(reason: EngineEnd) -> FinishResult {
+    let config = EngineConfig {
+        flows: FlowTableConfig::default(),
+        tcp_stream_bytes: 64,
+        tcp_memory_bytes: 4_096,
+        rule_state_bytes: 4_096,
+    };
+    Engine::new(config, None).unwrap().finish(reason)
+}
+
+#[test]
+fn live_events_record_simulated_decisions_and_finish_metadata() {
+    let source = FlowEndpoint {
+        ip: 0x0a00_0001,
+        port: 1000,
+    };
+    let destination = FlowEndpoint {
+        ip: 0x0a00_0002,
+        port: 2000,
+    };
+    let flow = FlowSnapshot {
+        flow_id: 1,
+        key: FlowKey {
+            low: source,
+            high: destination,
+            protocol: TransportProtocol::Udp,
+        },
+        first_source: source,
+        first_seen_us: 1,
+        last_seen_us: 1,
+        fwd: Default::default(),
+        bwd: Default::default(),
+        tcp_state: None,
+    };
+    let result = PacketResult {
+        packet_number: 1,
+        captured_at_us: 1,
+        captured_bytes: 42,
+        watermark_us: 1,
+        original_bytes: 42,
+        rules_enabled: true,
+        packet: Some(PacketMetadata {
+            captured_at_us: 1,
+            src_ip: source.ip,
+            src_port: source.port,
+            dst_ip: destination.ip,
+            dst_port: destination.port,
+            ip_total_length: 28,
+            ip_header_bytes: 20,
+            transport_header_bytes: 8,
+            payload_bytes: 0,
+            protocol: TransportProtocol::Udp,
+            tcp: None,
+        }),
+        flow: Some(FlowObservation {
+            flow,
+            direction: FlowDirection::Forward,
+            created: true,
+        }),
+        reassembly: None,
+        decision: Some(DetectionDecision {
+            action: DetectionAction::Drop,
+            terminal_sid: Some(7),
+            ..DetectionDecision::default()
+        }),
+        parse_error: None,
+        processing_error: None,
+        expired: Vec::new(),
+    };
+    let mut finish = empty_finish(EngineEnd::Stopped);
+    finish.flows.push(FlowEnd {
+        flow,
+        reason: FlowEndReason::Stopped,
+        streams: [None, None],
+    });
+    finish.stats.rules.drops = 1;
+    let capture = CaptureStats {
+        available: true,
+        received: 42,
+        dropped: 0,
+        interface_dropped: 1,
+        counter_bits: 32,
+        error: String::new(),
+    };
+    let mut output = Vec::new();
+    {
+        let mut logger = EventLogger::stdout(&mut output);
+        publish_packet_in_mode(&mut logger, &result, CaptureMode::Live);
+        publish_live_finish(
+            &mut logger,
+            &finish,
+            &LivePublication {
+                interface: "ids-test",
+                capture: Some(&capture),
+                run_complete: true,
+                stop_reason: "packet_limit",
+            },
+        );
+        assert!(logger.finish());
+    }
+    let rows: Vec<Value> = output
+        .split(|&byte| byte == b'\n')
+        .filter(|line| !line.is_empty())
+        .map(|line| serde_json::from_slice(line).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 4);
+    assert!(
+        rows.iter()
+            .all(|row| row["mode"] == "live" && row["enforced"] == false)
+    );
+    assert_eq!(rows[0]["reason"], "created");
+    assert_eq!(rows[1]["event_type"], "verdict");
+    assert_eq!(rows[1]["action"], "drop");
+    assert_eq!(rows[1]["sid"], 7);
+    assert_eq!(rows[2]["reason"], "stopped");
+    let stats = &rows[3];
+    assert_eq!(stats["interface"], "ids-test");
+    assert_eq!(stats["stop_reason"], "packet_limit");
+    assert_eq!(stats["run_complete"], true);
+    assert_eq!(stats["capture_complete"], false);
+    assert_eq!(stats["simulated_drop_packets"], 1);
+    assert_eq!(stats["actual_drop_packets"], 0);
+    assert_eq!(
+        stats["capture_stats"],
+        serde_json::json!({
+            "status": "available", "ps_recv": 42, "ps_drop": 0, "ps_ifdrop": 1,
+            "ifdrop_availability": "platform_dependent", "counter_bits": 32,
+            "sample": "before_close", "error": "",
+        })
+    );
+}
+
+#[test]
+fn live_log_distinguishes_unopened_capture_from_unavailable_counters() {
+    let finish = empty_finish(EngineEnd::Aborted);
+    let unavailable = CaptureStats {
+        counter_bits: 32,
+        error: "statistics unavailable".into(),
+        ..CaptureStats::default()
+    };
+    let mut output = Vec::new();
+    {
+        let mut logger = EventLogger::stdout(&mut output);
+        publish_capture_error_in_mode(
+            &mut logger,
+            None,
+            "Cannot open the capture.",
+            CaptureMode::Live,
+        );
+        for capture in [None, Some(&unavailable)] {
+            publish_live_finish(
+                &mut logger,
+                &finish,
+                &LivePublication {
+                    interface: "ids-test",
+                    capture,
+                    run_complete: false,
+                    stop_reason: "error",
+                },
+            );
+        }
+        assert!(logger.finish());
+    }
+    let rows: Vec<Value> = output
+        .split(|&byte| byte == b'\n')
+        .filter(|line| !line.is_empty())
+        .map(|line| serde_json::from_slice(line).unwrap())
+        .collect();
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows[0]["mode"], "live");
+    assert_eq!(rows[0]["event_type"], "engine_error");
+    assert_eq!(rows[1]["capture_stats"]["status"], "not_open");
+    assert!(rows[1]["capture_stats"]["counter_bits"].is_null());
+    assert_eq!(rows[2]["capture_stats"]["status"], "unavailable");
+    assert_eq!(rows[2]["capture_stats"]["counter_bits"], 32);
+    assert!(rows[2]["capture_stats"]["ps_recv"].is_null());
+    assert_eq!(rows[2]["capture_stats"]["error"], "statistics unavailable");
 }

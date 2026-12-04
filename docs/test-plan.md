@@ -1,5 +1,13 @@
 # 테스트 계획과 실제 검증
 
+## Rust 라이브 IDS 검증 — 2026-12-04
+
+WSL Ubuntu에서 `cargo test --locked --offline` 79개와 포맷 검사, Clippy, Release 빌드를 통과했다. CLI 대조 195개와 5단계 PCAP·룰·JSONL 대조 31개, 로그 프로세스 검사 7개를 다시 통과했다. `check_live_guard.py`의 4개 사례는 호스트 네트워크 명령 0개로 끝났다. [Rust 검증 로그](../build-rust-work/rust-stage6-tests.log) · [CLI 대조](../build-rust-work/rust-stage6-cli-parity.json) · [오프라인 재검증](../build-rust-work/rust-stage6-stage5-regression.json) · [격리 가드](../build-rust-work/rust-stage6-guard.json)
+
+`unshare --net`으로 각 실행 파일에 새 네트워크 공간을 만들고 `check_live_process.py`를 실행했다. C++·Rust 모두 패킷 개수 제한, 유휴 SIGINT·SIGTERM, 짧은 수집 직후의 SIGINT, 닫힌 표준 출력, 표준 출력과 로그 파일의 크기 제한, 새 로그 권한 `0600`과 기존 파일 보존, 잘못된 장치 및 권한 거절을 포함한 11개 사례를 통과했다. 10패킷 통합 사례는 파싱 9개·건너뜀 1개, 탐지 2건, 시뮬레이션 차단 3건, 실제 차단 0건이었다. 로그 쓰기가 실패한 경우에도 10개를 모두 처리했다. [Rust 라이브 결과](../build-rust-work/rust-stage6-rust-live.json) · [C++ 라이브 결과](../build-rust-work/rust-stage6-cpp-live.json)
+
+정상 종료한 라이브 JSONL 두 파일에서 캡처 시각과 방향별 패킷 간격 합계 및 libpcap 원시 카운터 값을 정규화했다. 24행의 순서와 나머지 모든 필드가 일치했다. [라이브 JSONL 대조](../build-rust-work/rust-stage6-live-trace-comparison.json)
+
 ## Rust JSON 룰과 JSONL 로그 검증 — 2026-12-04
 
 WSL에서 `cargo test --locked --offline` 테스트 74개를 통과했다. `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo build --locked --offline --release`를 통과했고 CLI 조합 195개를 재확인했다. 고정 C++ 바이너리와 Rust Release의 일반 출력·오류·JSONL 전체 바이트와 종료 코드를 31개 사례에서 대조했다. 통합 캡처 10패킷에서 탐지 2건, 시뮬레이션 차단 3건, 실제 차단 0건과 JSONL 25행이 일치했다. [Rust 검증 로그](../build-rust-work/rust-stage5-tests.log) · [PCAP·룰·로그 대조](../build-rust-work/rust-stage5-parity.json) · [CLI 대조](../build-rust-work/rust-stage5-cli-parity.json)

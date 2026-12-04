@@ -69,8 +69,10 @@ cargo run --manifest-path rust/Cargo.toml --locked --offline -- --help
 
 ## 6. 라이브 IDS
 
-- [ ] `rust/src/live.rs`에 장치 열기, 캡처, 패킷 개수 제한, 종료 신호, 권한과 읽기 오류 처리를 옮긴다. 캡처 길이와 원래 길이 및 시각을 공통 파서로 전달한다.
-- [ ] 격리된 장치에서 기존 라이브 검증기를 Rust 실행 파일로 실행한다. 수집 및 탐지 건수, 로그 오류 이후 처리, 종료 동작과 실제 차단 0건을 확인한다. [라이브 검증기](../../../tests/check_live_process.py)
+- [x] `rust/src/live.rs`에 장치 열기, 캡처, 패킷 개수 제한, 종료 신호, 권한과 읽기 오류 처리를 옮긴다. 캡처 길이와 원래 길이 및 시각을 공통 파서로 전달한다.
+- [x] 격리된 장치에서 기존 라이브 검증기를 Rust 실행 파일로 실행한다. 수집 및 탐지 건수, 로그 오류 이후 처리, 종료 동작과 실제 차단 0건을 확인한다. [라이브 검증기](../../../tests/check_live_process.py)
+
+2026-12-04에 Rust `--mode live`를 공통 엔진에 연결했다. WSL에서 C++과 Rust를 각각 새 네트워크 네임스페이스에서 실행해 기존 라이브 검사 11개를 두 실행 파일 모두 통과했다. 패킷 10개 중 9개를 파싱해 탐지 2건, 시뮬레이션 차단 3건과 실제 차단 0건을 집계했다. 라이브 JSONL 24행의 순서와 필드는 실행마다 달라지는 캡처 시각, 패킷 간격 합계, libpcap 원시 카운터 값을 제외한 뒤 일치했다. [Rust 라이브 검증](../../../build-rust-work/rust-stage6-rust-live.json) · [JSONL 대조](../../../build-rust-work/rust-stage6-live-trace-comparison.json)
 
 ## 7. NFQUEUE 실제 허용·차단
 

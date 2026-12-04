@@ -1,5 +1,9 @@
 # 알려진 한계
 
+## Rust 라이브 IDS 검증 범위 — 2026-12-04
+
+WSL의 새 네트워크 공간에 만든 가상 Ethernet 장치로 검증했다. 라이브 모드에서 실제 차단은 0건이다. 종료 신호를 유휴 상태와 짧은 수집 직후에 확인했다. 지속적인 고부하 처리량, 장치 제거로 인한 읽기 오류, 커널 수신 큐의 유실은 이 검증에서 재현하지 않았다. libpcap의 `ps_ifdrop`은 플랫폼에 따라 지원 여부가 달라진다. [라이브 검증 기록](test-plan.md)
+
 ## Rust 오프라인 검증 범위 — 2026-12-04
 
 검증 환경은 64비트 WSL Linux와 libpcap 1.10.4다. 오프라인 CLI는 Ethernet PCAP·PCAPNG의 IPv4 TCP·UDP를 처리하며, IP 조각과 미지원 프레임은 오류 이유를 집계한다. 비 UTF-8 파일명은 원래 바이트로 열며, libpcap 오류 문구의 잘못된 UTF-8 바이트는 대체 문자로 표시한다. Flow 추적, TCP 재조립, 룰 판정과 JSONL 로그의 검증 범위는 저장 캡처다. PCAP에서 실제 차단은 0건이다. [전환 계획](superpowers/plans/2026-12-04-rust-engine-migration.md)

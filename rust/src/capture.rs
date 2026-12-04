@@ -1,4 +1,4 @@
-//! Streaming offline PCAP and PCAPNG reader backed by libpcap.
+//! Streaming offline PCAP and PCAPNG reader and shared libpcap record decoding.
 
 use std::error::Error;
 use std::ffi::{CStr, CString, c_char, c_int, c_long, c_uint};
@@ -15,14 +15,14 @@ compile_error!("The libpcap capture reader requires the 64-bit Linux timeval ABI
 
 const PCAP_ERROR: c_int = -1;
 const PCAP_ERROR_BREAK: c_int = -2;
-const PCAP_ERRBUF_SIZE: usize = 256;
+pub(crate) const PCAP_ERRBUF_SIZE: usize = 256;
 const PCAP_TSTAMP_PRECISION_MICRO: c_uint = 0;
-const DLT_EN10MB: c_int = 1;
-const MAX_CAPTURE_BYTES: c_int = 262_144;
+pub(crate) const DLT_EN10MB: c_int = 1;
+pub(crate) const MAX_CAPTURE_BYTES: c_int = 262_144;
 const MICROSECONDS_PER_SECOND: c_long = 1_000_000;
 
 #[repr(C)]
-struct RawCapture {
+pub(crate) struct RawCapture {
     _private: [u8; 0],
 }
 
@@ -95,7 +95,89 @@ impl fmt::Display for CaptureError {
 
 impl Error for CaptureError {}
 
-struct CaptureHandle(NonNull<RawCapture>);
+pub(crate) struct CaptureHandle(NonNull<RawCapture>);
+
+pub(crate) enum CaptureRead<'a> {
+    Packet(PacketEnvelope<'a>),
+    Idle,
+    Status(c_int, String),
+}
+
+pub(crate) enum RecordError {
+    MissingData,
+    Length,
+    Timestamp(CaptureError),
+}
+
+impl CaptureHandle {
+    /// # Safety
+    ///
+    /// The non-null pointer must be a newly opened, exclusively owned libpcap handle.
+    pub(crate) unsafe fn from_raw(raw: *mut RawCapture) -> Option<Self> {
+        NonNull::new(raw).map(Self)
+    }
+
+    pub(crate) fn as_ptr(&self) -> *mut RawCapture {
+        self.0.as_ptr()
+    }
+
+    pub(crate) fn link_type(&self) -> c_int {
+        // SAFETY: The owned libpcap handle is open and initialized for capture.
+        unsafe { pcap_datalink(self.as_ptr()) }
+    }
+
+    pub(crate) fn error_message(&self) -> String {
+        // SAFETY: pcap_geterr returns the owned handle's NUL-terminated error buffer.
+        let message = unsafe { CStr::from_ptr(pcap_geterr(self.as_ptr())) };
+        message.to_string_lossy().into_owned()
+    }
+
+    pub(crate) fn read(&mut self, maximum_length: u32) -> Result<CaptureRead<'_>, RecordError> {
+        let mut header = ptr::null_mut();
+        let mut data = ptr::null();
+        // SAFETY: The owned handle is open and both output pointers are writable.
+        let status = unsafe { pcap_next_ex(self.as_ptr(), &mut header, &mut data) };
+        match status {
+            0 => return Ok(CaptureRead::Idle),
+            1 => {}
+            _ => return Ok(CaptureRead::Status(status, self.error_message())),
+        }
+
+        // SAFETY: Libpcap supplies an initialized header on success. The header
+        // remains valid until another read or close, and as_ref checks for null.
+        let header = unsafe { header.as_ref() }.ok_or(RecordError::MissingData)?;
+        if data.is_null() && header.captured_length != 0 {
+            return Err(RecordError::MissingData);
+        }
+        if header.captured_length > maximum_length {
+            return Err(RecordError::Length);
+        }
+        let captured_at_us = timestamp_us(&header.timestamp).map_err(RecordError::Timestamp)?;
+
+        let bytes = if header.captured_length == 0 {
+            &[]
+        } else {
+            // SAFETY: A successful read provides captured_length initialized
+            // bytes at the non-null pointer. The packet borrows this handle,
+            // preventing another read or close while the bytes are used.
+            unsafe { slice::from_raw_parts(data, header.captured_length as usize) }
+        };
+        Ok(CaptureRead::Packet(PacketEnvelope {
+            bytes,
+            original_length: header.original_length,
+            captured_at_us,
+            layer: PacketLayer::Ethernet,
+        }))
+    }
+}
+
+pub(crate) fn error_buffer_message(buffer: &[u8; PCAP_ERRBUF_SIZE]) -> String {
+    let length = buffer
+        .iter()
+        .position(|byte| *byte == 0)
+        .unwrap_or(buffer.len());
+    String::from_utf8_lossy(&buffer[..length]).into_owned()
+}
 
 impl Drop for CaptureHandle {
     fn drop(&mut self) {
@@ -127,22 +209,14 @@ impl OfflineCapture {
                 error_buffer.as_mut_ptr().cast(),
             )
         };
-        let Some(raw_handle) = NonNull::new(raw_handle) else {
-            let length = error_buffer
-                .iter()
-                .position(|byte| *byte == 0)
-                .unwrap_or(error_buffer.len());
-            let message = String::from_utf8_lossy(&error_buffer[..length]).into_owned();
-            return Err(CaptureError::Open(message));
-        };
-
-        let handle = CaptureHandle(raw_handle);
-        // SAFETY: pcap_open_offline_with_tstamp_precision returned this live handle.
-        if unsafe { pcap_datalink(raw_handle.as_ptr()) } != DLT_EN10MB {
+        // SAFETY: pcap_open_offline_with_tstamp_precision transfers ownership of its result.
+        let handle = unsafe { CaptureHandle::from_raw(raw_handle) }
+            .ok_or_else(|| CaptureError::Open(error_buffer_message(&error_buffer)))?;
+        if handle.link_type() != DLT_EN10MB {
             return Err(CaptureError::UnsupportedLinkType);
         }
         // SAFETY: The handle remains open and exclusively owned by CaptureHandle.
-        let snapshot_bytes = unsafe { pcap_snapshot(raw_handle.as_ptr()) };
+        let snapshot_bytes = unsafe { pcap_snapshot(handle.as_ptr()) };
         if !(1..=MAX_CAPTURE_BYTES).contains(&snapshot_bytes) {
             return Err(CaptureError::SnapshotLength);
         }
@@ -154,47 +228,16 @@ impl OfflineCapture {
 
     /// Returns the next packet, borrowing its bytes until the next read, or `None` at EOF.
     pub fn next_packet(&mut self) -> Result<Option<PacketEnvelope<'_>>, CaptureError> {
-        let handle = self.handle.0.as_ptr();
-        let mut header = ptr::null_mut();
-        let mut data = ptr::null();
-        // SAFETY: The owned handle is open and both output pointers are writable.
-        let status = unsafe { pcap_next_ex(handle, &mut header, &mut data) };
-        match status {
-            PCAP_ERROR_BREAK => return Ok(None),
-            PCAP_ERROR => {
-                // SAFETY: pcap_geterr returns the handle's NUL-terminated error buffer.
-                let message = unsafe { CStr::from_ptr(pcap_geterr(handle)) };
-                return Err(CaptureError::Read(message.to_string_lossy().into_owned()));
+        match self.handle.read(self.snapshot_bytes) {
+            Ok(CaptureRead::Packet(packet)) => Ok(Some(packet)),
+            Ok(CaptureRead::Status(PCAP_ERROR_BREAK, _)) => Ok(None),
+            Ok(CaptureRead::Status(PCAP_ERROR, message)) => Err(CaptureError::Read(message)),
+            Ok(CaptureRead::Idle | CaptureRead::Status(..)) | Err(RecordError::MissingData) => {
+                Err(CaptureError::UnexpectedRead)
             }
-            1 => {}
-            _ => return Err(CaptureError::UnexpectedRead),
+            Err(RecordError::Length) => Err(CaptureError::RecordLength),
+            Err(RecordError::Timestamp(error)) => Err(error),
         }
-
-        // SAFETY: On success libpcap supplies an initialized header valid until
-        // another read or close. as_ref also handles an unexpected null pointer.
-        let header = unsafe { header.as_ref() }.ok_or(CaptureError::UnexpectedRead)?;
-        if data.is_null() && header.captured_length != 0 {
-            return Err(CaptureError::UnexpectedRead);
-        }
-        if header.captured_length > self.snapshot_bytes {
-            return Err(CaptureError::RecordLength);
-        }
-        let captured_at_us = timestamp_us(&header.timestamp)?;
-
-        let bytes = if header.captured_length == 0 {
-            &[]
-        } else {
-            // SAFETY: A successful read provides captured_length initialized
-            // bytes at the non-null data pointer. The packet borrows this
-            // handle, preventing another read or close while the bytes are used.
-            unsafe { slice::from_raw_parts(data, header.captured_length as usize) }
-        };
-        Ok(Some(PacketEnvelope {
-            bytes,
-            original_length: header.original_length,
-            captured_at_us,
-            layer: PacketLayer::Ethernet,
-        }))
     }
 }
 
