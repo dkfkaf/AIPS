@@ -4,10 +4,11 @@
 
 ## 1. 빌드와 기본 검사
 
-Ubuntu24.04 호환 환경에서 README의 개발 의존성 설치 후 저장소 루트에서 실행한다. Python3는 프로세스/안전 검증기에 필요하다. 측정에는 별도 GNU time 실행 파일(/usr/bin/time)이 필요하며 없으면 Ubuntu의 time 패키지를 준비한다.
+Ubuntu 24.04 호환 환경에서 README에 따라 시스템 패키지와 PcapPlusPlus를 준비한 뒤 저장소 루트에서 실행한다. Python3는 프로세스/안전 검증기에 필요하다. 측정에는 별도 GNU time 실행 파일(/usr/bin/time)이 필요하며 없으면 Ubuntu의 time 패키지를 준비한다. [PcapPlusPlus 설치](pcapplusplus-offline.md)
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+  -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus-work/full-prefix"
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure --no-tests=error
 cmake --build build --target format-check
@@ -68,11 +69,13 @@ sudo 정책이 LD_LIBRARY_PATH 보존을 금지하면 root Linux 셸에서 위 �
 
 ```bash
 cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_CLANG_TIDY=ON
+  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_CLANG_TIDY=ON \
+  -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus-work/full-prefix"
 cmake --build build-release --parallel 2
 ctest --test-dir build-release --output-on-failure --no-tests=error
 cmake -S . -B build-sanitize -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_SANITIZERS=ON
+  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_SANITIZERS=ON \
+  -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus-work/full-prefix"
 cmake --build build-sanitize --parallel 1
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \

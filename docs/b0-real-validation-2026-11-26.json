@@ -1,0 +1,458 @@
+{
+  "date": "2026-11-26",
+  "stage": "B0",
+  "status": "sample_join_verified_stage_acceptance_pending",
+  "scope": "Offline packet metadata vs corrected CSV. Two fixed UTC Wednesday sample cores and unmodified packet timestamps.",
+  "original_capture": {
+    "filename": "Wednesday-workingHours.pcap",
+    "container": "pcapng",
+    "bytes": 13420789612,
+    "official_md5": "a8c9cd0ea22e3df6acc1c5972f38f0bf",
+    "observed_md5": "a8c9cd0ea22e3df6acc1c5972f38f0bf",
+    "verified_on": "2026-11-24",
+    "location": "local Downloads; outside repository"
+  },
+  "label_acquisition": {
+    "source": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip",
+    "etag": "\"147a2455-5fa525a6eab30\"",
+    "http_bytes": 89168572,
+    "http_ranges": [
+      [
+        343548991,
+        343549012
+      ],
+      [
+        343548971,
+        343549012
+      ],
+      [
+        343548545,
+        343549012
+      ],
+      [
+        254384994,
+        256482145
+      ],
+      [
+        256478125,
+        258575276
+      ],
+      [
+        258575277,
+        260672428
+      ],
+      [
+        260672429,
+        262769580
+      ],
+      [
+        262769581,
+        264866732
+      ],
+      [
+        264866733,
+        266963884
+      ],
+      [
+        266963885,
+        269061036
+      ],
+      [
+        269061037,
+        271158188
+      ],
+      [
+        271158189,
+        273255340
+      ],
+      [
+        273255341,
+        275352492
+      ],
+      [
+        275352493,
+        277449644
+      ],
+      [
+        277449645,
+        279546796
+      ],
+      [
+        279546797,
+        281643948
+      ],
+      [
+        281643949,
+        283741100
+      ],
+      [
+        283741101,
+        285838252
+      ],
+      [
+        285838253,
+        287935404
+      ],
+      [
+        287935405,
+        290032556
+      ],
+      [
+        290032557,
+        292129708
+      ],
+      [
+        292129709,
+        294226860
+      ],
+      [
+        294226861,
+        296324012
+      ],
+      [
+        296324013,
+        298421164
+      ],
+      [
+        298421165,
+        300518316
+      ],
+      [
+        300518317,
+        302615468
+      ],
+      [
+        302615469,
+        304712620
+      ],
+      [
+        304712621,
+        306809772
+      ],
+      [
+        306809773,
+        308906924
+      ],
+      [
+        308906925,
+        311004076
+      ],
+      [
+        311004077,
+        313101228
+      ],
+      [
+        313101229,
+        315198380
+      ],
+      [
+        315198381,
+        317295532
+      ],
+      [
+        317295533,
+        319392684
+      ],
+      [
+        319392685,
+        321489836
+      ],
+      [
+        321489837,
+        323586988
+      ],
+      [
+        323586989,
+        325684140
+      ],
+      [
+        325684141,
+        327781292
+      ],
+      [
+        327781293,
+        329878444
+      ],
+      [
+        329878445,
+        331975596
+      ],
+      [
+        331975597,
+        334072748
+      ],
+      [
+        334072749,
+        336169900
+      ],
+      [
+        336169901,
+        338267052
+      ],
+      [
+        338267053,
+        340364204
+      ],
+      [
+        340364205,
+        342461356
+      ],
+      [
+        342461357,
+        343549012
+      ]
+    ],
+    "member": "wednesday.csv",
+    "member_crc32": "f5b1c8f4",
+    "member_crc_verified": true,
+    "full_member_rows": 496641,
+    "windows_utc": [
+      [
+        "2017-07-05 11:46:00",
+        "2017-07-05 11:54:00"
+      ],
+      [
+        "2017-07-05 14:05:00",
+        "2017-07-05 14:13:00"
+      ]
+    ],
+    "retained_rows": [
+      5381,
+      9692
+    ],
+    "earlier_overlaps_with_core": [
+      0,
+      0
+    ],
+    "sha256": "890d09d22411f880130b0b54826d35b037e9ae37e536abfe99842947892f3004",
+    "attempts_with_verified_member": 2,
+    "same_normalized_sample_on_repeat": true
+  },
+  "sample_metadata": {
+    "link_type": "Ethernet",
+    "timestamp_precision": "microseconds",
+    "strict_time_order": false,
+    "capinfos_exit_codes": {
+      "benign": 0,
+      "goldeneye": 0
+    },
+    "capinfos_diagnostic": "GLib g_str_has_prefix assertion warning; no capture read error",
+    "benign_packets": 1240437,
+    "goldeneye_packets": 249681,
+    "wireshark_version": "4.6.9",
+    "extraction": "editcap -A/-B explicit UTC with context guards"
+  },
+  "samples": {
+    "benign": {
+      "all_csv_rows_starting_in_core": 1826,
+      "attempted_diagnostic_outcomes": {},
+      "capture": "benign.pcapng",
+      "capture_bytes": 1596594200,
+      "capture_id": "CICIDS2017-Wednesday",
+      "capture_sha256": "8bfe5fb9450bc43faca1cadb86df47113d89dff7a79846aad25c90f0b09ca2bb",
+      "capture_window_utc": [
+        "2017-07-05 11:49:00.000000",
+        "2017-07-05 11:54:00.000000"
+      ],
+      "core_packets": {
+        "supported": 283642,
+        "unsupported_or_malformed_frame": 135
+      },
+      "core_window_utc": [
+        "2017-07-05 11:51:00.000000",
+        "2017-07-05 11:52:00.000000"
+      ],
+      "csv_labels_in_core": {
+        "BENIGN": 1826
+      },
+      "denominator_label_rows": 1826,
+      "eligible_attempted_excluded": 0,
+      "input_packets": {
+        "fragment_or_ambiguous_ip": 2,
+        "supported": 1239225,
+        "unsupported_or_malformed_frame": 1210
+      },
+      "labels_sha256": "890d09d22411f880130b0b54826d35b037e9ae37e536abfe99842947892f3004",
+      "outcomes": {
+        "verified": 1826
+      },
+      "rejected_before_label_denominator": {},
+      "supported_core_packets_unverified": 67274,
+      "timestamp_tolerance_us": 0,
+      "verified_by_label": {
+        "BENIGN": 1826
+      },
+      "verified_core_packets": 216368,
+      "verified_fraction": 1,
+      "verified_rows": 1826,
+      "verified_tuple_groups": 1826
+    },
+    "goldeneye": {
+      "all_csv_rows_starting_in_core": 1174,
+      "attempted_diagnostic_outcomes": {
+        "verified": 2
+      },
+      "capture": "goldeneye.pcapng",
+      "capture_bytes": 233243036,
+      "capture_id": "CICIDS2017-Wednesday",
+      "capture_sha256": "ef3ba0cc2d3ce4244740a93270d62d57cdaca8319c327a348f23619bdb584758",
+      "capture_window_utc": [
+        "2017-07-05 14:08:00.000000",
+        "2017-07-05 14:13:00.000000"
+      ],
+      "core_packets": {
+        "supported": 52674,
+        "unsupported_or_malformed_frame": 109
+      },
+      "core_window_utc": [
+        "2017-07-05 14:10:03.231753",
+        "2017-07-05 14:11:00.000000"
+      ],
+      "csv_labels_in_core": {
+        "BENIGN": 442,
+        "DoS GoldenEye": 729,
+        "DoS GoldenEye - Attempted": 2
+      },
+      "denominator_label_rows": 1173,
+      "eligible_attempted_excluded": 2,
+      "input_packets": {
+        "supported": 248781,
+        "unsupported_or_malformed_frame": 900
+      },
+      "labels_sha256": "890d09d22411f880130b0b54826d35b037e9ae37e536abfe99842947892f3004",
+      "outcomes": {
+        "attempted": 2,
+        "verified": 1171
+      },
+      "rejected_before_label_denominator": {
+        "unsupported_label_protocol": 1
+      },
+      "supported_core_packets_unverified": 9066,
+      "timestamp_tolerance_us": 0,
+      "verified_by_label": {
+        "BENIGN": 442,
+        "DoS GoldenEye": 729
+      },
+      "verified_core_packets": 43608,
+      "verified_fraction": 0.9982949701619779,
+      "verified_rows": 1171,
+      "verified_tuple_groups": 1171
+    }
+  },
+  "totals": {
+    "all_csv_rows": 3000,
+    "supported_csv_rows": 2999,
+    "verified_rows": 2997,
+    "raw_fraction": 0.999,
+    "supported_fraction": 0.9993331110370124,
+    "eligible_rows": 2997,
+    "eligible_fraction": 1,
+    "verified_benign": 2268,
+    "verified_attack": 729,
+    "attempted_excluded": 2,
+    "unsupported_excluded": 1,
+    "other_unverified_or_excluded": 0
+  },
+  "grouping": {
+    "partition_policy": "one capture stays in one partition, including every observed attack execution",
+    "core_tuple_groups": {
+      "benign": 1826,
+      "goldeneye": 1173
+    },
+    "cross_core_shared_tuple_groups": 8,
+    "observed_attack_execution_groups": 1,
+    "observed_attack_execution_labels": {
+      "DoS GoldenEye": 729,
+      "DoS GoldenEye - Attempted": 2
+    },
+    "split_capture_rejected": true,
+    "split_execution_rejected": true,
+    "reserve_whole_capture_validated": true,
+    "actual_training_partitions_created": false,
+    "independent_attack_evaluation_dataset_verified": false
+  },
+  "engine_smoke": {
+    "engine_sha256": "3e7bb48d9c0d164e6bbb2f36ecf6ccbd84f69afb7c94372204adb61ec7ace012",
+    "returncode": 0,
+    "json_parse_failures": 0,
+    "flow_reason_counts": {
+      "created": 8167,
+      "expired": 3371,
+      "eof": 4796
+    },
+    "enforced_true_events": 0,
+    "parse_error_reason_counts": {
+      "unsupported_ether_type": 900
+    },
+    "stats_events": [
+      {
+        "action": "none",
+        "actual_drop_packets": 0,
+        "alert_events_written": 0,
+        "capture_complete": true,
+        "detections": 0,
+        "direction": null,
+        "dst_ip": null,
+        "dst_port": null,
+        "enforced": false,
+        "event_id": 360376,
+        "event_type": "stats",
+        "flow_id": null,
+        "flows_active_at_finish": 4796,
+        "flows_created": 8167,
+        "flows_expired": 3371,
+        "flows_rejected": 0,
+        "incomplete_directions": 7883,
+        "log_events_attempted": 360376,
+        "log_events_dropped": 0,
+        "log_events_failed": 0,
+        "log_events_written": 360376,
+        "log_io_errors": 0,
+        "log_status_at_emit": "ok",
+        "message": "",
+        "message_truncated": false,
+        "mode": "pcap",
+        "packet_number": null,
+        "packets_parsed": 248781,
+        "packets_skipped": 900,
+        "packets_total": 249681,
+        "processing_errors": 0,
+        "protocol": null,
+        "reassembly_bytes_emitted": 21702375,
+        "reassembly_overlap_conflicts": 988,
+        "reassembly_rejected": 4735,
+        "rule_matches_emitted": 0,
+        "rule_matches_suppressed": 0,
+        "rule_matches_total": 0,
+        "rule_packets_evaluated": 0,
+        "rule_peak_state_bytes": 0,
+        "rule_state_bytes": 0,
+        "rules_enabled": false,
+        "schema_version": 1,
+        "sid": null,
+        "simulated_drop_packets": 0,
+        "src_ip": null,
+        "src_port": null,
+        "tcp_memory_bytes": 0,
+        "tcp_peak_memory_bytes": 134184960,
+        "timestamp": "2017-07-05T14:12:59.999841Z",
+        "timestamp_status": "capture",
+        "timestamp_us": 1499263979999841
+      }
+    ]
+  },
+  "tests": {
+    "command": "python -m unittest discover -s tests -p 'test_*.py'",
+    "passed": 47,
+    "new_exact_join_tests": 9,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "limits": {
+    "aips_flow_join_status": "not_measured",
+    "independent_attack_evaluation_dataset": "not_verified",
+    "corrected_csv_explicit_redistribution_permission": "not_confirmed",
+    "aggregate_scope": "sampling and data compatibility, no detection-rate estimate"
+  }
+}

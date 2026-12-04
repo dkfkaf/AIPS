@@ -21,12 +21,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build pkg-config \
+            build-essential cmake git ninja-build pkg-config \
             libpcap-dev libnetfilter-queue-dev nlohmann-json3-dev \
-            libspdlog-dev libgtest-dev clang-format-18 clang-tidy-18
+            libspdlog-dev libfmt-dev libcli11-dev libgtest-dev clang-format-18 clang-tidy-18
+      - name: Install PcapPlusPlus
+        run: bash tools/install_pcapplusplus.sh "$PWD/build-pcapplusplus"
       - name: Configure
         run: >-
           cmake -S . -B build -G Ninja
+          -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus"
           -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
           -DBUILD_TESTING=ON
           -DMINIIPS_ENABLE_CLANG_TIDY=ON
@@ -49,12 +52,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential cmake ninja-build pkg-config \
+            build-essential cmake git ninja-build pkg-config \
             libpcap-dev libnetfilter-queue-dev nlohmann-json3-dev \
-            libspdlog-dev libgtest-dev
+            libspdlog-dev libfmt-dev libcli11-dev libgtest-dev
+      - name: Install PcapPlusPlus
+        run: bash tools/install_pcapplusplus.sh "$PWD/build-pcapplusplus"
       - name: Configure
         run: >-
           cmake -S . -B build-sanitize -G Ninja
+          -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus"
           -DCMAKE_BUILD_TYPE=Debug
           -DBUILD_TESTING=ON
           -DMINIIPS_ENABLE_SANITIZERS=ON

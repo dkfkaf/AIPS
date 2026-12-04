@@ -1,8 +1,10 @@
 # MiniSuricata-AI
 
-C++20 경량 IDS/IPS 엔진과 후속 Python/PyTorch 보조 탐지기를 만드는 교육·연구용 프로젝트다. Suricata에서 영감을 얻은 독립 구현이다.
+C++20 경량 IDS/IPS 엔진과 Python 보조 탐지기를 만드는 교육·연구용 프로젝트다. Suricata에서 영감을 얻은 독립 구현이다.
 
-**현재 상태(2026-11-18): IPS A0~A8와 사용자 기본 테스트 확인 후 B0 데이터셋 검증 진행 중.** 사용자 B0 진행 지시에 따라 공식 개선 라벨의 작은 표본을 검사했다. 원본 PCAP은 아직 없어 실제 통신과 정답 라벨의 결합률은 미측정이며 **B0 미완료**다. [데이터 카드](docs/ai-data-card.md)와 [B0 검증 기록](docs/b0-validation-2026-11-18.json)을 참고한다. B1 특징 추출·모델 학습은 시작하지 않았다. 기존 [A8 실행 증거](docs/a8-validation-2026-11-09.json)와 [사용자 테스트 결과](docs/user-tests-2026-11-09.md)는 보존한다.
+**현재 상태(2026-11-30)** IPS A0~A8과 AI B0~B5를 완료했다. 목요일 오탐 한도 31건에서 고른 XGBoost를 한 폴더로 내보내 독립 경고 추론을 검증했다. 다음 단계는 C0 인터페이스 계약 고정이다. [B4 비교](docs/b4-model-selection.md) · [B5 사용법과 결과](docs/b5-standalone-inference.md)
+
+PCAP, 라이브 수집, NFQUEUE에서 들어온 패킷을 하나의 PcapPlusPlus 파서로 해석한다. 저장된 캡처는 `--mode pcap --input PATH`로 분석한다. [PcapPlusPlus 빌드와 실행](docs/pcapplusplus-offline.md)
 
 앞서 발생했던 WSL 설치 오류와 도구 부재는 [환경 복구 전 기록](docs/a0-validation-2026-11-05.json)에, 복구 후 실제 명령과 결과는 [Linux 실행 기록](docs/a0-validation-2026-11-05-linux.json)에 보관한다.
 
@@ -28,7 +30,7 @@ python3 tools/b0_dataset_audit.py data/b0/cns2022-wednesday-prefix.csv \
   --capture-id CICIDS2017-Wednesday --output build-b0-work/labels-audit-local.json
 ```
 
-CSV와 원본 데이터는 Git에서 제외한다. 표본이 없는 새 체크아웃에서는 단위 검사만 바로 실행할 수 있다. 표본 출처·정규화·해시·획득 범위는 데이터 카드와 검증 기록에 있다. 사용자가 등록 후 연 브라우저에서 원본 PCAP 목록을 확인했다. [접근 확인](docs/b0-registered-access-2026-11-18.md)에 별도 부분 수신403과 사용자의 수요일 원본 다운로드 보류 결정을 기록했다. 정상/공격 통신 구간을 확보해 실제 결합률·제외량을 측정해야 B0 완료를 판단할 수 있다.
+CSV와 원본 데이터는 Git에서 제외한다. 표본이 없는 새 체크아웃에서는 단위 검사만 바로 실행할 수 있다. [11월 18일 접근 기록](docs/b0-registered-access-2026-11-18.md)과 [11월 26일 실측 보고서](docs/b0-real-validation-2026-11-26.md)에 출처·해시·획득 범위를 남겼다.
 
 ## A8 종합 검증·사용자 테스트 준비 — 2026-11-09
 
@@ -151,7 +153,7 @@ JSON 룰 로더와 KMP 기반 packet/stream 룰 엔진을 구현했다. 중요 �
 
 - CMake/Ninja, C++20, Linux 시스템 의존성 탐색, 포맷·정적 분석·sanitizer 옵션과 Ubuntu CI.
 - 기존 `--help`, `--version`과 A1 `--mode pcap --input PATH`.
-- libpcap 오프라인 입력, Ethernet/IPv4/TCP/UDP 길이 검사 및 메타데이터 출력.
+- libpcap 오프라인 입력, Ethernet/IPv4/TCP/UDP 길이 검사, PcapPlusPlus Packet++ 해석 및 메타데이터 출력.
 - 원인별 파싱 오류와 분석 건수 요약. 원시 payload는 출력하지 않는다.
 - 정규화된 5-tuple의 양방향 Flow ID, 최초 관측 기준 방향, 방향별 IP 바이트·패킷·IAT·TCP flag 집계와 관측 기반 TCP 상태.
 - 최대 10,000개·유휴 120초 기본값, 설정 가능한 개수·시간 제한과 추적 거부 표시.
@@ -171,19 +173,26 @@ AI·IPC는 사용자 자체 IPS 테스트와 명시적 착수 지시 이후 단�
 ```bash
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
-  build-essential cmake ninja-build pkg-config \
+  build-essential cmake ninja-build pkg-config git \
   libpcap-dev libnetfilter-queue-dev nlohmann-json3-dev \
-  libspdlog-dev libgtest-dev clang-format-18 clang-tidy-18
+  libspdlog-dev libfmt-dev libcli11-dev libgtest-dev clang-format-18 clang-tidy-18
 ```
 
-libpcap(>= 1.9.0)과 libnetfilter_queue는 pkg-config로, nlohmann/json·spdlog·GoogleTest는 시스템 CMake 패키지로 찾는다. 프로세스 검증에는 Python3, 성능 측정에는 GNU /usr/bin/time이 필요하다. CMake에서 의존성을 다운로드하지 않는다. 일반 빌드·테스트에는 관리자 권한이 필요 없으며 호스트 방화벽을 변경하지 않는다.
+libpcap(>= 1.9.0)과 libnetfilter_queue는 pkg-config로 찾는다. PcapPlusPlus 26.07, CLI11 2.4 이상, nlohmann/json, spdlog, fmt, GoogleTest는 CMake 패키지로 찾는다. 프로세스 검증에는 Python3, 성능 측정에는 GNU /usr/bin/time이 필요하다.
+
+저장소 루트에서 PcapPlusPlus를 프로젝트의 로컬 경로에 설치한다. 테스트까지 빌드하려면 PCAP 작성기인 Pcap++가 포함된 경로를 `PcapPlusPlus_ROOT`에 지정한다. [소스 버전과 설치 방법](docs/pcapplusplus-offline.md)
+
+```bash
+bash tools/install_pcapplusplus.sh "$PWD/build-pcapplusplus-work/full-prefix"
+```
 
 ## 빌드·테스트
 
 프로젝트 루트에서 Linux 셸로 실행한다. 2026-11-07 WSL Ubuntu에서 Debug 빌드와 전체 테스트 성공을 확인했다.
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
+  -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus-work/full-prefix"
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure --no-tests=error
 ./build/miniips --help
@@ -308,7 +317,8 @@ clang-tidy를 포함한 Release 빌드:
 
 ```bash
 cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_CLANG_TIDY=ON
+  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_CLANG_TIDY=ON \
+  -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus-work/full-prefix"
 cmake --build build-release --parallel 2
 ctest --test-dir build-release --output-on-failure --no-tests=error
 ```
@@ -317,7 +327,8 @@ ASan/UBSan:
 
 ```bash
 cmake -S . -B build-sanitize -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_SANITIZERS=ON
+  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_SANITIZERS=ON \
+  -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus-work/full-prefix"
 cmake --build build-sanitize --parallel 2
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \

@@ -1,0 +1,10 @@
+//! Rust implementation of the AIPS engine.
+
+pub mod capture;
+pub mod cli;
+pub mod engine;
+pub mod events;
+pub mod flow;
+pub mod packet;
+pub mod reassembly;
+pub mod rules;

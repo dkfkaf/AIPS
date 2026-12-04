@@ -1,0 +1,137 @@
+{
+  "benchmark": {
+    "medians": {
+      "native": {
+        "max_rss_kib": 89928,
+        "wall_s": 18.962534
+      },
+      "pcapplusplus": {
+        "max_rss_kib": 90604,
+        "wall_s": 20.267763
+      }
+    },
+    "runs": {
+      "native": [
+        {
+          "max_rss_kib": 89948,
+          "wall_s": 20.318402
+        },
+        {
+          "max_rss_kib": 89940,
+          "wall_s": 18.811826
+        },
+        {
+          "max_rss_kib": 89928,
+          "wall_s": 18.962534
+        },
+        {
+          "max_rss_kib": 89820,
+          "wall_s": 18.862426
+        },
+        {
+          "max_rss_kib": 89740,
+          "wall_s": 19.260332
+        }
+      ],
+      "pcapplusplus": [
+        {
+          "max_rss_kib": 90424,
+          "wall_s": 20.368696
+        },
+        {
+          "max_rss_kib": 90604,
+          "wall_s": 20.519594
+        },
+        {
+          "max_rss_kib": 90368,
+          "wall_s": 20.267763
+        },
+        {
+          "max_rss_kib": 90792,
+          "wall_s": 19.112585
+        },
+        {
+          "max_rss_kib": 90712,
+          "wall_s": 18.758389
+        }
+      ]
+    },
+    "sample": "benign.pcapng",
+    "scope": "CLI wall time and peak RSS, warmed cache, JSONL to /dev/null"
+  },
+  "binary_sha256": "96ed30e78540c0be991ec0adee4b4f4c7e5b98e9690b4c69fac1d1fecfbf663d",
+  "date": "2026-11-28",
+  "environment": {
+    "arch": "x86_64",
+    "cmake": "3.28.3",
+    "compiler": "GCC 13.3.0",
+    "libpcap": "1.10.4",
+    "os": "Ubuntu 24.04.5 LTS (WSL)"
+  },
+  "offline_parity": {
+    "benign.pcapng": {
+      "detections": 0,
+      "diagnostics_sha256": "683b7a4579325761b24b0417c4fb3fdcaa86aa905a7a3e007467e6f164f22c7f",
+      "events": {
+        "flow": 7646,
+        "parse_error": 2320,
+        "reassembly_warning": 34846,
+        "stats": 1,
+        "verdict": 105930
+      },
+      "input_sha256": "4470d076cd251b40f32c7380f15ebca63f480e599a1490af98a457d054a8d02e",
+      "jsonl_sha256": "14b84bd7e441f8c3f0cdd566174cb4d9a5273891f7e89b0746bff0d0193f7763",
+      "packet_text_sha256": "f34ea6176770823e6b36261b6398fa1a0e9d7716a4638bb7b1c3e393dcf4eac5",
+      "packets_parsed": 105930,
+      "packets_skipped": 2320,
+      "packets_total": 108250,
+      "simulated_drop_packets": 0
+    },
+    "jsonl_pipeline.pcap": {
+      "detections": 2,
+      "diagnostics_sha256": "5b33ab2fdb400022ea3ba7513de59b3c92e71f897c8aab2eaab736a9b43c0210",
+      "events": {
+        "alert": 2,
+        "flow": 6,
+        "parse_error": 1,
+        "reassembly_warning": 7,
+        "stats": 1,
+        "verdict": 9
+      },
+      "input_sha256": "70caf5fb4683cb8c8247c39d15d93b30f002136528d259c514ee6fb7069f3a44",
+      "jsonl_sha256": "b492e9eb938dfecde38d39c3897082d70f1ab50d68092ce939831bd4c5adb9d8",
+      "packet_text_sha256": "117d623947463f7f159cb03cbfa8918488983cd6272e372485aab421f484f51d",
+      "packets_parsed": 9,
+      "packets_skipped": 1,
+      "packets_total": 10,
+      "simulated_drop_packets": 3
+    },
+    "web-brute-force.pcapng": {
+      "detections": 0,
+      "diagnostics_sha256": "c8559073f5aa422be4729d4f44970dba7ed1666f8c263fe99d04339e3cb89a58",
+      "events": {
+        "flow": 25696,
+        "parse_error": 3017,
+        "reassembly_warning": 32991,
+        "stats": 1,
+        "verdict": 193037
+      },
+      "input_sha256": "4cfc7bbcf1899a4b172d45a7f241cff265d35a76cdbce93abe2a53baa0067271",
+      "jsonl_sha256": "9b279489e8d25f11cf904a7d253579594b88d1eb680513ee17bf4fe3a3541ae2",
+      "packet_text_sha256": "e1847ed45ecb83056596e127cfcc9359b7130d270d9df04c03dc30cde8b2c48e",
+      "packets_parsed": 193037,
+      "packets_skipped": 3017,
+      "packets_total": 196054,
+      "simulated_drop_packets": 0
+    }
+  },
+  "rules_sha256": "01b17ceddd5b80a58677d93de1a34e719b06b6355b7afb8a6bb031841fe70e5f",
+  "tests": {
+    "format_check_passed": true,
+    "project_parser_address_and_undefined_behavior_sanitizer_passed": 32,
+    "release_pcapplusplus_off_passed": 269,
+    "release_pcapplusplus_on_passed": 274
+  },
+  "upstream_commit": "0dbbb9c75eb232135f13fdb794318c4da3270ebc",
+  "upstream_version": "26.07"
+}

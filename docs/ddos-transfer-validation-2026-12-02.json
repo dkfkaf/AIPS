@@ -1,0 +1,389 @@
+{
+  "calibration": {
+    "aggregation": "max_snapshot_score_per_flow",
+    "alert_comparison": "score_gte_threshold",
+    "feature_schema_sha256": "f67a7bfc41992ea96ef7118f164d6022061c1ac3addee9d672c02c20b387ed14",
+    "fpr_budget": {
+      "denominator": 7697,
+      "max_false_positives": 9,
+      "numerator": 31
+    },
+    "models": {
+      "lightgbm": {
+        "bundle_evidence_sha256": "21fad24d8be40ef835075c84ef5a045025abaf6850fd3d86a3ac5ac036352fd6",
+        "calibration_metrics": {
+          "fn": 634,
+          "fp": 8,
+          "fpr": 0.0035794183445190158,
+          "precision": 0.9918781725888325,
+          "recall": 0.606455617628802,
+          "threshold": 0.8124930851510478,
+          "tn": 2227,
+          "tp": 977
+        },
+        "dependencies": {
+          "lightgbm": "4.6.0",
+          "numpy": "2.5.5"
+        },
+        "model_sha256": "4b65dda39a67bab8dc4e58a57c102386ba956ae83fe0f4af0b2bb186ee6885a2",
+        "model_version": "lightgbm-flow-v1-b5-1",
+        "original_metrics": {
+          "average_precision": 0.9868788417777034,
+          "fn": 1611,
+          "fp": 1,
+          "fpr": 0.00044742729306487697,
+          "pr_auc": 0.9753389276120031,
+          "precision": 0.0,
+          "recall": 0.0,
+          "roc_auc": 0.9934499532714822,
+          "threshold": 0.9758000793033347,
+          "tn": 2234,
+          "tp": 0
+        },
+        "original_threshold": 0.9758000793033347,
+        "threshold": 0.8124930851510478
+      },
+      "xgboost": {
+        "bundle_evidence_sha256": "24e6e22d8ee42d7f05696a167d84a53e3dc249c5f1aa194b63bd56e8e4779f7f",
+        "calibration_metrics": {
+          "fn": 477,
+          "fp": 8,
+          "fpr": 0.0035794183445190158,
+          "precision": 0.9929947460595446,
+          "recall": 0.7039106145251397,
+          "threshold": 0.9007449746131897,
+          "tn": 2227,
+          "tp": 1134
+        },
+        "dependencies": {
+          "numpy": "2.5.5",
+          "xgboost": "3.4.1"
+        },
+        "model_sha256": "b74ab964656258d227d73572f01c3827b0a03784edcbfb59d665410dd712918a",
+        "model_version": "xgboost-flow-v1-b5-1",
+        "original_metrics": {
+          "average_precision": 0.978697966905267,
+          "fn": 1490,
+          "fp": 5,
+          "fpr": 0.0022371364653243847,
+          "pr_auc": 0.9616957642525175,
+          "precision": 0.9603174603174603,
+          "recall": 0.07510862818125388,
+          "roc_auc": 0.9895005950421946,
+          "threshold": 0.9598865509033203,
+          "tn": 2230,
+          "tp": 121
+        },
+        "original_threshold": 0.9598865509033203,
+        "threshold": 0.9007449746131897
+      }
+    },
+    "scaler_sha256": "d475469a734376b6586da65f611cdb762d37a8b0898d2846898fd95c5832a440",
+    "schema_version": "Flow-v1",
+    "source": {
+      "attack_executions": {
+        "DDoS": "CICIDS2017-2017-07-07-ddos"
+      },
+      "attack_flows": 1611,
+      "b2_report_sha256": "6b4ba0afea0e252da30f7e0fb174d565d2fbf725094850f2024f31c7c84fb671",
+      "capture_id": "CICIDS2017-Friday",
+      "dataset": "CIC-IDS2017",
+      "normal_flows": 2235,
+      "normalized_sha256": "162425575db593bd5bb18fbff629bdfb689a4529d9bf3f1c0d8c3878bda86ae9",
+      "original_capture_md5": "7366c552425956e610bd69f57feb7e7a",
+      "snapshots": 7047,
+      "source_manifest_sha256": "a11a3382307057c52bea50cac3bf4eaeb1a1316cea4b402c78cb3f922258644e"
+    },
+    "source_role": "calibration_only",
+    "stage": "ddos-transfer-calibration"
+  },
+  "date": "2026-12-02",
+  "external_label_join": {
+    "all_label_rows": 23145,
+    "attack_execution_id": "IoT23-CTU-IoT-Malware-Capture-34-1",
+    "capacity_rejected_packets": 0,
+    "capture_id": "IoT23v2-CTU-IoT-Malware-Capture-34-1",
+    "capture_packets": {
+      "fragment_or_ambiguous_ip": 19163,
+      "tracked": 170980,
+      "unsupported_or_malformed_frame": 43722
+    },
+    "capture_sha256": "92ec7e2f6658ee4b007d0b816986c46cc0338bc5e2bec6ceaaca566c695e4699",
+    "captured_utc": [
+      "2018-12-21T14:50:16.870900+00:00",
+      "2018-12-22T14:50:13.942228+00:00"
+    ],
+    "core_utc": [
+      "2018-12-21T14:52:16.870900+00:00",
+      "2018-12-22T14:50:13.942228+00:00"
+    ],
+    "coverage_by_label": {
+      "BENIGN": {
+        "in_core_reference_exclusions": {
+          "missing_reference_bytes": 7
+        },
+        "matched_fraction": 0.3962558502340094,
+        "matched_rows": 762,
+        "source_rows": 1923,
+        "supported_in_core_rows": 1907,
+        "supported_outside_core_rows": 16,
+        "unsupported_protocol_rows": 0
+      },
+      "DDoS": {
+        "in_core_reference_exclusions": {
+          "zero_reference_packets": 14260
+        },
+        "matched_fraction": 0.007850493261081006,
+        "matched_rows": 113,
+        "source_rows": 14394,
+        "supported_in_core_rows": 14394,
+        "supported_outside_core_rows": 0,
+        "unsupported_protocol_rows": 0
+      },
+      "OTHER": {
+        "in_core_reference_exclusions": {
+          "other_label": 6828
+        },
+        "matched_fraction": 0.0,
+        "matched_rows": 0,
+        "source_rows": 6828,
+        "supported_in_core_rows": 6828,
+        "supported_outside_core_rows": 0,
+        "unsupported_protocol_rows": 0
+      }
+    },
+    "feature_names": [
+      "duration_ms",
+      "fwd_packets",
+      "bwd_packets",
+      "fwd_bytes",
+      "bwd_bytes",
+      "fwd_pkt_len_mean",
+      "bwd_pkt_len_mean",
+      "fwd_iat_mean_ms",
+      "bwd_iat_mean_ms",
+      "syn_count",
+      "ack_count",
+      "fin_count",
+      "rst_count",
+      "psh_count",
+      "packets_per_second",
+      "bytes_per_second"
+    ],
+    "final_snapshots": 875,
+    "flow_end_reasons": {
+      "eof": 20,
+      "idle": 5280
+    },
+    "labels_sha256": "7d1d052835439d77dae246b588d7628813bbdef21fdf3b323f4b3eb2c61ef146",
+    "match_fraction_all_label_rows": 0.0378051414992439,
+    "matched_by_label": {
+      "BENIGN": 762,
+      "DDoS": 113
+    },
+    "matched_label_rows": 875,
+    "observed_flows": 5300,
+    "official_packet_count": 233865,
+    "output_sha256": "01081f14cace383ad755cfa068517255ef8818d71d281956986327b6dc78afd3",
+    "row_outcomes": {
+      "capture_eof": 7,
+      "flow_interval_or_count_mismatch": 1151,
+      "matched": 875,
+      "missing_reference_bytes": 7,
+      "no_observed_flow": 1,
+      "other_label": 6828,
+      "zero_reference_packets": 14260
+    },
+    "sample_id": "c02460f918a235863be3fd1a849b4afdc66e008738533b983afde096d01b62ad",
+    "schema_version": "Flow-v1",
+    "snapshot_count": 1054,
+    "snapshot_triggers": {
+      "final": 743,
+      "packets": 109,
+      "time": 202
+    },
+    "supported_label_rows": 23129
+  },
+  "external_test": {
+    "calibration_sha256": "b02e0b3f6a848927c549f1252ecfb6b5d0bb56b39ac133ba7856dd8bc297862a",
+    "capture_id": "IoT23v2-CTU-IoT-Malware-Capture-34-1",
+    "capture_sha256": "92ec7e2f6658ee4b007d0b816986c46cc0338bc5e2bec6ceaaca566c695e4699",
+    "features_receipt_sha256": "17e90fb19ef8d7f886ce7c8852576df0676cdbe075f5754ac14000280bc3f931",
+    "features_sha256": "01081f14cace383ad755cfa068517255ef8818d71d281956986327b6dc78afd3",
+    "labels_sha256": "7d1d052835439d77dae246b588d7628813bbdef21fdf3b323f4b3eb2c61ef146",
+    "max_false_positives_at_same_rate": 3,
+    "models": {
+      "lightgbm": {
+        "friday_calibrated_threshold": {
+          "average_precision": 0.12914285714285714,
+          "fn": 113,
+          "fp": 4,
+          "fpr": 0.005249343832020997,
+          "pr_auc": 0.06457142857142857,
+          "precision": 0.0,
+          "recall": 0.0,
+          "roc_auc": 0.3379265091863517,
+          "threshold": 0.8124930851510478,
+          "tn": 758,
+          "tp": 0
+        },
+        "friday_calibrated_within_false_positive_budget": false,
+        "model_sha256": "4b65dda39a67bab8dc4e58a57c102386ba956ae83fe0f4af0b2bb186ee6885a2",
+        "original_threshold": {
+          "average_precision": 0.12914285714285714,
+          "fn": 113,
+          "fp": 0,
+          "fpr": 0.0,
+          "pr_auc": 0.06457142857142857,
+          "precision": null,
+          "recall": 0.0,
+          "roc_auc": 0.3379265091863517,
+          "threshold": 0.9758000793033347,
+          "tn": 762,
+          "tp": 0
+        }
+      },
+      "xgboost": {
+        "friday_calibrated_threshold": {
+          "average_precision": 0.1424968474148802,
+          "fn": 113,
+          "fp": 0,
+          "fpr": 0.0,
+          "pr_auc": 0.0712484237074401,
+          "precision": null,
+          "recall": 0.0,
+          "roc_auc": 0.44553805774278216,
+          "threshold": 0.9007449746131897,
+          "tn": 762,
+          "tp": 0
+        },
+        "friday_calibrated_within_false_positive_budget": true,
+        "model_sha256": "b74ab964656258d227d73572f01c3827b0a03784edcbfb59d665410dd712918a",
+        "original_threshold": {
+          "average_precision": 0.1424968474148802,
+          "fn": 113,
+          "fp": 0,
+          "fpr": 0.0,
+          "pr_auc": 0.0712484237074401,
+          "precision": null,
+          "recall": 0.0,
+          "roc_auc": 0.44553805774278216,
+          "threshold": 0.9598865509033203,
+          "tn": 762,
+          "tp": 0
+        }
+      }
+    },
+    "schema_version": "Flow-v1",
+    "source_role": "external_test_only",
+    "stage": "ddos-transfer-external-test",
+    "tested_flow_counts": {
+      "BENIGN": 762,
+      "DDoS": 113
+    },
+    "tested_snapshot_count": 1054
+  },
+  "external_test_packet_counts_per_flow": {
+    "BENIGN": {
+      "multiple_packets": 247,
+      "one_packet": 515
+    },
+    "DDoS": {
+      "one_packet": 113
+    }
+  },
+  "python_unittest": {
+    "status": "pass",
+    "test_count": 124
+  },
+  "udp_scenario_prefix_check": {
+    "calibration_sha256": "b02e0b3f6a848927c549f1252ecfb6b5d0bb56b39ac133ba7856dd8bc297862a",
+    "capture_id": "TII-SSRC-23-mirai_ddos_udpplain",
+    "capture_sha256": "4dce1969c9fb9cdac3050fbd375a02678c8bc2d7812cf2cb8c721b240291fd4b",
+    "flows_with_observed_snapshots": 17,
+    "independent_flow_labels": false,
+    "models": {
+      "lightgbm": {
+        "friday_alerted_flows": 15,
+        "friday_threshold": 0.8124930851510478,
+        "original_alerted_flows": 0,
+        "original_threshold": 0.9758000793033347
+      },
+      "xgboost": {
+        "friday_alerted_flows": 9,
+        "friday_threshold": 0.9007449746131897,
+        "original_alerted_flows": 0,
+        "original_threshold": 0.9598865509033203
+      }
+    },
+    "observed_snapshots": 83,
+    "prefix_features_sha256": "2073727f45621f2b8e720afd8c10d5cbcf165fcdad8624d54e02d45c92373ec3",
+    "prefix_receipt_sha256": "9b003865b42a127320f9700059895ff7acfb40e41a3b0012eadf8e48d28cc934",
+    "source_role": "external_attack_scenario_prefix_only",
+    "stage": "ddos-transfer-scenario-prefix-check"
+  },
+  "udp_scenario_prefix_extraction": {
+    "capture_id": "TII-SSRC-23-mirai_ddos_udpplain",
+    "capture_packet_counts": {
+      "ipv4_tcp": 2216,
+      "ipv4_udp": 18409,
+      "unsupported_or_malformed_frame": 107
+    },
+    "capture_sha256": "4dce1969c9fb9cdac3050fbd375a02678c8bc2d7812cf2cb8c721b240291fd4b",
+    "captured_utc": [
+      "2023-02-07T12:00:48.778400+00:00",
+      "2023-02-07T23:13:33.293053+00:00"
+    ],
+    "core_utc": [
+      "2023-02-07T12:02:48.778400+00:00",
+      "2023-02-07T23:13:33.293053+00:00"
+    ],
+    "feature_names": [
+      "duration_ms",
+      "fwd_packets",
+      "bwd_packets",
+      "fwd_bytes",
+      "bwd_bytes",
+      "fwd_pkt_len_mean",
+      "bwd_pkt_len_mean",
+      "fwd_iat_mean_ms",
+      "bwd_iat_mean_ms",
+      "syn_count",
+      "ack_count",
+      "fin_count",
+      "rst_count",
+      "psh_count",
+      "packets_per_second",
+      "bytes_per_second"
+    ],
+    "final_snapshots": 0,
+    "idle_timeout_us": 120000000,
+    "independent_flow_labels": false,
+    "label_origin": "release_scenario_file_filtered_to_supported_ipv4_udp",
+    "official_packet_count": 20732,
+    "output_sha256": "2073727f45621f2b8e720afd8c10d5cbcf165fcdad8624d54e02d45c92373ec3",
+    "peak_tracked_flows": 1042,
+    "sample_id": "91c5ce9507af780b5214ef0fc9adb830fc98ebc6ecf629368a1ca1cc1c7a16ee",
+    "schema_version": "Flow-v1",
+    "snapshot_count": 83,
+    "snapshot_triggers": {
+      "packets": 60,
+      "time": 23
+    },
+    "source_paper": "https://arxiv.org/pdf/2310.10661#page=7",
+    "source_role": "external_attack_scenario_prefix_only",
+    "source_scenario": "mirai_ddos_udpplain",
+    "udp_complete_in_core_flow_count": 0,
+    "udp_core_open_at_eof_flow_count": 1034,
+    "udp_core_open_at_eof_flows_emitting_prefix": 17,
+    "udp_core_open_at_eof_multi_packet_flow_count": 24,
+    "udp_core_open_at_eof_packet_count_histogram": {
+      "1": 1010,
+      "2": 16,
+      "4": 6,
+      "574": 1,
+      "721": 1
+    },
+    "udp_core_open_at_eof_single_packet_flow_count": 1010
+  }
+}

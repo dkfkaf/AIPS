@@ -1,0 +1,211 @@
+{
+  "date": "2026-11-27",
+  "stage": "B1",
+  "scope": "offline reference on the two verified Wednesday B0 samples",
+  "schema_version": "Flow-v1",
+  "schema_sha256": "f67a7bfc41992ea96ef7118f164d6022061c1ac3addee9d672c02c20b387ed14",
+  "snapshot_policy": {
+    "active_interval_us": 2000000,
+    "new_packets": 20,
+    "idle_us": 120000000,
+    "rate_minimum_seconds": 0.000001
+  },
+  "tshark": "4.6.9",
+  "python": "3.12.14",
+  "unit_tests_passed": 61,
+  "new_tests_passed": 14,
+  "fixed_real_pcap_oracle": {
+    "method": "standalone TShark tuple/time query and independent scalar arithmetic",
+    "capture": "goldeneye.pcapng",
+    "flow_id": 3288,
+    "packet_count": 6,
+    "start_us": 1499263843259400,
+    "end_us": 1499263843344849,
+    "expected": [
+      85.449,
+      4,
+      2,
+      172,
+      92,
+      43,
+      46,
+      28.483,
+      48.444,
+      2,
+      5,
+      2,
+      0,
+      0,
+      70.21732261348875,
+      3089.562194993505
+    ],
+    "measured": [
+      85.449,
+      4,
+      2,
+      172,
+      92,
+      43,
+      46,
+      28.483,
+      48.444,
+      2,
+      5,
+      2,
+      0,
+      0,
+      70.21732261348875,
+      3089.562194993505
+    ],
+    "matched_values": 16
+  },
+  "samples": {
+    "benign": {
+      "supported_label_rows": 1826,
+      "matched_label_rows": 1469,
+      "matched_by_label": {
+        "BENIGN": 1469
+      },
+      "row_outcomes": {
+        "flow_interval_or_count_mismatch": 82,
+        "matched": 1469,
+        "capture_eof": 275
+      },
+      "capture_packets": {
+        "tracked": 1239225,
+        "unsupported_or_malformed_frame": 1210,
+        "fragment_or_ambiguous_ip": 2
+      },
+      "observed_flows": 3889,
+      "flow_end_reasons": {
+        "idle": 2486,
+        "eof": 1403
+      },
+      "capacity_rejected_packets": 0,
+      "snapshot_count": 1799,
+      "snapshot_triggers": {
+        "packets": 110,
+        "final": 1453,
+        "time": 234,
+        "time_and_packets": 2
+      },
+      "final_snapshots": 1469,
+      "schema_version": "Flow-v1",
+      "feature_names": [
+        "duration_ms",
+        "fwd_packets",
+        "bwd_packets",
+        "fwd_bytes",
+        "bwd_bytes",
+        "fwd_pkt_len_mean",
+        "bwd_pkt_len_mean",
+        "fwd_iat_mean_ms",
+        "bwd_iat_mean_ms",
+        "syn_count",
+        "ack_count",
+        "fin_count",
+        "rst_count",
+        "psh_count",
+        "packets_per_second",
+        "bytes_per_second"
+      ],
+      "capture_id": "CICIDS2017-Wednesday",
+      "sample_id": "6e5a7ae686673122625e3f620e005893328f4793e7910433de9a95e257ce79d7",
+      "capture_sha256": "8bfe5fb9450bc43faca1cadb86df47113d89dff7a79846aad25c90f0b09ca2bb",
+      "labels_sha256": "890d09d22411f880130b0b54826d35b037e9ae37e536abfe99842947892f3004",
+      "captured_utc": [
+        "2017-07-05 11:49:00.000000",
+        "2017-07-05 11:54:00.000000"
+      ],
+      "core_utc": [
+        "2017-07-05 11:51:00.000000",
+        "2017-07-05 11:52:00.000000"
+      ],
+      "exclusions_before_supported_denominator": {},
+      "all_label_rows": 1826,
+      "match_fraction_all_label_rows": 0.8044906900328587,
+      "output_sha256": "571abfe41de50208b6c854a83376dcccff370dadffb9f40b487d54fb247b755d"
+    },
+    "goldeneye": {
+      "supported_label_rows": 1173,
+      "matched_label_rows": 782,
+      "matched_by_label": {
+        "BENIGN": 261,
+        "DoS GoldenEye": 521
+      },
+      "row_outcomes": {
+        "attempted": 2,
+        "flow_interval_or_count_mismatch": 59,
+        "capture_eof": 330,
+        "matched": 782
+      },
+      "capture_packets": {
+        "tracked": 248781,
+        "unsupported_or_malformed_frame": 900
+      },
+      "observed_flows": 8167,
+      "flow_end_reasons": {
+        "idle": 3371,
+        "eof": 4796
+      },
+      "capacity_rejected_packets": 0,
+      "snapshot_count": 1952,
+      "snapshot_triggers": {
+        "final": 779,
+        "packets": 14,
+        "time": 1158,
+        "time_and_packets": 1
+      },
+      "final_snapshots": 782,
+      "schema_version": "Flow-v1",
+      "feature_names": [
+        "duration_ms",
+        "fwd_packets",
+        "bwd_packets",
+        "fwd_bytes",
+        "bwd_bytes",
+        "fwd_pkt_len_mean",
+        "bwd_pkt_len_mean",
+        "fwd_iat_mean_ms",
+        "bwd_iat_mean_ms",
+        "syn_count",
+        "ack_count",
+        "fin_count",
+        "rst_count",
+        "psh_count",
+        "packets_per_second",
+        "bytes_per_second"
+      ],
+      "capture_id": "CICIDS2017-Wednesday",
+      "sample_id": "f73b171094b51941c4a62c76963d4e8372f3191331e5ad4ab2a82d2489c878ff",
+      "capture_sha256": "ef3ba0cc2d3ce4244740a93270d62d57cdaca8319c327a348f23619bdb584758",
+      "labels_sha256": "890d09d22411f880130b0b54826d35b037e9ae37e536abfe99842947892f3004",
+      "captured_utc": [
+        "2017-07-05 14:08:00.000000",
+        "2017-07-05 14:13:00.000000"
+      ],
+      "core_utc": [
+        "2017-07-05 14:10:03.231753",
+        "2017-07-05 14:11:00.000000"
+      ],
+      "exclusions_before_supported_denominator": {
+        "unsupported_label_protocol": 1
+      },
+      "all_label_rows": 1174,
+      "match_fraction_all_label_rows": 0.666098807495741,
+      "output_sha256": "b4f6ed97596bbdaef1ac99a70093dbf8ba706b3f47984a41d1139a05d59b68d1"
+    }
+  },
+  "combined": {
+    "all_label_rows": 3000,
+    "matched_label_rows": 2251,
+    "snapshot_count": 3751,
+    "final_snapshots": 2251,
+    "nonfinal_snapshots": 1500,
+    "verified_vector_count": 3751,
+    "unique_record_ids_and_repeat_file_digests_verified": true,
+    "match_fraction": 0.7503333333333333
+  },
+  "independent_evaluation_dataset_verified": false,
+  "online_cpp_feature_equivalence": "pending_C2"
+}

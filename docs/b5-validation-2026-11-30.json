@@ -1,0 +1,158 @@
+{
+  "stage": "B5",
+  "date": "2026-11-30",
+  "status": "complete",
+  "environment": "Ubuntu WSL CPU",
+  "export_excluded_friday_split": true,
+  "bundle": {
+    "dependencies": {
+      "numpy": "2.5.5",
+      "xgboost": "3.4.1"
+    },
+    "deployment_mode": "shadow",
+    "feature_names": [
+      "duration_ms",
+      "fwd_packets",
+      "bwd_packets",
+      "fwd_bytes",
+      "bwd_bytes",
+      "fwd_pkt_len_mean",
+      "bwd_pkt_len_mean",
+      "fwd_iat_mean_ms",
+      "bwd_iat_mean_ms",
+      "syn_count",
+      "ack_count",
+      "fin_count",
+      "rst_count",
+      "psh_count",
+      "packets_per_second",
+      "bytes_per_second"
+    ],
+    "feature_schema": "Flow-v1",
+    "files": {
+      "flow_features.schema.json": "f67a7bfc41992ea96ef7118f164d6022061c1ac3addee9d672c02c20b387ed14",
+      "predict.py": "0e8d0a542162a4daab93af0977e5a9f205d32633ac48e15f49ba188e92cd76ca",
+      "scaler.json": "d475469a734376b6586da65f611cdb762d37a8b0898d2846898fd95c5832a440",
+      "xgboost.json": "b74ab964656258d227d73572f01c3827b0a03784edcbfb59d665410dd712918a"
+    },
+    "format": "AIPS-B5-v1",
+    "model_config": {
+      "device": "cpu",
+      "eval_metric": "logloss",
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "min_child_weight": 3,
+      "n_estimators": 128,
+      "n_jobs": 1,
+      "objective": "binary:logistic",
+      "random_state": 42,
+      "reg_lambda": 1.0,
+      "tree_method": "hist"
+    },
+    "model_version": "xgboost-flow-v1-b5-1",
+    "provenance": {
+      "b2_report_sha256": "6b4ba0afea0e252da30f7e0fb174d565d2fbf725094850f2024f31c7c84fb671",
+      "b3_report_sha256": "9064abbce3a834ca0d6b862ec60348344cb499de87d58e403843b8ec95c2a521",
+      "b4_comparison_sha256": "b66de43826296ca2fa3d2c267faf97d644cc2174e2f67bda42228e507957c268",
+      "b4_evidence_sha256": "3fbd22c24b56e432354f0129dd7d59e012632b14c5836b14d39c69c9cfc322cf",
+      "b4_final_report_sha256": "86226fe6fe6403f788c1b9a888b713002acfee222bdbcc71a1fa35c62ab99dd3",
+      "validation_sha256": "931b3076eff508ae15b8b602f982eae7686655e8561e30b1361abe1b8d2a4bdd"
+    },
+    "threshold": 0.9598865509033203,
+    "validation": {
+      "attack_flows": 19,
+      "maximum_normal_false_positives": 31,
+      "normal_flows": 7697,
+      "operating_points": {
+        "logistic_regression": {
+          "fn": 19,
+          "fp": 0,
+          "fpr": 0.0,
+          "precision": null,
+          "recall": 0.0,
+          "threshold": 1.0000000000000002,
+          "tn": 7697,
+          "tp": 0
+        },
+        "mlp": {
+          "fn": 19,
+          "fp": 0,
+          "fpr": 0.0,
+          "precision": null,
+          "recall": 0.0,
+          "threshold": 1.0000000000000002,
+          "tn": 7697,
+          "tp": 0
+        },
+        "random_forest": {
+          "fn": 19,
+          "fp": 0,
+          "fpr": 0.0,
+          "precision": null,
+          "recall": 0.0,
+          "threshold": 1.0000000000000002,
+          "tn": 7697,
+          "tp": 0
+        },
+        "xgboost": {
+          "fn": 7,
+          "fp": 31,
+          "fpr": 0.004027543198648825,
+          "precision": 0.27906976744186046,
+          "recall": 0.631578947368421,
+          "threshold": 0.9598865509033203,
+          "tn": 7666,
+          "tp": 12
+        }
+      }
+    }
+  },
+  "requirements_sha256": "9c51bba6b7c66010e95297dc40a208041be10177326e6be6da4618620c477e41",
+  "verification_report_sha256": "8edd0543d907aba0330879931e3d777306d6cdede8c41514d4a6bd38225a446f",
+  "verification": {
+    "b3_report_sha256": "9064abbce3a834ca0d6b862ec60348344cb499de87d58e403843b8ec95c2a521",
+    "bundle_manifest_sha256": "d04f8695ba8399e5be9537b86701cebe1c4fea99196ac58b42d56e3251a73606",
+    "cli": {
+      "fresh_valid_processes": 3,
+      "inclusive_threshold_warning": true,
+      "input_errors_checked": [
+        "wrong_schema",
+        "wrong_width",
+        "nan",
+        "infinity",
+        "malformed_json"
+      ],
+      "repeated_request_identical": true
+    },
+    "copied_bundle": true,
+    "error_count": 0,
+    "model_version": "xgboost-flow-v1-b5-1",
+    "stage": "B5-verification",
+    "validation": {
+      "fn": 7,
+      "fp": 31,
+      "fpr": 0.004027543198648825,
+      "precision": 0.27906976744186046,
+      "recall": 0.631578947368421,
+      "threshold": 0.9598865509033203,
+      "tn": 7666,
+      "tp": 12
+    },
+    "validation_flows": 7716,
+    "validation_scores_sha256": "5109116be7a66a7a8e18fb30b9f6bd9793dff96baac18d3a1c48fc04928a39d4",
+    "validation_snapshots": 20470
+  },
+  "unittest": {
+    "command": "python3 -m unittest discover -s tests -p \"test_*.py\"",
+    "count": 118,
+    "failed": 0,
+    "log_sha256": "e8c782749d3da2c15a6704b2ea29c1a32403da8feb95133fd4ca549f9db950ba"
+  },
+  "source_sha256": {
+    "tools/b5_export.py": "09e77c2e01fe688b93bb0f8843ef43ee8ba5a245f085762627eeb44e31ba120f",
+    "tools/b5_infer.py": "0e8d0a542162a4daab93af0977e5a9f205d32633ac48e15f49ba188e92cd76ca",
+    "tools/b5_verify.py": "0f28b4357b6c2d3ca5881c90f2dc8919e791d5d16abbf51ee893e66d6497b2bd",
+    "tests/test_b5_export.py": "b1834b1dbc4cb3e61ddc5d082e884f3e597e0bd2552550e7684175566bc301b1",
+    "tests/test_b5_infer.py": "639ef554bf5897b7198106ee54e9a79b4cf86a15034cede920f020d0ecf54ca7"
+  }
+}

@@ -1,0 +1,348 @@
+{
+  "date": "2026-11-27",
+  "stage": "B0",
+  "status": "independent_capture_verified_and_reserved",
+  "scope": "offline packet-metadata to corrected-label rows, fixed Wednesday development and Friday holdout candidates",
+  "friday_original": {
+    "file": "Friday-WorkingHours.pcap",
+    "length": 8839309056,
+    "expected": "7366c552425956e610bd69f57feb7e7a",
+    "observed": "7366c552425956e610bd69f57feb7e7a",
+    "matches": true
+  },
+  "friday_labels": {
+    "source": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip",
+    "etag": "\"147a2455-5fa525a6eab30\"",
+    "http_bytes": 77595156,
+    "http_ranges": [
+      [
+        343548991,
+        343549012
+      ],
+      [
+        343548971,
+        343549012
+      ],
+      [
+        343548545,
+        343549012
+      ],
+      [
+        0,
+        2097151
+      ],
+      [
+        2093128,
+        4190279
+      ],
+      [
+        4190280,
+        6287431
+      ],
+      [
+        6287432,
+        8384583
+      ],
+      [
+        8384584,
+        10481735
+      ],
+      [
+        10481736,
+        12578887
+      ],
+      [
+        12578888,
+        14676039
+      ],
+      [
+        14676040,
+        16773191
+      ],
+      [
+        16773192,
+        18870343
+      ],
+      [
+        18870344,
+        20967495
+      ],
+      [
+        20967496,
+        23064647
+      ],
+      [
+        23064648,
+        25161799
+      ],
+      [
+        25161800,
+        27258951
+      ],
+      [
+        27258952,
+        29356103
+      ],
+      [
+        29356104,
+        31453255
+      ],
+      [
+        31453256,
+        33550407
+      ],
+      [
+        33550408,
+        35647559
+      ],
+      [
+        35647560,
+        37744711
+      ],
+      [
+        37744712,
+        39841863
+      ],
+      [
+        39841864,
+        41939015
+      ],
+      [
+        41939016,
+        44036167
+      ],
+      [
+        44036168,
+        46133319
+      ],
+      [
+        46133320,
+        48230471
+      ],
+      [
+        48230472,
+        50327623
+      ],
+      [
+        50327624,
+        52424775
+      ],
+      [
+        52424776,
+        54521927
+      ],
+      [
+        54521928,
+        56619079
+      ],
+      [
+        56619080,
+        58716231
+      ],
+      [
+        58716232,
+        60813383
+      ],
+      [
+        60813384,
+        62910535
+      ],
+      [
+        62910536,
+        65007687
+      ],
+      [
+        65007688,
+        67104839
+      ],
+      [
+        67104840,
+        69201991
+      ],
+      [
+        69201992,
+        71299143
+      ],
+      [
+        71299144,
+        73396295
+      ],
+      [
+        73396296,
+        75493447
+      ],
+      [
+        75493448,
+        77590599
+      ]
+    ],
+    "member": "friday.csv",
+    "member_crc32": "2acdecd2",
+    "member_crc_verified": true,
+    "full_member_rows": 547557,
+    "windows_utc": [
+      [
+        "2017-07-07 12:03:00",
+        "2017-07-07 12:10:01"
+      ],
+      [
+        "2017-07-07 18:55:00",
+        "2017-07-07 19:01:31"
+      ]
+    ],
+    "retained_rows": [
+      3268,
+      29561
+    ],
+    "earlier_overlaps_with_core": [
+      0,
+      0
+    ],
+    "sha256": "e66a715a4908882bfdca6806c3af852d0e42ba65680d34bf71ec1130b41776af"
+  },
+  "friday_samples": {
+    "benign": {
+      "all_csv_rows_starting_in_core": 1537,
+      "attempted_diagnostic_outcomes": {},
+      "capture": "benign.pcapng",
+      "capture_bytes": 170919332,
+      "capture_id": "CICIDS2017-Friday",
+      "capture_sha256": "86a9547bdb1c8a816702663aec44879fada0df8953442fc79c6108adb0361b73",
+      "capture_window_utc": [
+        "2017-07-07 12:03:00.000000",
+        "2017-07-07 12:10:01.000000"
+      ],
+      "core_packets": {
+        "supported": 28949,
+        "unsupported_or_malformed_frame": 74
+      },
+      "core_window_utc": [
+        "2017-07-07 12:05:00.000000",
+        "2017-07-07 12:06:00.000000"
+      ],
+      "csv_labels_in_core": {
+        "BENIGN": 1537
+      },
+      "denominator_label_rows": 1537,
+      "eligible_attempted_excluded": 0,
+      "input_packets": {
+        "fragment_or_ambiguous_ip": 12,
+        "supported": 157225,
+        "unsupported_or_malformed_frame": 2414
+      },
+      "labels_sha256": "e66a715a4908882bfdca6806c3af852d0e42ba65680d34bf71ec1130b41776af",
+      "outcomes": {
+        "verified": 1537
+      },
+      "rejected_before_label_denominator": {},
+      "supported_core_packets_unverified": 458,
+      "timestamp_tolerance_us": 0,
+      "verified_by_label": {
+        "BENIGN": 1537
+      },
+      "verified_core_packets": 28491,
+      "verified_fraction": 1,
+      "verified_rows": 1537,
+      "verified_tuple_groups": 1537
+    },
+    "ddos": {
+      "all_csv_rows_starting_in_core": 3167,
+      "attempted_diagnostic_outcomes": {},
+      "capture": "ddos.pcapng",
+      "capture_bytes": 346764524,
+      "capture_id": "CICIDS2017-Friday",
+      "capture_sha256": "46dacf8faf1d2db791e5bb0474e3555619bf205082f94fd2bcc2188427341a4a",
+      "capture_window_utc": [
+        "2017-07-07 18:55:00.000000",
+        "2017-07-07 19:01:31.000000"
+      ],
+      "core_packets": {
+        "supported": 41947,
+        "unsupported_or_malformed_frame": 54
+      },
+      "core_window_utc": [
+        "2017-07-07 18:57:00.000000",
+        "2017-07-07 18:57:30.000000"
+      ],
+      "csv_labels_in_core": {
+        "BENIGN": 770,
+        "DDoS": 2397
+      },
+      "denominator_label_rows": 3167,
+      "eligible_attempted_excluded": 0,
+      "input_packets": {
+        "fragment_or_ambiguous_ip": 4,
+        "supported": 397361,
+        "unsupported_or_malformed_frame": 921
+      },
+      "labels_sha256": "e66a715a4908882bfdca6806c3af852d0e42ba65680d34bf71ec1130b41776af",
+      "outcomes": {
+        "verified": 3167
+      },
+      "rejected_before_label_denominator": {},
+      "supported_core_packets_unverified": 1982,
+      "timestamp_tolerance_us": 0,
+      "verified_by_label": {
+        "BENIGN": 770,
+        "DDoS": 2397
+      },
+      "verified_core_packets": 39965,
+      "verified_fraction": 1,
+      "verified_rows": 3167,
+      "verified_tuple_groups": 3167
+    }
+  },
+  "friday_totals": {
+    "all_label_rows": 4704,
+    "verified_rows": 4704,
+    "verified_fraction": 1,
+    "verified_classes": {
+      "BENIGN": 2307,
+      "DDoS": 2397
+    },
+    "exclusions": {}
+  },
+  "wednesday_development": {
+    "date_utc": "2017-07-05",
+    "source_evidence": "docs/b0-real-validation-2026-11-26.json",
+    "verified_benign": 2268,
+    "verified_attack": 729,
+    "attack_class": "DoS GoldenEye"
+  },
+  "reservation": {
+    "groups_by_partition": {
+      "development": [
+        "CICIDS2017-Wednesday",
+        "CICIDS2017-Wednesday:DoS GoldenEye"
+      ],
+      "reserved_test": [
+        "CICIDS2017-Friday",
+        "CICIDS2017-Friday:DDoS"
+      ]
+    },
+    "shared_group_count": 0,
+    "duplicate_capture_and_execution_rejected": true,
+    "physical_ml_partitions_created": false,
+    "scope_limit": "Friday remains reserved; train/validation class coverage and feature eligibility are B2 checks"
+  },
+  "sources": {
+    "original": "https://www.unb.ca/cic/datasets/ids-2017.html",
+    "reference_labels": "https://intrusion-detection.distrinet-research.be/CNS2022/Dataset_Download.html",
+    "friday_attack_window": "https://intrusion-detection.distrinet-research.be/CNS2022/CICIDS2017.html"
+  },
+  "python_tests_passed": 64,
+  "friday_capture_metadata": {
+    "container": "PCAPNG",
+    "link_type": "Ethernet",
+    "timestamp_precision": "microseconds",
+    "strict_time_order": false,
+    "capinfos_exit_codes": {
+      "benign": 0,
+      "ddos": 0
+    },
+    "capinfos_diagnostic": "GLib g_str_has_prefix assertion warning; no capture read error",
+    "benign_packets": 159651,
+    "ddos_packets": 398286,
+    "wireshark_version": "4.6.9"
+  }
+}

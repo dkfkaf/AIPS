@@ -1,16 +1,30 @@
 #include "miniips/packet_parser.hpp"
 
+#include <IPv4Layer.h>
+#include <Packet.h>
+#include <RawPacket.h>
+#include <TcpLayer.h>
+#include <UdpLayer.h>
+#include <arpa/inet.h>
+
 #include <cstddef>
 #include <cstdint>
+#include <ctime>
 #include <span>
+#include <stdexcept>
 
 namespace miniips {
 namespace {
 
 constexpr std::size_t ETHERNET_HEADER_BYTES = 14;
 constexpr std::size_t IPV4_MIN_HEADER_BYTES = 20;
-constexpr std::size_t TCP_MIN_HEADER_BYTES = 20;
 constexpr std::size_t UDP_HEADER_BYTES = 8;
+
+struct PacketLayout {
+    std::span<const std::byte> ip;
+    std::size_t ip_header_bytes;
+    TransportProtocol protocol;
+};
 
 // Callers establish the full header bounds before using these fixed field offsets.
 std::uint16_t read_u16(std::span<const std::byte> bytes, std::size_t offset) noexcept {
@@ -18,16 +32,8 @@ std::uint16_t read_u16(std::span<const std::byte> bytes, std::size_t offset) noe
                                       std::to_integer<std::uint32_t>(bytes[offset + 1]));
 }
 
-std::uint32_t read_u32(std::span<const std::byte> bytes, std::size_t offset) noexcept {
-    return (std::to_integer<std::uint32_t>(bytes[offset]) << 24U) |
-           (std::to_integer<std::uint32_t>(bytes[offset + 1]) << 16U) |
-           (std::to_integer<std::uint32_t>(bytes[offset + 2]) << 8U) |
-           std::to_integer<std::uint32_t>(bytes[offset + 3]);
-}
-
-}  // namespace
-
-ParseResult parse_packet(const PacketEnvelope& envelope) noexcept {
+std::variant<PacketLayout, ParseError> validate_packet_layout(
+    const PacketEnvelope& envelope) noexcept {
     if (envelope.layer != PacketLayer::Ethernet && envelope.layer != PacketLayer::Ipv4) {
         return ParseError::UnsupportedLinkLayer;
     }
@@ -83,41 +89,79 @@ ParseResult parse_packet(const PacketEnvelope& envelope) noexcept {
         return ParseError::UnsupportedProtocol;
     }
 
-    ParsedPacket packet;
-    packet.captured_at = envelope.captured_at;
-    packet.src_ip = read_u32(ip, 12);
-    packet.dst_ip = read_u32(ip, 16);
-    packet.ip_total_length = ip_total_length;
-    packet.ip_header_bytes = ip_header_bytes;
-    packet.protocol = static_cast<TransportProtocol>(protocol);
     const auto transport = ip.subspan(ip_header_bytes);
-
-    if (packet.protocol == TransportProtocol::Tcp) {
-        if (transport.size() < TCP_MIN_HEADER_BYTES) {
+    if (protocol == static_cast<std::uint8_t>(TransportProtocol::Tcp)) {
+        if (transport.size() < sizeof(pcpp::tcphdr)) {
             return ParseError::TruncatedTcpHeader;
         }
-        const std::size_t tcp_header_bytes =
-            (std::to_integer<std::size_t>(transport[12]) >> 4U) * 4U;
-        if (tcp_header_bytes < TCP_MIN_HEADER_BYTES || tcp_header_bytes > transport.size()) {
+        const auto* data = reinterpret_cast<const std::uint8_t*>(transport.data());
+        if (!pcpp::TcpLayer::isDataValid(data, transport.size())) {
             return ParseError::InvalidTcpHeaderLength;
         }
-        packet.transport_header_bytes = tcp_header_bytes;
-        packet.tcp = TcpMetadata{read_u32(transport, 4), read_u32(transport, 8),
-                                 std::to_integer<std::uint8_t>(transport[13])};
-        packet.payload = transport.subspan(tcp_header_bytes);
-    } else {
-        if (transport.size() < UDP_HEADER_BYTES) {
-            return ParseError::TruncatedUdpHeader;
+        return PacketLayout{ip, ip_header_bytes, TransportProtocol::Tcp};
+    }
+    if (transport.size() < UDP_HEADER_BYTES) {
+        return ParseError::TruncatedUdpHeader;
+    }
+    const auto udp_length = read_u16(transport, 4);
+    if (udp_length < UDP_HEADER_BYTES || udp_length != transport.size()) {
+        return ParseError::InvalidUdpLength;
+    }
+    return PacketLayout{ip, ip_header_bytes, TransportProtocol::Udp};
+}
+
+std::uint8_t tcp_flags(const pcpp::tcphdr& header) noexcept {
+    return static_cast<std::uint8_t>(header.finFlag | (header.synFlag << 1U) |
+                                     (header.rstFlag << 2U) | (header.pshFlag << 3U) |
+                                     (header.ackFlag << 4U) | (header.urgFlag << 5U) |
+                                     (header.eceFlag << 6U) | (header.cwrFlag << 7U));
+}
+
+}  // namespace
+
+ParseResult parse_packet(const PacketEnvelope& envelope) {
+    const auto validated = validate_packet_layout(envelope);
+    const auto* layout = std::get_if<PacketLayout>(&validated);
+    if (!layout) return std::get<ParseError>(validated);
+
+    // IPv4 total length bounds the borrowed view. Packet++ decodes through transport only.
+    pcpp::RawPacket raw(reinterpret_cast<const std::uint8_t*>(layout->ip.data()),
+                        static_cast<int>(layout->ip.size()), timespec{}, false, pcpp::LINKTYPE_RAW);
+    const bool is_tcp = layout->protocol == TransportProtocol::Tcp;
+    pcpp::Packet decoded(&raw, false, is_tcp ? pcpp::TCP : pcpp::UDP);
+    const auto* ip = decoded.getLayerOfType<pcpp::IPv4Layer>();
+    if (!ip || ip->getHeaderLen() != layout->ip_header_bytes) {
+        throw std::runtime_error("PcapPlusPlus failed to decode the validated IPv4 header.");
+    }
+
+    ParsedPacket packet;
+    packet.captured_at = envelope.captured_at;
+    packet.src_ip = ntohl(ip->getSrcIPv4Address().toInt());
+    packet.dst_ip = ntohl(ip->getDstIPv4Address().toInt());
+    packet.ip_total_length = static_cast<std::uint16_t>(layout->ip.size());
+    packet.ip_header_bytes = layout->ip_header_bytes;
+    packet.protocol = layout->protocol;
+    if (is_tcp) {
+        const auto* tcp = decoded.getLayerOfType<pcpp::TcpLayer>();
+        if (!tcp) {
+            throw std::runtime_error("PcapPlusPlus failed to decode the validated TCP header.");
         }
-        const auto udp_length = read_u16(transport, 4);
-        if (udp_length < UDP_HEADER_BYTES || udp_length != transport.size()) {
-            return ParseError::InvalidUdpLength;
+        packet.transport_header_bytes = tcp->getHeaderLen();
+        packet.src_port = tcp->getSrcPort();
+        packet.dst_port = tcp->getDstPort();
+        const auto* header = tcp->getTcpHeader();
+        packet.tcp = TcpMetadata{ntohl(header->sequenceNumber), ntohl(header->ackNumber),
+                                 tcp_flags(*header)};
+    } else {
+        const auto* udp = decoded.getLayerOfType<pcpp::UdpLayer>();
+        if (!udp || udp->getHeaderLen() != UDP_HEADER_BYTES) {
+            throw std::runtime_error("PcapPlusPlus failed to decode the validated UDP header.");
         }
         packet.transport_header_bytes = UDP_HEADER_BYTES;
-        packet.payload = transport.subspan(UDP_HEADER_BYTES);
+        packet.src_port = udp->getSrcPort();
+        packet.dst_port = udp->getDstPort();
     }
-    packet.src_port = read_u16(transport, 0);
-    packet.dst_port = read_u16(transport, 2);
+    packet.payload = layout->ip.subspan(packet.ip_header_bytes + packet.transport_header_bytes);
     return packet;
 }
 

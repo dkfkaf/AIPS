@@ -1,0 +1,92 @@
+{
+  "stage": "lightgbm-selection",
+  "date": "2026-11-30",
+  "schema_version": "Flow-v1",
+  "maximum_normal_false_positives": 31,
+  "b2_report_sha256": "6b4ba0afea0e252da30f7e0fb174d565d2fbf725094850f2024f31c7c84fb671",
+  "training_sha256": "19cf8b7da293d0cc5e796eebb60b4565e2e503d806a83604a15ed1ce2f131803",
+  "validation_sha256": "931b3076eff508ae15b8b602f982eae7686655e8561e30b1361abe1b8d2a4bdd",
+  "schema_sha256": "f67a7bfc41992ea96ef7118f164d6022061c1ac3addee9d672c02c20b387ed14",
+  "scaler_sha256": "d475469a734376b6586da65f611cdb762d37a8b0898d2846898fd95c5832a440",
+  "environment": {
+    "cpu_threads": 1,
+    "numpy": "2.5.5",
+    "python": "3.12.3",
+    "system": "Linux"
+  },
+  "model": {
+    "config": {
+      "deterministic": true,
+      "device_type": "cpu",
+      "force_col_wise": true,
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "metric": "binary_logloss",
+      "num_boost_round": 128,
+      "num_leaves": 8,
+      "num_threads": 1,
+      "objective": "binary",
+      "seed": 42,
+      "verbosity": -1
+    },
+    "fit_seconds": 0.12496954200003074,
+    "inference": {
+      "batch_median_us": 2044.575,
+      "rounds": [
+        {
+          "batch_calls": 5,
+          "batch_median_us": 4712.5,
+          "batch_rows": 1024,
+          "cpu_threads": 1,
+          "single_snapshot_calls": 256,
+          "single_snapshot_p50_us": 85.908,
+          "single_snapshot_p95_us": 569.45425
+        },
+        {
+          "batch_calls": 5,
+          "batch_median_us": 2044.575,
+          "batch_rows": 1024,
+          "cpu_threads": 1,
+          "single_snapshot_calls": 256,
+          "single_snapshot_p50_us": 64.567,
+          "single_snapshot_p95_us": 88.88749999999999
+        },
+        {
+          "batch_calls": 5,
+          "batch_median_us": 1819.7,
+          "batch_rows": 1024,
+          "cpu_threads": 1,
+          "single_snapshot_calls": 256,
+          "single_snapshot_p50_us": 59.3,
+          "single_snapshot_p95_us": 78.0
+        }
+      ],
+      "single_snapshot_p50_us": 64.567,
+      "single_snapshot_p95_us": 88.88749999999999
+    },
+    "model_bytes": 128516,
+    "model_file": "lightgbm.txt",
+    "model_sha256": "4b65dda39a67bab8dc4e58a57c102386ba956ae83fe0f4af0b2bb186ee6885a2",
+    "package": "lightgbm",
+    "package_version": "4.6.0",
+    "reload_verified": true,
+    "source": "fitted_this_run",
+    "trees": 128,
+    "validation": {
+      "average_precision": 0.25545900968950985,
+      "fn": 7,
+      "fp": 17,
+      "fpr": 0.0022086527218396776,
+      "pr_auc": 0.18921111421024925,
+      "precision": 0.41379310344827586,
+      "recall": 0.631578947368421,
+      "roc_auc": 0.948476166380613,
+      "threshold": 0.9758000793033347,
+      "tn": 7680,
+      "tp": 12
+    },
+    "validation_scores_file": "lightgbm-validation.jsonl",
+    "validation_scores_sha256": "10be2dba2a6e40b4ecbaf03d6fbac3ac860d2723fe3f1b37d79d118e290cd5ef"
+  },
+  "source_report_sha256": "ba1cd1e8e65cd8f991e78a5e40506357660f3019d87472dd0fcc044d3fd1f1e3"
+}

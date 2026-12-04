@@ -1,0 +1,38 @@
+{
+  "binary_sha256": "3983abda5ee06d9d6df67373498939426d0c98357ea849c0f4c7af1da871b878",
+  "cli_parser_selector": false,
+  "date": "2026-11-28",
+  "environment": "Ubuntu 24.04.5 LTS (WSL), GCC 13.3.0, CMake 3.28.3",
+  "offline_parity": {
+    "benign.pcapng": {
+      "diagnostics_sha256": "683b7a4579325761b24b0417c4fb3fdcaa86aa905a7a3e007467e6f164f22c7f",
+      "input_sha256": "4470d076cd251b40f32c7380f15ebca63f480e599a1490af98a457d054a8d02e",
+      "jsonl_sha256": "14b84bd7e441f8c3f0cdd566174cb4d9a5273891f7e89b0746bff0d0193f7763",
+      "packets": 108250
+    },
+    "jsonl_pipeline.pcap": {
+      "diagnostics_sha256": "5b33ab2fdb400022ea3ba7513de59b3c92e71f897c8aab2eaab736a9b43c0210",
+      "input_sha256": "70caf5fb4683cb8c8247c39d15d93b30f002136528d259c514ee6fb7069f3a44",
+      "jsonl_sha256": "b492e9eb938dfecde38d39c3897082d70f1ab50d68092ce939831bd4c5adb9d8",
+      "packets": 10
+    },
+    "web-brute-force.pcapng": {
+      "diagnostics_sha256": "c8559073f5aa422be4729d4f44970dba7ed1666f8c263fe99d04339e3cb89a58",
+      "input_sha256": "4cfc7bbcf1899a4b172d45a7f241cff265d35a76cdbce93abe2a53baa0067271",
+      "jsonl_sha256": "9b279489e8d25f11cf904a7d253579594b88d1eb680513ee17bf4fe3a3541ae2",
+      "packets": 196054
+    }
+  },
+  "standalone_native_parser": false,
+  "status": "complete",
+  "tests": {
+    "clang_format_passed": true,
+    "fresh_local_install_and_cmake_configure_passed": true,
+    "instrumented_project_parser_tests_passed": 30,
+    "live_and_nfqueue_test_scope": "existing in-process and guard regressions",
+    "parser_clang_tidy_passed": true,
+    "release_ctest_passed": 268
+  },
+  "upstream_commit": "0dbbb9c75eb232135f13fdb794318c4da3270ebc",
+  "upstream_version": "26.07"
+}

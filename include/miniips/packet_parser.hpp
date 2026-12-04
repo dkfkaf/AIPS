@@ -30,9 +30,10 @@ enum class ParseError : std::uint8_t {
 
 using ParseResult = std::variant<ParsedPacket, ParseError>;
 
-// Parses Ethernet/IPv4/TCP or UDP without retaining or copying the input.
+// Uses Packet++ for Ethernet/IPv4/TCP or UDP without retaining or copying the input.
 // Malformed/unsupported packets produce a reason, never a partial successful packet.
-ParseResult parse_packet(const PacketEnvelope& envelope) noexcept;
+// Unexpected decoder or allocation failures propagate to capture processing.
+ParseResult parse_packet(const PacketEnvelope& envelope);
 std::string_view parse_error_name(ParseError error) noexcept;
 
 }  // namespace miniips

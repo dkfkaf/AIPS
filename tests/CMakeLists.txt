@@ -1,12 +1,13 @@
 add_executable(miniips_cli_tests test_cli.cpp)
 target_link_libraries(miniips_cli_tests PRIVATE miniips_cli GTest::gtest_main)
 
-add_executable(miniips_parser_tests test_packet_parser.cpp)
+add_executable(miniips_parser_tests test_packet_parser.cpp test_pcapplusplus_parser.cpp)
 target_link_libraries(miniips_parser_tests PRIVATE miniips_packet GTest::gtest_main)
 
 add_executable(miniips_capture_tests test_pcap_source.cpp test_cli_pcap.cpp test_cli_flow.cpp
-    test_cli_reassembly.cpp test_cli_rules.cpp test_cli_jsonl.cpp test_cli_live.cpp test_cli_inline.cpp)
-target_link_libraries(miniips_capture_tests PRIVATE miniips_cli GTest::gtest_main)
+    test_cli_reassembly.cpp test_cli_rules.cpp test_cli_jsonl.cpp test_cli_live.cpp test_cli_inline.cpp
+    test_cli_pcapplusplus.cpp)
+target_link_libraries(miniips_capture_tests PRIVATE miniips_cli GTest::gtest_main PcapPlusPlus::Pcap++)
 
 add_executable(miniips_flow_tests test_flow_table.cpp)
 target_link_libraries(miniips_flow_tests PRIVATE miniips_flow GTest::gtest_main)
@@ -80,6 +81,7 @@ foreach(cli_case IN ITEMS bidirectional expired capacity)
 endforeach()
 
 add_executable(miniips_fixture_writer fixture_writer.cpp)
+target_link_libraries(miniips_fixture_writer PRIVATE PcapPlusPlus::Pcap++)
 add_test(NAME pcap.prepare_fixtures
     COMMAND miniips_fixture_writer "${CMAKE_CURRENT_BINARY_DIR}/fixtures"
 )

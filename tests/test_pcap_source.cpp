@@ -1,6 +1,10 @@
+#include <PcapFileDevice.h>
+#include <RawPacket.h>
 #include <gtest/gtest.h>
 
 #include <cstddef>
+#include <cstdint>
+#include <ctime>
 #include <filesystem>
 #include <stdexcept>
 #include <string>
@@ -66,6 +70,33 @@ TEST(PcapSource, ReportsTruncatedRecordBody) {
     test::write_pcap(file.path(), {test::record(test::tcp_packet())});
     std::filesystem::resize_file(file.path(), std::filesystem::file_size(file.path()) - 1);
     EXPECT_THROW(read_pcap(file.path().string(), [](const PacketEnvelope&) {}), std::runtime_error);
+}
+
+TEST(PcapSource, ReadsPcapNgMetadataAndReportsDamagedBlock) {
+    test::TempPcap file;
+    const auto& path = file.path();  // PCAPNG is detected by content, even with a .pcap suffix.
+    const auto bytes = test::tcp_packet();
+    pcpp::PcapNgFileWriterDevice writer(path.string());
+    ASSERT_TRUE(writer.open());
+    pcpp::RawPacket record;
+    ASSERT_TRUE(record.setRawData(reinterpret_cast<const std::uint8_t*>(bytes.data()),
+                                  static_cast<int>(bytes.size()), false, timespec{1, 250000000},
+                                  pcpp::LINKTYPE_ETHERNET, 60));
+    ASSERT_TRUE(writer.writePacket(record));
+    writer.close();
+
+    std::size_t count = 0;
+    read_pcap(path.string(), [&](const PacketEnvelope& packet) {
+        ++count;
+        EXPECT_EQ(packet.layer, PacketLayer::Ethernet);
+        EXPECT_EQ(packet.captured_at.count(), 1250000);
+        EXPECT_EQ(packet.original_length, 60);
+        EXPECT_EQ((std::vector<std::byte>{packet.bytes.begin(), packet.bytes.end()}), bytes);
+    });
+    ASSERT_EQ(count, 1);
+
+    std::filesystem::resize_file(path, std::filesystem::file_size(path) - 1);
+    EXPECT_THROW(read_pcap(path.string(), [](const PacketEnvelope&) {}), std::runtime_error);
 }
 
 TEST(PcapSource, ConvertsNanosecondTimestampsToMicroseconds) {

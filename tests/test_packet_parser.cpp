@@ -192,6 +192,11 @@ TEST(PacketParser, RejectsInvalidTcpDataOffset) {
         bytes[46] = offset;
         expect_error(parse(bytes), ParseError::InvalidTcpHeaderLength);
     }
+
+    auto padded = test::tcp_packet();
+    padded[46] = std::byte{0x70};
+    padded.insert(padded.end(), 20, std::byte{0});
+    expect_error(parse(padded), ParseError::InvalidTcpHeaderLength);
 }
 
 TEST(PacketParser, RejectsShortUdpHeader) {

@@ -30,16 +30,23 @@ if(MINIIPS_ENABLE_CLANG_TIDY)
     set(CMAKE_CXX_CLANG_TIDY "${MINIIPS_CLANG_TIDY};--warnings-as-errors=*")
 endif()
 
-# System packages only: configuration never downloads third-party source code.
+# Find installed packages without downloading third-party source code.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PCAP REQUIRED IMPORTED_TARGET libpcap>=1.9.0)
+# Pcap++'s package expects this target when PCAP_FOUND is already set.
+if(NOT TARGET PCAP::PCAP)
+    add_library(PCAP::PCAP ALIAS PkgConfig::PCAP)
+endif()
 pkg_check_modules(NFQUEUE REQUIRED IMPORTED_TARGET libnetfilter_queue)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
+find_package(fmt CONFIG REQUIRED)
+find_package(CLI11 2.4 CONFIG REQUIRED)
+find_package(PcapPlusPlus 26.07 CONFIG REQUIRED)
 
 add_library(miniips_packet STATIC src/packet_parser.cpp src/pcap_source.cpp src/live_pcap_source.cpp)
 target_include_directories(miniips_packet PUBLIC "${PROJECT_SOURCE_DIR}/include")
-target_link_libraries(miniips_packet PRIVATE PkgConfig::PCAP)
+target_link_libraries(miniips_packet PRIVATE PkgConfig::PCAP PcapPlusPlus::Packet++)
 
 add_library(miniips_flow STATIC src/flow_table.cpp)
 target_include_directories(miniips_flow PUBLIC "${PROJECT_SOURCE_DIR}/include")
@@ -50,7 +57,8 @@ target_link_libraries(miniips_reassembly PUBLIC miniips_flow)
 add_library(miniips_cli STATIC src/cli.cpp)
 
 add_library(miniips_logging STATIC src/event_logger.cpp)
-target_link_libraries(miniips_logging PUBLIC miniips_flow nlohmann_json::nlohmann_json)
+target_link_libraries(miniips_logging PUBLIC miniips_flow nlohmann_json::nlohmann_json
+    PRIVATE PcapPlusPlus::Common++ fmt::fmt)
 
 add_library(miniips_rules STATIC src/rule_loader.cpp src/rule_engine.cpp)
 target_link_libraries(miniips_rules PUBLIC miniips_reassembly nlohmann_json::nlohmann_json)
@@ -66,7 +74,8 @@ target_link_libraries(miniips_nfqueue PUBLIC miniips_verdict PRIVATE PkgConfig::
 
 add_library(miniips_publisher STATIC src/event_publisher.cpp)
 target_link_libraries(miniips_publisher PUBLIC miniips_engine miniips_logging miniips_verdict)
-target_link_libraries(miniips_cli PRIVATE miniips_publisher miniips_nfqueue)
+target_link_libraries(miniips_cli PRIVATE miniips_publisher miniips_nfqueue PcapPlusPlus::Common++
+    CLI11::CLI11 fmt::fmt)
 target_include_directories(miniips_cli PUBLIC "${PROJECT_SOURCE_DIR}/include")
 target_compile_definitions(miniips_cli PRIVATE MINIIPS_VERSION="${PROJECT_VERSION}")
 
@@ -81,6 +90,9 @@ target_link_libraries(miniips PRIVATE
 
 include(CTest)
 if(BUILD_TESTING)
+    if(NOT TARGET PcapPlusPlus::Pcap++)
+        message(FATAL_ERROR "Capture tests require Pcap++. Rebuild PcapPlusPlus with tools/install_pcapplusplus.sh.")
+    endif()
     find_package(GTest CONFIG REQUIRED)
     add_subdirectory(tests)
 endif()
@@ -103,6 +115,7 @@ if(MINIIPS_CLANG_FORMAT)
             tests/fixtures/rule_fixtures.hpp
             tests/test_cli_rules.cpp
             include/miniips/event.hpp include/miniips/event_logger.hpp src/event_logger.cpp
+            src/ipv4_text.hpp
             tests/test_event_logger.cpp
             include/miniips/engine.hpp src/engine.cpp tests/test_engine.cpp
             include/miniips/live_pcap_source.hpp src/live_pcap_source.cpp src/pcap_timestamp.hpp
@@ -120,6 +133,7 @@ if(MINIIPS_CLANG_FORMAT)
             src/cli.cpp src/main.cpp src/packet_parser.cpp src/pcap_source.cpp
             tests/test_cli.cpp tests/test_packet_parser.cpp tests/test_pcap_source.cpp
             tests/test_cli_pcap.cpp tests/fixture_writer.cpp
+            tests/test_pcapplusplus_parser.cpp tests/test_cli_pcapplusplus.cpp
             tests/pcap_fixture.hpp tests/fixtures/packet_fixtures.hpp
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
         COMMENT "Checking C++ formatting"

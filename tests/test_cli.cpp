@@ -4,6 +4,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "miniips/cli.hpp"
 
@@ -80,6 +81,24 @@ TEST(Cli, EmptyOptionFails) {
     EXPECT_EQ(run_cli(arguments, output, errors), 2);
     EXPECT_TRUE(output.str().empty());
     EXPECT_FALSE(errors.str().empty());
+}
+
+TEST(Cli, RejectsUnsupportedOptionForms) {
+    const std::vector<std::vector<std::string_view>> cases{
+        {"--mode=pcap", "--input", "unused.pcap"},
+        {"--mode", "pcap", "--input", "--help"},
+        {"--mode", "pcap", "--input", "unused.pcap", "--"},
+        {"--mode", "pcap", "--input", "{}", "--input", "%%"},
+        {"--mode", "pcap", "--input", "unused.pcap", "--max-flows", "+1"},
+        {"--mode", "pcap", "--input", "unused.pcap", "--max-flows", "0x10"},
+        {"--mode", "pcap", "--input", "unused.pcap", "--max-flows", "1_0"},
+    };
+    for (const auto& arguments : cases) {
+        std::ostringstream output, errors;
+        EXPECT_EQ(run_cli(arguments, output, errors), 2);
+        EXPECT_TRUE(output.str().empty());
+        EXPECT_NE(errors.str().find("Usage:"), std::string::npos);
+    }
 }
 
 }  // namespace

@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:miniips:flow-features:Flow-v1",
+  "title": "Flow-v1 feature vector",
+  "description": "Sixteen finite, nonnegative statistics for the observed prefix of one IPv4 TCP or UDP flow. Forward is the first observed packet direction. Backward is the reverse direction. Counts include repeated observations. The reference schedule evaluates triggers on packet arrival and emits when either the greatest observed capture timestamp has advanced by 2 seconds from the first packet or previous emission, or 20 new packets have accumulated since the previous emission. The first packet counts toward the first packet trigger. Both triggers reset after each emission. At flow end, emit a terminal snapshot if there are packets after the last emission or if no snapshot was emitted. If the last packet already triggered a snapshot, mark that same snapshot as final in its record metadata. All features describe the cumulative prefix through the snapshot packet. Labels and other record metadata are stored separately.",
+  "type": "array",
+  "minItems": 16,
+  "maxItems": 16,
+  "prefixItems": [
+    {
+      "title": "duration_ms",
+      "description": "Largest minus smallest capture timestamp in the observed prefix, in milliseconds.",
+      "type": "number",
+      "minimum": 0
+    },
+    {
+      "title": "fwd_packets",
+      "description": "Number of observed forward packets.",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "title": "bwd_packets",
+      "description": "Number of observed backward packets. Zero when the backward direction is absent.",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "title": "fwd_bytes",
+      "description": "Sum of the IPv4 Total Length values of forward packets, in bytes. The total length includes the IPv4 header and payload.",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "title": "bwd_bytes",
+      "description": "Sum of the IPv4 Total Length values of backward packets, in bytes. The total length includes the IPv4 header and payload. Zero when the backward direction is absent.",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "title": "fwd_pkt_len_mean",
+      "description": "Mean IPv4 Total Length of forward packets, in bytes. Zero for a direction with no observed packet.",
+      "type": "number",
+      "minimum": 0
+    },
+    {
+      "title": "bwd_pkt_len_mean",
+      "description": "Mean IPv4 Total Length of backward packets, in bytes. Zero when the backward direction is absent.",
+      "type": "number",
+      "minimum": 0
+    },
+    {
+      "title": "fwd_iat_mean_ms",
+      "description": "Mean interarrival time between forward packet observations, in milliseconds. Measure each gap against the greatest preceding capture timestamp in this direction and floor it at zero. Zero with fewer than two forward packets.",
+      "type": "number",
+      "minimum": 0
+    },
+    {
+      "title": "bwd_iat_mean_ms",
+      "description": "Mean interarrival time between backward packet observations, in milliseconds. Measure each gap against the greatest preceding capture timestamp in this direction and floor it at zero. Zero with fewer than two backward packets.",
+      "type": "number",
+      "minimum": 0
+    },
+    {
+      "title": "syn_count",
+      "description": "Number of packets with the TCP SYN bit set, across both directions. Zero for UDP.",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "title": "ack_count",
+      "description": "Number of packets with the TCP ACK bit set, across both directions. Zero for UDP.",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "title": "fin_count",
+      "description": "Number of packets with the TCP FIN bit set, across both directions. Zero for UDP.",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "title": "rst_count",
+      "description": "Number of packets with the TCP RST bit set, across both directions. Zero for UDP.",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "title": "psh_count",
+      "description": "Number of packets with the TCP PSH bit set, across both directions. Zero for UDP.",
+      "type": "integer",
+      "minimum": 0
+    },
+    {
+      "title": "packets_per_second",
+      "description": "(fwd_packets + bwd_packets) / max(duration_ms / 1000, 0.000001), in packets per second. The denominator floor is one microsecond.",
+      "type": "number",
+      "minimum": 0
+    },
+    {
+      "title": "bytes_per_second",
+      "description": "(fwd_bytes + bwd_bytes) / max(duration_ms / 1000, 0.000001), in bytes per second. The denominator floor is one microsecond.",
+      "type": "number",
+      "minimum": 0
+    }
+  ]
+}

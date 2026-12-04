@@ -28,7 +28,7 @@ TEST(InlineCli, ExplicitFlagAndQueueAreRequiredBeforeAnySourceIsOpened) {
     }
 }
 TEST(InlineCli, QueueBoundariesAndValuelessFlagReachRuleValidationWithoutBinding) {
-    for (const auto number : {"0", "65535"}) {
+    for (const auto number : {"0", "65535", "00008"}) {
         std::ostringstream output, errors;
         const std::vector<std::string_view> args{"--mode",
                                                  "inline",
@@ -42,6 +42,22 @@ TEST(InlineCli, QueueBoundariesAndValuelessFlagReachRuleValidationWithoutBinding
         EXPECT_EQ(run_cli(args, output, errors), 1);
         EXPECT_NE(errors.str().find("rule_error:"), std::string::npos);
         EXPECT_TRUE(output.str().empty());
+    }
+}
+
+TEST(InlineCli, RequiresLiteralInlineFlag) {
+    for (const auto flag : {"--enable-inline=true", "--enable-inline="}) {
+        const std::vector<std::string_view> args{"--mode",
+                                                 "inline",
+                                                 "--queue-num",
+                                                 "0",
+                                                 flag,
+                                                 "--rules",
+                                                 "/definitely/missing/rules.json"};
+        std::ostringstream output, errors;
+        EXPECT_EQ(run_cli(args, output, errors), 2);
+        EXPECT_TRUE(output.str().empty());
+        EXPECT_NE(errors.str().find("Usage:"), std::string::npos);
     }
 }
 }  // namespace

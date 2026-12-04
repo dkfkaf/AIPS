@@ -1,0 +1,680 @@
+{
+  "cross_subtype": {
+    "calibration_lock": {
+      "attack_types": [
+        "LOIC-HTTP"
+      ],
+      "calibration_extraction_sha256": "1e91485c7e6846a55a3656854c7cc0f3d134c41955dd9b252a62214997035148",
+      "cooldown_us": 30000000,
+      "count_limit_1s": 85,
+      "count_limit_5s": 143,
+      "manifest_sha256": "0064207193bd8d868b5b217db83ee94105d05679c1d977e9a5611dc747cd505f",
+      "model_evidence_sha256": "21fad24d8be40ef835075c84ef5a045025abaf6850fd3d86a3ac5ac036352fd6",
+      "policy": "max_labeled_normal_count_plus_one_either_window",
+      "stage": "destination-count-calibration-v1"
+    },
+    "calibration_results": {
+      "extraction_sha256": "1e91485c7e6846a55a3656854c7cc0f3d134c41955dd9b252a62214997035148",
+      "flow_threshold": 0.9758000793033347,
+      "lock_sha256": "a45633f2e8536226afe8cf3c11b1e4bc7021f582600573b0787378b6d9fed843",
+      "manifest_sha256": "0064207193bd8d868b5b217db83ee94105d05679c1d977e9a5611dc747cd505f",
+      "recordings": {
+        "friday-http": {
+          "attack_type": "LOIC-HTTP",
+          "capture_observed_us": [
+            1499453660474452,
+            1499454091996817
+          ],
+          "capture_sha256": "e43023d39dbc0b63bd2d02ad173aefa9fd80251a1a3aee0d324193de297f8eb0",
+          "destination_samples": 186895,
+          "flow_snapshots": 26910,
+          "methods": {
+            "combined": {
+              "alert_episodes": 10,
+              "attack_count": 1,
+              "detected_attacks": 1,
+              "false_alerts": 0,
+              "false_alerts_per_hour": null,
+              "first_alert_delay_us": {
+                "friday-http-annotated-prefix": 3749755
+              },
+              "normal_duration_us": 0
+            },
+            "destination_counts": {
+              "alert_episodes": 10,
+              "attack_count": 1,
+              "detected_attacks": 1,
+              "false_alerts": 0,
+              "false_alerts_per_hour": null,
+              "first_alert_delay_us": {
+                "friday-http-annotated-prefix": 3749755
+              },
+              "normal_duration_us": 0
+            },
+            "flow_only": {
+              "alert_episodes": 7,
+              "attack_count": 1,
+              "detected_attacks": 1,
+              "false_alerts": 0,
+              "false_alerts_per_hour": null,
+              "first_alert_delay_us": {
+                "friday-http-annotated-prefix": 82417362
+              },
+              "normal_duration_us": 0
+            }
+          },
+          "packet_outcomes": {
+            "supported_ipv4": 398457,
+            "unsupported_ipv6": 390,
+            "unsupported_non_ip": 839
+          }
+        },
+        "friday-normal": {
+          "attack_type": null,
+          "capture_observed_us": [
+            1499428980181537,
+            1499429400992312
+          ],
+          "capture_sha256": "b51724b76bab72cafd4668208addd724b3b11baab712c6673c605bf876131c0d",
+          "destination_samples": 611,
+          "flow_snapshots": 56,
+          "methods": {
+            "combined": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 299000000
+            },
+            "destination_counts": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 299000000
+            },
+            "flow_only": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 299000000
+            }
+          },
+          "packet_outcomes": {
+            "supported_ipv4": 157268,
+            "unsupported_ipv6": 1583,
+            "unsupported_non_ip": 800
+          }
+        }
+      },
+      "role": "calibration",
+      "stage": "destination-count-evaluation-v1",
+      "subtypes_match_calibration": true
+    },
+    "capture_windows_us": [
+      {
+        "attack_type": null,
+        "attacks_us": {},
+        "group": "cicids2017-friday",
+        "id": "friday-normal",
+        "normal_us": [
+          [
+            1499429101000000,
+            1499429400000000
+          ]
+        ],
+        "sha256": "b51724b76bab72cafd4668208addd724b3b11baab712c6673c605bf876131c0d"
+      },
+      {
+        "attack_type": "LOIC-HTTP",
+        "attacks_us": {
+          "friday-http-annotated-prefix": [
+            1499453791796937,
+            1499454090000000
+          ]
+        },
+        "group": "cicids2017-friday",
+        "id": "friday-http",
+        "normal_us": [],
+        "sha256": "e43023d39dbc0b63bd2d02ad173aefa9fd80251a1a3aee0d324193de297f8eb0"
+      },
+      {
+        "attack_type": "Mirai-TCP",
+        "attacks_us": {
+          "iot23-mirai-tcp-main-annotated": [
+            1545466958988497,
+            1545466989008353
+          ]
+        },
+        "group": "iot23-34-1",
+        "id": "iot23-mirai-tcp",
+        "normal_us": [],
+        "sha256": "92ec7e2f6658ee4b007d0b816986c46cc0338bc5e2bec6ceaaca566c695e4699"
+      },
+      {
+        "attack_type": null,
+        "attacks_us": {},
+        "group": "iot23-34-1",
+        "id": "iot23-normal-device",
+        "normal_us": [
+          [
+            1545403936870900,
+            1545404116870900
+          ]
+        ],
+        "sha256": "92ec7e2f6658ee4b007d0b816986c46cc0338bc5e2bec6ceaaca566c695e4699"
+      }
+    ],
+    "manifest_sha256": "0064207193bd8d868b5b217db83ee94105d05679c1d977e9a5611dc747cd505f",
+    "provenance": {
+      "friday": "https://intrusion-detection.distrinet-research.be/CNS2022/CICIDS2017.html",
+      "iot23": "https://mcfp.felk.cvut.cz/publicDatasets/IoT-23-Dataset-v2/CTU-IoT-Malware-Capture-34-1/",
+      "iot23_labels_sha256": "7d1d052835439d77dae246b588d7628813bbdef21fdf3b323f4b3eb2c61ef146"
+    },
+    "roles": "cross-subtype transfer pilot",
+    "test_results": {
+      "extraction_sha256": "046801ab086c1035a4c3b7f7d344aa52fbdc464b418a9f622395bb76acd86797",
+      "flow_threshold": 0.9758000793033347,
+      "lock_sha256": "a45633f2e8536226afe8cf3c11b1e4bc7021f582600573b0787378b6d9fed843",
+      "manifest_sha256": "0064207193bd8d868b5b217db83ee94105d05679c1d977e9a5611dc747cd505f",
+      "recordings": {
+        "iot23-mirai-tcp": {
+          "attack_type": "Mirai-TCP",
+          "capture_observed_us": [
+            1545403816870900,
+            1545490213942227
+          ],
+          "capture_sha256": "92ec7e2f6658ee4b007d0b816986c46cc0338bc5e2bec6ceaaca566c695e4699",
+          "destination_samples": 28431,
+          "flow_snapshots": 1415,
+          "methods": {
+            "combined": {
+              "alert_episodes": 1,
+              "attack_count": 1,
+              "detected_attacks": 1,
+              "false_alerts": 0,
+              "false_alerts_per_hour": null,
+              "first_alert_delay_us": {
+                "iot23-mirai-tcp-main-annotated": 43483
+              },
+              "normal_duration_us": 0
+            },
+            "destination_counts": {
+              "alert_episodes": 1,
+              "attack_count": 1,
+              "detected_attacks": 1,
+              "false_alerts": 0,
+              "false_alerts_per_hour": null,
+              "first_alert_delay_us": {
+                "iot23-mirai-tcp-main-annotated": 43483
+              },
+              "normal_duration_us": 0
+            },
+            "flow_only": {
+              "alert_episodes": 0,
+              "attack_count": 1,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": null,
+              "first_alert_delay_us": {
+                "iot23-mirai-tcp-main-annotated": null
+              },
+              "normal_duration_us": 0
+            }
+          },
+          "packet_outcomes": {
+            "supported_ipv4": 228469,
+            "unsupported_non_ip": 5396
+          }
+        },
+        "iot23-normal-device": {
+          "attack_type": null,
+          "capture_observed_us": [
+            1545403816870900,
+            1545490213942227
+          ],
+          "capture_sha256": "92ec7e2f6658ee4b007d0b816986c46cc0338bc5e2bec6ceaaca566c695e4699",
+          "destination_samples": 5,
+          "flow_snapshots": 1,
+          "methods": {
+            "combined": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 180000000
+            },
+            "destination_counts": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 180000000
+            },
+            "flow_only": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 180000000
+            }
+          },
+          "packet_outcomes": {
+            "supported_ipv4": 228469,
+            "unsupported_non_ip": 5396
+          }
+        }
+      },
+      "role": "test",
+      "stage": "destination-count-evaluation-v1",
+      "subtypes_match_calibration": false
+    }
+  },
+  "date": "2026-12-04",
+  "independent_normal_only": {
+    "calibrations": {
+      "cross": {
+        "lock_sha256": "a45633f2e8536226afe8cf3c11b1e4bc7021f582600573b0787378b6d9fed843",
+        "score": {
+          "attack_type": null,
+          "capture_observed_us": [
+            7701345066,
+            90597385479
+          ],
+          "capture_sha256": "ae37d01018fd1d1c2f169e16c75ef96017011a3a96084b013f40652bdb0d712e",
+          "destination_samples": 9793,
+          "flow_snapshots": 2617,
+          "methods": {
+            "combined": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 3234092435
+            },
+            "destination_counts": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 3234092435
+            },
+            "flow_only": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 3234092435
+            }
+          },
+          "normal_packets_to_destination": 9062,
+          "normal_peak_1s": 29,
+          "normal_peak_5s": 50,
+          "packet_outcomes": {
+            "supported_ipv4": 17495,
+            "unsupported_ipv6": 24,
+            "unsupported_non_ip": 297
+          }
+        }
+      },
+      "unsw": {
+        "lock_sha256": "c31eb499982312fa7c812b1b8afc2dd61211bd36c2414edeb4ade357cb6c573f",
+        "score": {
+          "attack_type": null,
+          "capture_observed_us": [
+            7701345066,
+            90597385479
+          ],
+          "capture_sha256": "ae37d01018fd1d1c2f169e16c75ef96017011a3a96084b013f40652bdb0d712e",
+          "destination_samples": 9793,
+          "flow_snapshots": 2617,
+          "methods": {
+            "combined": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 3234092435
+            },
+            "destination_counts": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 3234092435
+            },
+            "flow_only": {
+              "alert_episodes": 0,
+              "attack_count": 0,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {},
+              "normal_duration_us": 3234092435
+            }
+          },
+          "normal_packets_to_destination": 9062,
+          "normal_peak_1s": 29,
+          "normal_peak_5s": 50,
+          "packet_outcomes": {
+            "supported_ipv4": 17495,
+            "unsupported_ipv6": 24,
+            "unsupported_non_ip": 297
+          }
+        }
+      }
+    },
+    "extraction_sha256": "1ee48f667378c29c549244c65f012bf1a7ac1313102ec3c53e4d4ccd6249a258",
+    "normal_us": [
+      [
+        7821345066,
+        8898779834
+      ],
+      [
+        16409708811,
+        17487436994
+      ],
+      [
+        89518455996,
+        90597385480
+      ]
+    ],
+    "original_sha256": "d34d14136e8b5f90fbb12af5eb7c51f79a2b9eb49b7f539004a530c6e6282b0c",
+    "source": "https://www.kaggle.com/datasets/daniaherzalla/tii-ssrc-23",
+    "target_selection": "most inbound packets in prior selected benign intervals"
+  },
+  "same_subtype": {
+    "calibration_lock": {
+      "attack_types": [
+        "TCP SYN reflection (same annotated IoT device)"
+      ],
+      "calibration_extraction_sha256": "f177b33f6b9f4c228fc6ee449b66eac3fb955927d10b9241e458e698002e3145",
+      "cooldown_us": 30000000,
+      "count_limit_1s": 737,
+      "count_limit_5s": 737,
+      "manifest_sha256": "74d5e96cf67bf3cb829327751920a0e18840b30aaac8c74966ad2c07d5a53ea3",
+      "model_evidence_sha256": "21fad24d8be40ef835075c84ef5a045025abaf6850fd3d86a3ac5ac036352fd6",
+      "policy": "max_labeled_normal_count_plus_one_either_window",
+      "stage": "destination-count-calibration-v1"
+    },
+    "calibration_results": {
+      "extraction_sha256": "f177b33f6b9f4c228fc6ee449b66eac3fb955927d10b9241e458e698002e3145",
+      "flow_threshold": 0.9758000793033347,
+      "lock_sha256": "c31eb499982312fa7c812b1b8afc2dd61211bd36c2414edeb4ade357cb6c573f",
+      "manifest_sha256": "74d5e96cf67bf3cb829327751920a0e18840b30aaac8c74966ad2c07d5a53ea3",
+      "recordings": {
+        "unsw-2018-10-24": {
+          "attack_type": "TCP SYN reflection (same annotated IoT device)",
+          "capture_observed_us": [
+            1540308915059366,
+            1540318477733993
+          ],
+          "capture_sha256": "183fe73c19d7034a44c6041226840f25eaf95edc27320307d47cb264fb21d824",
+          "destination_samples": 67426,
+          "flow_snapshots": 4015,
+          "methods": {
+            "combined": {
+              "alert_episodes": 0,
+              "attack_count": 3,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {
+                "unsw-2018-10-24-tcp-reflection-1": null,
+                "unsw-2018-10-24-tcp-reflection-2": null,
+                "unsw-2018-10-24-tcp-reflection-3": null
+              },
+              "normal_duration_us": 1800000000
+            },
+            "destination_counts": {
+              "alert_episodes": 0,
+              "attack_count": 3,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {
+                "unsw-2018-10-24-tcp-reflection-1": null,
+                "unsw-2018-10-24-tcp-reflection-2": null,
+                "unsw-2018-10-24-tcp-reflection-3": null
+              },
+              "normal_duration_us": 1800000000
+            },
+            "flow_only": {
+              "alert_episodes": 0,
+              "attack_count": 3,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {
+                "unsw-2018-10-24-tcp-reflection-1": null,
+                "unsw-2018-10-24-tcp-reflection-2": null,
+                "unsw-2018-10-24-tcp-reflection-3": null
+              },
+              "normal_duration_us": 1800000000
+            }
+          },
+          "normal_packets_to_destination": 2791,
+          "normal_peak_1s": 736,
+          "normal_peak_5s": 736,
+          "packet_outcomes": {
+            "supported_ipv4": 301072,
+            "unsupported_ipv6": 48763,
+            "unsupported_non_ip": 12028
+          }
+        }
+      },
+      "role": "calibration",
+      "stage": "destination-count-evaluation-v1",
+      "subtypes_match_calibration": true
+    },
+    "capture_windows_us": [
+      {
+        "attack_type": "TCP SYN reflection (same annotated IoT device)",
+        "attacks_us": {
+          "unsw-2018-10-24-tcp-reflection-1": [
+            1540309095000000,
+            1540309695000000
+          ],
+          "unsw-2018-10-24-tcp-reflection-2": [
+            1540310295000000,
+            1540310895000000
+          ],
+          "unsw-2018-10-24-tcp-reflection-3": [
+            1540311495000000,
+            1540312095000000
+          ]
+        },
+        "group": "unsw-sydney-2018-10-24",
+        "id": "unsw-2018-10-24",
+        "normal_us": [
+          [
+            1540316640000000,
+            1540318440000000
+          ]
+        ],
+        "sha256": "183fe73c19d7034a44c6041226840f25eaf95edc27320307d47cb264fb21d824"
+      },
+      {
+        "attack_type": "TCP SYN reflection (same annotated IoT device)",
+        "attacks_us": {
+          "unsw-2018-10-25-tcp-reflection-1": [
+            1540453525000000,
+            1540454125000000
+          ],
+          "unsw-2018-10-25-tcp-reflection-2": [
+            1540462848000000,
+            1540463448000000
+          ]
+        },
+        "group": "unsw-sydney-2018-10-25",
+        "id": "unsw-2018-10-25",
+        "normal_us": [
+          [
+            1540403040000000,
+            1540404840000000
+          ]
+        ],
+        "sha256": "3d107836f3bc7dd71f57909341d4f2e1460b8337f9c5929485f84d0e7ad88ed8"
+      }
+    ],
+    "manifest_sha256": "74d5e96cf67bf3cb829327751920a0e18840b30aaac8c74966ad2c07d5a53ea3",
+    "per_interval_packet_peaks": {
+      "unsw-2018-10-24": {
+        "attacks": {
+          "unsw-2018-10-24-tcp-reflection-1": {
+            "destination_packets": 2051,
+            "peak_1s": 322,
+            "peak_5s": 330
+          },
+          "unsw-2018-10-24-tcp-reflection-2": {
+            "destination_packets": 9720,
+            "peak_1s": 537,
+            "peak_5s": 598
+          },
+          "unsw-2018-10-24-tcp-reflection-3": {
+            "destination_packets": 24358,
+            "peak_1s": 507,
+            "peak_5s": 667
+          }
+        },
+        "normal": [
+          {
+            "destination_packets": 2791,
+            "peak_1s": 736,
+            "peak_5s": 736
+          }
+        ]
+      },
+      "unsw-2018-10-25": {
+        "attacks": {
+          "unsw-2018-10-25-tcp-reflection-1": {
+            "destination_packets": 2218,
+            "peak_1s": 375,
+            "peak_5s": 387
+          },
+          "unsw-2018-10-25-tcp-reflection-2": {
+            "destination_packets": 24519,
+            "peak_1s": 476,
+            "peak_5s": 634
+          }
+        },
+        "normal": [
+          {
+            "destination_packets": 3028,
+            "peak_1s": 737,
+            "peak_5s": 739
+          }
+        ]
+      }
+    },
+    "provenance": {
+      "author_metadata_and_original_capture_sha256": {
+        "18-10-24.pcapng": "2b6f0371e83e4c19622329667e919fbd85f20fd5b8770c40d1ea6e8577a141d5",
+        "18-10-25.pcapng": "83e75d5ca63c47a43b8ec85e8da7cdc2957b2eccc0532e6138d8656081575aaf",
+        "annotations.zip": "1990c33d5430c4939336d79b08e9ba6a90a8c97621069cb748c3c0282d1eaafd",
+        "attackinfo.xlsx": "dccfd77698f9be527515192147f8d72ac168200229f0591eaf46086858b1fc41"
+      },
+      "dataset": "https://iotanalytics.unsw.edu.au/attack-data.html"
+    },
+    "roles": "independent same-subtype volumetric TCP reflection trial",
+    "test_results": {
+      "extraction_sha256": "47563b0d2e33d87b7d38fbfabebcfdd1a942838388ba45e8e703517db3c99227",
+      "flow_threshold": 0.9758000793033347,
+      "lock_sha256": "c31eb499982312fa7c812b1b8afc2dd61211bd36c2414edeb4ade357cb6c573f",
+      "manifest_sha256": "74d5e96cf67bf3cb829327751920a0e18840b30aaac8c74966ad2c07d5a53ea3",
+      "recordings": {
+        "unsw-2018-10-25": {
+          "attack_type": "TCP SYN reflection (same annotated IoT device)",
+          "capture_observed_us": [
+            1540402860081823,
+            1540463492933768
+          ],
+          "capture_sha256": "3d107836f3bc7dd71f57909341d4f2e1460b8337f9c5929485f84d0e7ad88ed8",
+          "destination_samples": 127359,
+          "flow_snapshots": 3572,
+          "methods": {
+            "combined": {
+              "alert_episodes": 5,
+              "attack_count": 2,
+              "detected_attacks": 0,
+              "false_alerts": 1,
+              "false_alerts_per_hour": 2.0,
+              "first_alert_delay_us": {
+                "unsw-2018-10-25-tcp-reflection-1": null,
+                "unsw-2018-10-25-tcp-reflection-2": null
+              },
+              "normal_duration_us": 1800000000
+            },
+            "destination_counts": {
+              "alert_episodes": 5,
+              "attack_count": 2,
+              "detected_attacks": 0,
+              "false_alerts": 1,
+              "false_alerts_per_hour": 2.0,
+              "first_alert_delay_us": {
+                "unsw-2018-10-25-tcp-reflection-1": null,
+                "unsw-2018-10-25-tcp-reflection-2": null
+              },
+              "normal_duration_us": 1800000000
+            },
+            "flow_only": {
+              "alert_episodes": 0,
+              "attack_count": 2,
+              "detected_attacks": 0,
+              "false_alerts": 0,
+              "false_alerts_per_hour": 0.0,
+              "first_alert_delay_us": {
+                "unsw-2018-10-25-tcp-reflection-1": null,
+                "unsw-2018-10-25-tcp-reflection-2": null
+              },
+              "normal_duration_us": 1800000000
+            }
+          },
+          "normal_packets_to_destination": 3028,
+          "normal_peak_1s": 737,
+          "normal_peak_5s": 739,
+          "packet_outcomes": {
+            "missing_ipv4_destination": 1,
+            "supported_ipv4": 1234274,
+            "unsupported_ipv6": 304230,
+            "unsupported_non_ip": 70977
+          }
+        }
+      },
+      "role": "test",
+      "stage": "destination-count-evaluation-v1",
+      "subtypes_match_calibration": true
+    }
+  },
+  "stage": "offline-destination-count-evaluation",
+  "verification": {
+    "python_unittest": {
+      "executed": 140,
+      "passed": 140
+    },
+    "same_subtype_lock_and_test_reproduced_byte_for_byte": true
+  }
+}

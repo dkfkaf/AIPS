@@ -1,5 +1,99 @@
 # 테스트 계획과 실제 검증
 
+## Rust JSON 룰과 JSONL 로그 검증 — 2026-12-04
+
+WSL에서 `cargo test --locked --offline` 테스트 74개를 통과했다. `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo build --locked --offline --release`를 통과했고 CLI 조합 195개를 재확인했다. 고정 C++ 바이너리와 Rust Release의 일반 출력·오류·JSONL 전체 바이트와 종료 코드를 31개 사례에서 대조했다. 통합 캡처 10패킷에서 탐지 2건, 시뮬레이션 차단 3건, 실제 차단 0건과 JSONL 25행이 일치했다. [Rust 검증 로그](../build-rust-work/rust-stage5-tests.log) · [PCAP·룰·로그 대조](../build-rust-work/rust-stage5-parity.json) · [CLI 대조](../build-rust-work/rust-stage5-cli-parity.json)
+
+두 실행 파일 모두 기존 A5 프로세스 검사 7개를 통과했다. 새 로그 파일 권한 `0600`과 기존 파일 보존, 잘린 캡처 종료, 닫힌 표준 출력과 파일 크기 제한 이후의 10패킷 처리 및 오류 종료를 확인했다. 오류 출력을 쓸 수 없는 상황에서도 별도 로그에 파싱 오류, 엔진 오류, 종료 통계가 같은 순서로 남았다. JSONL 표준 출력이 실패한 상황의 `written`·`dropped` 집계 차이는 표준 출력 버퍼링과 관련된다. [로그 실패 비교](../build-rust-work/rust-stage5-log-failure-comparison.json) · [알려진 한계](known-limitations.md)
+
+같은 Rust Release로 4단계의 Flow·TCP 재조립 24개 사례도 재실행했다. 실제 캡처 2개의 393,516패킷을 포함해 모든 사례에서 C++의 전체 출력·오류 해시와 종료 코드가 일치했다. [Flow·재조립 재검증](../build-rust-work/rust-stage5-flow-regression.json)
+
+## Rust Flow와 TCP 재조립 검증 — 2026-12-04
+
+WSL에서 Rust 테스트 61개와 포맷 검사, Clippy, 오프라인 Release 빌드를 통과했다. 고정 C++ 바이너리와 캡처·경로 오류 사례 24개의 표준 출력·오류 전체 해시와 종료 코드를 대조했다. 양방향 집계, 유휴 만료, 연결 수와 재조립 메모리 한도, 갭·재전송·RST, 정상 EOF와 캡처 잘림 후 중단이 일치했다. 금요일 정상 캡처 159,651패킷과 IoT-23 캡처 233,865패킷에서는 각각 3,139개와 5,300개의 Flow가 만들어졌으며, EOF 이후 두 실행 파일의 재조립 버퍼 사용량은 0바이트였다. [PCAP 대조 기록](../build-rust-work/rust-flow-parity.json) · [검증 로그](../build-rust-work/rust-flow-tests.log)
+
+합성 TCP 입력 17개에서 두 구현 함수가 반환한 방향, 대기 바이트 수, 연속 바이트, 새로 이어진 바이트와 현재 패킷의 범위를 직접 대조했다. 양방향, 분할과 순서 변경, 내용이 같은 재전송과 다른 재전송, FIN 경계, 시퀀스 번호 순환을 포함했다. 명령 조합 195개에서는 도움말·버전, 사용 오류, 유효 옵션의 수락 여부를 재확인했다. [C++ 바이트 결과](../build-rust-work/reassembly-bytes-cpp.txt) · [Rust 바이트 결과](../build-rust-work/reassembly-bytes-rust.txt) · [CLI 대조 기록](../build-rust-work/rust-flow-cli-parity.json)
+
+## Rust 오프라인 PCAP 검증 — 2026-12-04
+
+Rust 테스트 33개와 포맷·Clippy·Release 빌드를 통과했다. 기존 C++ 기준 바이너리와 고정 캡처 12개, 실제 캡처 2개, 경로 오류 2개를 비교했다. 금요일 정상 캡처는 159,651개 중 157,225개를 해석했고, IoT-23 캡처는 233,865개 중 170,980개를 해석했다. 둘 모두 패킷별 메타데이터 순서, 시각, 파싱 오류와 집계, 종료 코드가 일치했다. [PCAP 대조 기록](../build-rust-work/rust-offline-parity.json) · [검증 로그](../build-rust-work/rust-offline-tests.log)
+
+## Rust CLI 호환 검증 — 2026-12-04
+
+WSL Rust·Cargo 1.100.1로 Rust CLI 단위 테스트 8개, 포맷 검사, Clippy와 오프라인 Release 빌드를 통과했다. 기존 C++ 바이너리와 명령 195개를 대조했다. 도움말·버전 2개와 사용 오류 142개의 종료 코드와 출력이 일치했고, 유효한 옵션 51개의 수락 여부가 일치했다. 비교 결과는 재실행 시 바이트 단위로 동일했다. [전환 계획](superpowers/plans/2026-12-04-rust-engine-migration.md) · [CLI 비교 결과](../build-rust-work/rust-cli-parity.json) · [검증 로그](../build-rust-work/rust-cli-verification.log)
+
+## Rust 전환용 C++ 비교 기준 — 2026-12-04
+
+현재 소스를 WSL Ubuntu Release로 새로 빌드해 CTest **271개를 통과**했다. PCAP·PCAPNG 12개와 룰 3개를 고정하고, 15개 사례를 두 번씩 실행했다. 종료 코드와 출력은 각 사례에서 바이트 단위로 일치했다. JSONL 통합 사례는 패킷 10개, 탐지 2건, 시뮬레이션 차단 3건을 재현했다. 실제 수집과 커널 차단의 재검증은 Rust 전환 계획의 후속 단계에서 다룬다. [전환 계획](superpowers/plans/2026-12-04-rust-engine-migration.md) · [비교 기록](../build-rust-work/cpp-reference-evidence/manifest.json)
+
+## 목적지별 DDoS 경고 실측 — 2026-12-04
+
+UNSW의 동일 유형 별도 날짜, CIC-IDS2017에서 IoT-23으로의 교차 유형, TII 정상 기록을 오프라인 평가했다. 최초 경고 시각과 정상 시간당 오경보를 세 방식에서 계산했다. Python 단위 테스트 140개가 통과했고 동일 유형 보정과 시험 보고서를 다시 재현했다. [비교표와 데이터 출처](ddos-destination-trial.md) · [기계 판독용 검증 기록](ddos-destination-validation-2026-12-04.json)
+
+## DDoS 경고선 외부 검증 — 2026-12-02
+
+금요일 3,846개 Flow를 점수화해 두 경고선을 고정했다. IoT-23 PCAP 233,865개 패킷의 공식 해시와 라벨 결합을 확인해, 별도 875개 Flow에서 고정 경고선으로 탐지와 오탐을 측정했다. 새 라벨 결합 테스트 3개를 포함해 Python `unittest` 124개가 통과했다. [실측 결과와 범위](ddos-threshold-transfer.md) · [기계 판독용 검증 기록](ddos-transfer-validation-2026-12-02.json)
+
+## LightGBM 독립 추론 — 2026-12-02
+
+저장소 밖에 복사한 LightGBM 모델 묶음으로 목요일 스냅샷 20,470개의 점수와 경고를 재현했다. 온전한 입력의 반복과 경계 점수, 잘못된 입력, 변경된 모델·검증 파일을 검사했다. Python `unittest` 121개가 통과했다. [검증 수치와 파일 해시](lightgbm-b5-validation-2026-12-02.json)
+
+## B5 독립 모델 추론 — 2026-11-30
+
+Ubuntu WSL에서 모델 폴더를 저장소 밖으로 복사해 목요일 스냅샷 20,470개에 대한 점수와 경고를 재현했다. Python `unittest` 118개를 통과했다. 경고 기준과 동일한 점수, 반복 요청, 비유한 입력, 잘못된 특징 버전·개수, 바뀐 모델 자료나 실행 파일의 오류를 검사했다. [검증 결과](b5-validation-2026-11-30.json)
+
+## B4 모델 선택·독립 평가 — 2026-11-30
+
+Ubuntu WSL CPU에서 Python `unittest` 106개가 통과했다. 금요일 파일을 뺀 폴더에서 목요일 비교를 두 번 실행해 네 후보가 오탐 한도 세 가지에서 같은 경고 기준과 혼동 행렬을 재현하는 것을 확인했다. 금요일에서는 잠근 모델·경고 기준으로 반복 실행한 Flow 3,846개의 점수와 경고가 바이트 단위로 일치했다. PR-AUC, AP, ROC-AUC는 scikit-learn 계산과 대조했다. [검증 명령과 기록](b4-model-selection.md)
+
+금요일 두 캡처의 557,937개 패킷을 C++ 엔진으로 오프라인 분석했다. 자료를 끝까지 읽고 처리·로그 오류가 0건임을 확인했다. 원본 B1 특징을 정확히 재현한 뒤 AI 평가 대상 Flow 3,846개 전체의 C++ 룰 결과를 연결했다. [집계와 검증 해시](b4-validation-2026-11-30.json)
+
+## Packet++ TCP 헤더 길이 검사 — 2026-11-29
+
+Ubuntu WSL Release에서 CTest 271개가 통과했고, ASan·UBSan을 적용한 프로젝트 파서 테스트 30개가 통과했다. 짧은 TCP 헤더와 잘못된 데이터 오프셋을 구분했고, Ethernet 패딩이 있어도 IPv4의 범위를 넘는 TCP 헤더는 오류로 처리했다. 유효한 TCP 옵션을 건너뛴 뒤의 페이로드 위치와 길이도 확인했다. [파서 회귀 테스트](../tests/test_packet_parser.cpp)
+
+C++ 포맷 검사와 수정 파일의 `clang-tidy` 검사도 통과했다. 저장 캡처 세 개의 304,314패킷을 다시 분석해 JSONL과 진단 출력의 SHA-256이 기존 빌드와 일치하는 것을 확인했다. [대조 기준 해시](pcapplusplus-replacement-2026-11-28.json)
+
+## CLI11 옵션 처리와 fmt 출력 — 2026-11-28
+
+Ubuntu WSL에서 CLI11 2.4.1과 fmt 9.1.0을 사용해 Release 빌드와 CTest 271개를 통과했다. 교체 전 실행 파일과 명령 71개의 종료 코드, 표준 출력, 진단 출력을 바이트 단위로 대조했다. 구분자와 16진수 표기, 중복 옵션, 값이 붙은 인라인 확인 플래그를 사용 오류로 처리하고 앞에 0을 붙인 10진수는 기존처럼 받아들이는 것을 확인했다. C++ 포맷 검사도 통과했다.
+
+## PcapPlusPlus 주소·캡처 작성 통합 — 2026-11-28
+
+공식 26.07 전체 패키지로 Ubuntu WSL Release 빌드를 완료했다. CTest 269개, Python `unittest` 82개, C++ 포맷 검사와 수정한 C++ 파일의 `clang-tidy` 검사가 통과했다. PCAPNG 작성기에서 생성한 파일의 바이트, 마이크로초 시각, 원래 길이를 확인하고, 끝을 자른 파일에서 읽기 오류를 확인했다. 새 작성기로 생성한 PCAP 테스트 파일 11개의 패킷 레코드와 정상 PCAP의 CLI·진단 출력이 이전과 일치했다. 별도 확인 프로그램에서 Pcap++가 빈 파일과 잘린 레코드에 모두 `false`를 반환하고, 동일 TCP 재전송에는 새 스트림 콜백을 호출하지 않는 것을 확인했다. [적용 범위와 빌드 방법](pcapplusplus-offline.md)
+
+목요일 PCAPNG 두 개와 통합 PCAP의 총 304,314패킷을 새 실행 파일로 읽었다. JSONL과 진단 출력의 SHA-256이 세 입력 모두 기존 단일 파서 실행 결과와 일치했다. 라이브와 NFQUEUE는 모의 입력과 실행 가드로 확인했다. [대조 기준 해시](pcapplusplus-replacement-2026-11-28.json)
+
+## PcapPlusPlus 단일 파서 — 2026-11-28
+
+Ubuntu WSL Release 빌드에서 CTest 268개가 통과했다. PCAP CLI, 라이브 입력, NFQUEUE 모의 콜백 검사를 포함한다. 프로젝트 파서 코드의 ASan/UBSan 검사 30개, 파서 정적 검사와 C++ 포맷 검사도 통과했다. 공식 26.07 소스에서 새 로컬 경로에 라이브러리를 빌드·설치하고 그 경로로 CMake 설정을 확인했다. 교체 실행 파일은 세 입력의 304,314패킷에서 이전 검증과 같은 JSONL 및 진단 출력을 생성했다. [교체 후 실측 증거](pcapplusplus-replacement-2026-11-28.json)
+
+## PcapPlusPlus 선택형 오프라인 비교 기록 — 2026-11-28
+
+Release에서 선택 기능 비활성 269개, 활성 274개가 통과했다. 프로젝트 파서의 ASan/UBSan 검사 32개와 포맷 검사도 통과했다. 실제 PCAPNG 두 개와 통합 테스트 파일의 304,314패킷에서 선택한 파서에 따른 패킷 텍스트, JSONL 및 오류 출력의 SHA-256을 대조했다. 같은 Release 실행 파일에서 파서별 5회 오프라인 성능을 측정했다. [실측 증거](pcapplusplus-validation-2026-11-28.json)
+
+## B3 네 모델 저장 및 재현 — 2026-11-28
+
+Ubuntu WSL Python에서 `unittest` 82개가 통과했다. 실제 수요일 스냅샷 3,751개로 네 후보를 학습하고, 저장 전후의 목요일 스냅샷 20,470개 점수가 후보마다 일치함을 확인했다. 금요일 입력이 없는 임시 폴더에서 재학습해 점수 파일 4개의 SHA-256을 대조했다. XGBoost의 실제 트리 128개는 최대 깊이 3을 충족했다. [실측 증거](b3-validation-2026-11-28.json)
+
+## B2 실제 분할 및 표준화 — 2026-11-27
+
+Python `unittest` 75개가 통과했다. 목요일 원본의 공식 MD5, 두 구간의 패킷과 라벨, 세 분할의 클래스와 그룹 중복 0개를 확인했다. 수요일 3,751스냅샷의 16열 평균·분산을 독립 계산과 대조했다. 출력 31,268스냅샷의 변환값, 특징 순서, 정답·식별자 보존과 산출물 SHA-256을 검사했다. 같은 입력으로 다시 실행해 파일 5개의 바이트가 모두 일치함을 확인했다. [실측 증거](b2-validation-2026-11-27.json)
+
+## B0 금요일 독립 평가 표본 — 2026-11-27
+
+Python 단위 테스트 64개 통과. 새 3개는 금요일 ZIP 멤버 선택, 시작 포함·끝 제외, 앞선 행의 경계 중첩 보존을 검사한다. 실제 금요일의 정상 구간 1,537/1,537, DDoS 포함 구간 3,167/3,167행이 정확히 연결됐다. 금요일 캡처와 실행을 수요일 개발 쪽에 중복 배정하면 거부되는 것을 확인했다. [재현 명령과 증거](b0-friday-holdout-2026-11-27.md)
+
+## B1 실제 PCAP 특징 추출 — 2026-11-27
+
+Python `unittest` 61건 통과. 고정 실데이터 정상 Flow의 6패킷을 별도 TShark 질의로 읽고 산술 계산한 16값이 일치했다. 정상·공격 포함 구간의 벡터 3,751개에서 자료형·순서·유한성·레코드 키와 발행 시각을 검사했다. B0 원본 표본 해시, CSV SHA-256, JSONL 해시와 행별 제외 사유는 [실행 증거](b1-validation-2026-11-27.json), 실행 방법은 [오프라인 재현 가이드](b1-offline-features.md)에 기록했다.
+
+## B0 실제 PCAP 라벨 대조 — 2026-11-26
+
+- `python -m unittest discover -s tests -p 'test_*.py'` 47건 통과. 신규 9건은 시각 오차, 방향별 수량, 역방향, 겹치는 구간·중복 행, 경계와 Attempted, 빈 분모, 타임스탬프 정밀도를 검사한다.
+- 수요일 정상 시간대 1,826/1,826, 공격 시간대 지원 행 1,171/1,173이 주 집계에서 정확히 연결됐다. Attempted 2행은 진단에서 일치했다. 미지원 프로토콜 1행은 별도 계수했다. 수요일 라벨 전체의 CRC와 핵심 구간 앞쪽 중첩 부재를 확인했다.
+- 같은 캡처와 공격 실행 그룹을 서로 다른 분할에 넣으면 오류가 발생했다. Release AIPS 오프라인 원본 표본 검사도 EOF와 종료 코드 0을 확인했다. 실행 명령·분모는 [실측 보고서](b0-real-validation-2026-11-26.md), 기계 판독용 수치는 [JSON](b0-real-validation-2026-11-26.json)에 있다.
+
 ## B0 등록 접근 확인 — 2026-11-18
 
 실제 등록 브라우저에서 원본 PCAP5개/대응 MD5 파일 목록을 관측했다. 수요일 링크의 별도 HEAD,64byte Range GET,MD5 256byte Range GET은3개 모두 HTTP403으로 거부되어 파일 본문0bytes였다. 부분 다운로드·파일 무결성·라벨 조인 성공으로 집계하지 않는다. [접근 증거](b0-registered-access-2026-11-18.json)와 [남은 결정](b0-registered-access-2026-11-18.md)을 별도로 보존했다. 계산기/기존38개 unittest의 소스는 변경하지 않았다.

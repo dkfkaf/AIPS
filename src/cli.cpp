@@ -1,5 +1,9 @@
 #include "miniips/cli.hpp"
 
+#include <fmt/ostream.h>
+
+#include <CLI/CLI.hpp>
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cstddef>
@@ -16,7 +20,9 @@
 #include <system_error>
 #include <utility>
 #include <variant>
+#include <vector>
 
+#include "ipv4_text.hpp"
 #include "miniips/capture_source.hpp"
 #include "miniips/event_publisher.hpp"
 #include "miniips/flow_table.hpp"
@@ -59,26 +65,36 @@ constexpr std::string_view HELP_TEXT =
 
 constexpr std::int64_t MICROSECONDS_PER_SECOND = 1000000;
 
-std::optional<std::uint64_t> unsigned_integer(std::string_view text) {
-    if (text.empty()) {
-        return std::nullopt;
+bool has_separate_option_values(std::span<const std::string_view> arguments) {
+    for (std::size_t index = 0; index < arguments.size();) {
+        const auto option = arguments[index++];
+        if (!option.starts_with("--") || option == "--" ||
+            option.find('=') != std::string_view::npos) {
+            return false;
+        }
+        if (option == "--enable-inline") continue;
+        if (index == arguments.size()) return false;
+        const auto value = arguments[index++];
+        if (value.empty() || value.starts_with("--")) return false;
     }
-    std::uint64_t value = 0;
-    const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (result.ec != std::errc{} || result.ptr != text.data() + text.size()) {
-        return std::nullopt;
-    }
-    return value;
-}
-std::optional<std::uint64_t> positive_integer(std::string_view text) {
-    const auto number = unsigned_integer(text);
-    return number && *number > 0 ? number : std::nullopt;
+    return true;
 }
 
-std::string ipv4_text(std::uint32_t address) {
-    return std::to_string((address >> 24U) & 0xFFU) + "." +
-           std::to_string((address >> 16U) & 0xFFU) + "." +
-           std::to_string((address >> 8U) & 0xFFU) + "." + std::to_string(address & 0xFFU);
+CLI::Validator decimal_range(std::uint64_t minimum, std::uint64_t maximum) {
+    return CLI::Validator{[minimum, maximum](std::string& text) -> std::string {
+                              std::uint64_t value{};
+                              const auto end = text.data() + text.size();
+                              const auto parsed = std::from_chars(text.data(), end, value);
+                              if (parsed.ec != std::errc{} || parsed.ptr != end ||
+                                  value < minimum || value > maximum) {
+                                  return "Expected a decimal integer in range.";
+                              }
+                              // CLI11 accepts base prefixes. Feed it the canonical decimal
+                              // representation.
+                              text = std::to_string(value);
+                              return {};
+                          },
+                          "decimal"};
 }
 
 void print_issues(const ReassemblyIssues& issues, std::ostream& output) {
@@ -98,26 +114,27 @@ void print_issues(const ReassemblyIssues& issues, std::ostream& output) {
 }
 
 void print_stream_fields(const StreamSummary& update, std::ostream& output) {
-    output << " stream_bytes=" << update.bytes << " stream_new_bytes=" << update.new_bytes
-           << " stream_pending_bytes=" << update.pending_bytes
-           << " stream_closed=" << (update.closed ? 1 : 0) << " issues=";
+    fmt::print(
+        output,
+        " stream_bytes={} stream_new_bytes={} stream_pending_bytes={} stream_closed={} issues=",
+        update.bytes, update.new_bytes, update.pending_bytes, update.closed ? 1 : 0);
     print_issues(update.issues, output);
 }
 
 void print_reassembly_event(const StreamSummary& update, std::ostream& output) {
     const auto direction = update.direction == FlowDirection::Forward ? "fwd" : "bwd";
     if (update.end) {
-        output << "reassembly_end flow_id=" << update.flow_id << " direction=" << direction
-               << " reason="
-               << (*update.end == ReassemblyEnd::IdleTimeout ? "idle_timeout" : "capture_end");
+        fmt::print(output, "reassembly_end flow_id={} direction={} reason={}", update.flow_id,
+                   direction,
+                   *update.end == ReassemblyEnd::IdleTimeout ? "idle_timeout" : "capture_end");
         print_stream_fields(update, output);
         output << '\n';
     } else {
         for (std::size_t index = 0; index < update.events.size(); ++index) {
             if (update.events[index]) {
-                output << "reassembly_event flow_id=" << update.flow_id
-                       << " direction=" << direction
-                       << " reason=" << reassembly_issue_name(static_cast<ReassemblyIssue>(index));
+                fmt::print(output, "reassembly_event flow_id={} direction={} reason={}",
+                           update.flow_id, direction,
+                           reassembly_issue_name(static_cast<ReassemblyIssue>(index)));
                 print_stream_fields(update, output);
                 output << '\n';
             }
@@ -130,25 +147,26 @@ void print_reassembly_event(const StreamSummary& update, std::ostream& output) {
 
 void print_packet(std::uint64_t number, const PacketMetadata& packet, const FlowResult& result,
                   const std::optional<StreamSummary>& reassembly, std::ostream& output) {
-    output << "packet=" << number << " timestamp_us=" << packet.captured_at.count()
-           << " protocol=" << (packet.protocol == TransportProtocol::Tcp ? "tcp" : "udp")
-           << " src_ip=" << ipv4_text(packet.src_ip) << " src_port=" << packet.src_port
-           << " dst_ip=" << ipv4_text(packet.dst_ip) << " dst_port=" << packet.dst_port
-           << " ip_bytes=" << packet.ip_total_length
-           << " ip_header_bytes=" << packet.ip_header_bytes
-           << " transport_header_bytes=" << packet.transport_header_bytes
-           << " payload_bytes=" << packet.payload_bytes;
+    fmt::print(output,
+               "packet={} timestamp_us={} protocol={} src_ip={} src_port={} dst_ip={} dst_port={}"
+               " ip_bytes={} ip_header_bytes={} transport_header_bytes={} payload_bytes={}",
+               number, packet.captured_at.count(),
+               packet.protocol == TransportProtocol::Tcp ? "tcp" : "udp",
+               detail::ipv4_text(packet.src_ip), packet.src_port, detail::ipv4_text(packet.dst_ip),
+               packet.dst_port, packet.ip_total_length, packet.ip_header_bytes,
+               packet.transport_header_bytes, packet.payload_bytes);
     if (packet.tcp) {
-        output << " tcp_seq=" << packet.tcp->sequence_number
-               << " tcp_ack=" << packet.tcp->acknowledgement_number
-               << " tcp_flags=" << static_cast<unsigned int>(packet.tcp->flags);
+        fmt::print(output, " tcp_seq={} tcp_ack={} tcp_flags={}", packet.tcp->sequence_number,
+                   packet.tcp->acknowledgement_number,
+                   static_cast<unsigned int>(packet.tcp->flags));
     }
     if (const auto* observation = std::get_if<FlowObservation>(&result)) {
         const auto& flow = observation->flow;
-        output << " flow_id=" << flow.flow_id << " direction="
-               << (observation->direction == FlowDirection::Forward ? "fwd" : "bwd")
-               << " fwd_packets=" << flow.fwd.packets << " bwd_packets=" << flow.bwd.packets
-               << " fwd_bytes=" << flow.fwd.bytes << " bwd_bytes=" << flow.bwd.bytes;
+        fmt::print(
+            output,
+            " flow_id={} direction={} fwd_packets={} bwd_packets={} fwd_bytes={} bwd_bytes={}",
+            flow.flow_id, observation->direction == FlowDirection::Forward ? "fwd" : "bwd",
+            flow.fwd.packets, flow.bwd.packets, flow.fwd.bytes, flow.bwd.bytes);
     } else {
         output << " flow_id=untracked direction=unknown";
     }
@@ -187,54 +205,47 @@ void print_decision(std::uint64_t packet_number, const FlowResult& flow,
                     const DetectionDecision& decision, std::ostream& output, CaptureMode mode) {
     const auto* observation = std::get_if<FlowObservation>(&flow);
     for (const auto& match : decision.matches) {
-        output << "rule_match packet=" << packet_number << " flow_id=";
-        if (observation) {
-            output << observation->flow.flow_id;
-        } else {
-            output << "untracked";
-        }
-        output << " sid=" << match.sid << " action=" << rule_action_name(match.action)
-               << " scope=" << (match.scope == RuleScope::Packet ? "packet" : "stream")
-               << " match_end=" << match.end_offset << " message=" << encoded_message(match.message)
-               << " mode=" << capture_mode_name(mode) << " enforced=false\n";
+        fmt::print(output,
+                   "rule_match packet={} flow_id={} sid={} action={} scope={} match_end={}"
+                   " message={} mode={} enforced=false\n",
+                   packet_number,
+                   observation ? std::to_string(observation->flow.flow_id) : "untracked", match.sid,
+                   rule_action_name(match.action),
+                   match.scope == RuleScope::Packet ? "packet" : "stream", match.end_offset,
+                   encoded_message(match.message), capture_mode_name(mode));
     }
-    output << "decision packet=" << packet_number
-           << " action=" << (decision.action == DetectionAction::Drop ? "drop" : "allow")
-           << " terminal_sid=";
-    if (decision.terminal_sid) {
-        output << *decision.terminal_sid;
-    } else {
-        output << "none";
-    }
-    output << " emitted=" << decision.matches.size() << " suppressed=" << decision.suppressed
-           << " stream_evaluated=" << (decision.stream_evaluated ? 1 : 0)
-           << " mode=" << capture_mode_name(mode) << " enforced=false\n";
+    fmt::print(output,
+               "decision packet={} action={} terminal_sid={} emitted={} suppressed={}"
+               " stream_evaluated={} mode={} enforced=false\n",
+               packet_number, decision.action == DetectionAction::Drop ? "drop" : "allow",
+               decision.terminal_sid ? std::to_string(*decision.terminal_sid) : "none",
+               decision.matches.size(), decision.suppressed, decision.stream_evaluated ? 1 : 0,
+               capture_mode_name(mode));
     if (!output) {
         throw std::runtime_error("Output stream failed.");
     }
 }
 
 void print_summary(const EngineStats& stats, std::ostream& output, CaptureMode mode) {
-    output << (mode == CaptureMode::Pcap   ? "pcap_summary packets="
-               : mode == CaptureMode::Live ? "live_summary packets="
-                                           : "inline_summary packets=")
-           << stats.packets << " parsed=" << stats.parsed << " skipped=" << stats.skipped << '\n';
-    output << "flow_summary created=" << stats.flow.created << " active=" << stats.flow.active
-           << " expired=" << stats.flow.expired << " rejected=" << stats.flow.rejected << '\n';
-    output << "reassembly_summary bytes_emitted=" << stats.tcp.bytes_emitted
-           << " overlap_conflicts=" << stats.tcp.overlap_conflicts
-           << " rejected=" << stats.tcp.rejected << " active=" << stats.tcp.active_flows
-           << " memory_bytes=" << stats.tcp.memory_bytes
-           << " peak_memory_bytes=" << stats.tcp.peak_memory_bytes << '\n';
+    const auto name = capture_mode_name(mode);
+    fmt::print(output, "{}_summary packets={} parsed={} skipped={}\n", name, stats.packets,
+               stats.parsed, stats.skipped);
+    fmt::print(output, "flow_summary created={} active={} expired={} rejected={}\n",
+               stats.flow.created, stats.flow.active, stats.flow.expired, stats.flow.rejected);
+    fmt::print(output,
+               "reassembly_summary bytes_emitted={} overlap_conflicts={} rejected={} active={}"
+               " memory_bytes={} peak_memory_bytes={}\n",
+               stats.tcp.bytes_emitted, stats.tcp.overlap_conflicts, stats.tcp.rejected,
+               stats.tcp.active_flows, stats.tcp.memory_bytes, stats.tcp.peak_memory_bytes);
     if (stats.rules_enabled) {
         const auto& detection = stats.rules;
-        output << "detection_summary packets=" << detection.packets_evaluated
-               << " events=" << detection.events_emitted << " suppressed=" << detection.suppressed
-               << (mode == CaptureMode::Inline ? " logical_drops=" : " simulated_drops=")
-               << detection.drops << " active=" << detection.active_flows
-               << " state_bytes=" << detection.state_bytes
-               << " peak_state_bytes=" << detection.peak_state_bytes
-               << " mode=" << capture_mode_name(mode) << " enforced=false\n";
+        fmt::print(output,
+                   "detection_summary packets={} events={} suppressed={} {}={} active={}"
+                   " state_bytes={} peak_state_bytes={} mode={} enforced=false\n",
+                   detection.packets_evaluated, detection.events_emitted, detection.suppressed,
+                   mode == CaptureMode::Inline ? "logical_drops" : "simulated_drops",
+                   detection.drops, detection.active_flows, detection.state_bytes,
+                   detection.peak_state_bytes, name);
     }
 }
 void print_ended(const FlowEnd& ended, std::ostream& output) {
@@ -395,34 +406,33 @@ int analyze_capture(const std::string& path, FlowTableConfig config, TcpReassemb
         if (mode == CaptureMode::Live && run.capture) {
             auto& summary = json_stdout ? errors : output;
             const auto& capture = *run.capture;
-            summary << "capture_summary status="
-                    << (capture.available ? "available" : "unavailable")
-                    << " ps_recv=" << capture.received << " ps_drop=" << capture.dropped
-                    << " ps_ifdrop=" << capture.interface_dropped
-                    << " ifdrop_availability=platform_dependent"
-                    << " stop_reason=" << run.stop_reason << '\n';
+            fmt::print(summary,
+                       "capture_summary status={} ps_recv={} ps_drop={} ps_ifdrop={}"
+                       " ifdrop_availability=platform_dependent stop_reason={}\n",
+                       capture.available ? "available" : "unavailable", capture.received,
+                       capture.dropped, capture.interface_dropped, run.stop_reason);
         }
         if (mode == CaptureMode::Inline && run.queue) {
             auto& summary = json_stdout ? errors : output;
             const auto& counters = *run.queue;
-            summary << "nfqueue_summary callbacks=" << counters.callbacks
-                    << " valid_ids=" << counters.valid_ids << " attempts=" << counters.attempts
-                    << " accepted=" << counters.accepted << " dropped=" << counters.dropped
-                    << " failed=" << counters.failed
-                    << " fallback_drops=" << counters.fallback_drops
-                    << " missing_ids=" << counters.missing_ids
-                    << " close_errors=" << counters.close_errors << '\n';
+            fmt::print(
+                summary,
+                "nfqueue_summary callbacks={} valid_ids={} attempts={} accepted={} dropped={}"
+                " failed={} fallback_drops={} missing_ids={} close_errors={}\n",
+                counters.callbacks, counters.valid_ids, counters.attempts, counters.accepted,
+                counters.dropped, counters.failed, counters.fallback_drops, counters.missing_ids,
+                counters.close_errors);
         }
         bool log_complete = true;
         if (logger) {
             log_complete = logger->finish();
             if (!log_complete) report_log_failure();
             const auto logs = logger->stats();
-            errors << "logger_summary attempted=" << logs.attempted << " written=" << logs.written
-                   << " failed=" << logs.failed_events << " dropped=" << logs.dropped
-                   << " io_errors=" << logs.io_errors
-                   << " alert_events_written=" << logs.alert_written
-                   << " log_complete=" << (log_complete ? 1 : 0) << '\n';
+            fmt::print(errors,
+                       "logger_summary attempted={} written={} failed={} dropped={} io_errors={}"
+                       " alert_events_written={} log_complete={}\n",
+                       logs.attempted, logs.written, logs.failed_events, logs.dropped,
+                       logs.io_errors, logs.alert_written, log_complete ? 1 : 0);
         }
         if (!json_stdout) output.flush();
         errors.flush();
@@ -456,99 +466,55 @@ int run_cli(std::span<const std::string_view> arguments, std::ostream& output, s
         output << "miniips " << MINIIPS_VERSION << '\n';
         return 0;
     }
-    if (arguments.size() < 4) {
+    if (arguments.size() < 4 || !has_separate_option_values(arguments)) {
         return usage_error(errors);
     }
 
-    std::string_view mode;
-    std::string_view input;
-    std::string_view interface;
+    std::string mode, input, interface, rule_path, log_path;
     std::optional<std::uint64_t> packet_limit;
+    std::optional<std::uint64_t> idle_seconds;
     std::optional<std::uint32_t> queue_num;
     bool enable_inline = false;
     FlowTableConfig config;
     TcpReassemblyConfig tcp_config;
     RuleEngineConfig rule_config;
-    std::string_view rule_path;
-    std::string_view log_path;
-    bool max_flows_seen = false;
-    bool idle_timeout_seen = false;
-    bool tcp_stream_seen = false;
-    bool tcp_memory_seen = false;
-    bool rule_state_seen = false;
-    for (std::size_t index = 0; index < arguments.size();) {
-        const auto option = arguments[index++];
-        if (option == "--enable-inline") {
-            if (enable_inline) return usage_error(errors);
-            enable_inline = true;
-            continue;
-        }
-        if (index == arguments.size()) return usage_error(errors);
-        const auto value = arguments[index++];
-        if (value.empty() || value.starts_with("--")) {
-            return usage_error(errors);
-        }
-        if (option == "--mode" && mode.empty()) {
-            mode = value;
-        } else if (option == "--input" && input.empty()) {
-            input = value;
-        } else if (option == "--interface" && interface.empty()) {
-            interface = value;
-        } else if (option == "--packet-count" && !packet_limit) {
-            packet_limit = positive_integer(value);
-            if (!packet_limit) return usage_error(errors);
-        } else if (option == "--queue-num" && !queue_num) {
-            const auto number = unsigned_integer(value);
-            if (!number || *number > 65535) return usage_error(errors);
-            queue_num = static_cast<std::uint32_t>(*number);
-        } else if (option == "--max-flows" && !max_flows_seen) {
-            const auto number = positive_integer(value);
-            if (!number || *number > std::numeric_limits<std::size_t>::max()) {
-                return usage_error(errors);
-            }
-            config.max_entries = static_cast<std::size_t>(*number);
-            max_flows_seen = true;
-        } else if (option == "--flow-idle-timeout-seconds" && !idle_timeout_seen) {
-            const auto number = positive_integer(value);
-            constexpr auto MAX_SECONDS = static_cast<std::uint64_t>(
-                std::numeric_limits<std::int64_t>::max() / MICROSECONDS_PER_SECOND);
-            if (!number || *number > MAX_SECONDS) {
-                return usage_error(errors);
-            }
-            config.idle_timeout = std::chrono::microseconds{static_cast<std::int64_t>(*number) *
-                                                            MICROSECONDS_PER_SECOND};
-            idle_timeout_seen = true;
-        } else if (option == "--tcp-stream-bytes" && !tcp_stream_seen) {
-            const auto number = positive_integer(value);
-            if (!number || *number >= 0x80000000ULL) {
-                return usage_error(errors);
-            }
-            tcp_config.stream_bytes = static_cast<std::size_t>(*number);
-            tcp_stream_seen = true;
-        } else if (option == "--tcp-memory-bytes" && !tcp_memory_seen) {
-            const auto number = positive_integer(value);
-            if (!number || *number > std::numeric_limits<std::size_t>::max()) {
-                return usage_error(errors);
-            }
-            tcp_config.memory_bytes = static_cast<std::size_t>(*number);
-            tcp_memory_seen = true;
-        } else if (option == "--rules" && rule_path.empty()) {
-            rule_path = value;
-        } else if (option == "--log" && log_path.empty()) {
-            log_path = value;
-        } else if (option == "--rule-state-bytes" && !rule_state_seen) {
-            const auto number = positive_integer(value);
-            if (!number || *number > std::numeric_limits<std::size_t>::max()) {
-                return usage_error(errors);
-            }
-            rule_config.state_bytes = static_cast<std::size_t>(*number);
-            rule_state_seen = true;
-        } else {
-            return usage_error(errors);
-        }
+
+    constexpr auto MAX_SIZE = std::numeric_limits<std::size_t>::max();
+    constexpr auto MAX_SECONDS = static_cast<std::uint64_t>(
+        std::numeric_limits<std::int64_t>::max() / MICROSECONDS_PER_SECOND);
+    CLI::App app;
+    app.set_help_flag();
+    app.add_option("--mode", mode)->required();
+    app.add_option("--input", input);
+    app.add_option("--interface", interface);
+    app.add_option("--packet-count", packet_limit)
+        ->transform(decimal_range(1, std::numeric_limits<std::uint64_t>::max()));
+    app.add_option("--queue-num", queue_num)->transform(decimal_range(0, 65535));
+    app.add_flag("--enable-inline", enable_inline);
+    app.add_option("--max-flows", config.max_entries)->transform(decimal_range(1, MAX_SIZE));
+    app.add_option("--flow-idle-timeout-seconds", idle_seconds)
+        ->transform(decimal_range(1, MAX_SECONDS));
+    app.add_option("--tcp-stream-bytes", tcp_config.stream_bytes)
+        ->transform(decimal_range(1, 0x7FFFFFFFU));
+    app.add_option("--tcp-memory-bytes", tcp_config.memory_bytes)
+        ->transform(decimal_range(1, MAX_SIZE));
+    auto* rules = app.add_option("--rules", rule_path);
+    app.add_option("--log", log_path);
+    app.add_option("--rule-state-bytes", rule_config.state_bytes)
+        ->transform(decimal_range(1, MAX_SIZE))
+        ->needs(rules);
+
+    // CLI11's vector overload reads arguments from the end.
+    std::vector<std::string> cli_arguments(arguments.rbegin(), arguments.rend());
+    try {
+        app.parse(cli_arguments);
+    } catch (const CLI::ParseError&) {
+        return usage_error(errors);
     }
-    if ((mode != "pcap" && mode != "live" && mode != "inline") ||
-        (rule_state_seen && rule_path.empty()) ||
+    // CLI11 2.4 reserves some repeated values for its configuration syntax.
+    const bool repeated_option = std::ranges::any_of(
+        app.get_options(), [](const auto* option) { return option->count() > 1; });
+    if (repeated_option || (mode != "pcap" && mode != "live" && mode != "inline") ||
         (mode != "inline" && (queue_num || enable_inline)) ||
         (mode == "inline" &&
          (!queue_num || !enable_inline || !input.empty() || !interface.empty())) ||
@@ -556,11 +522,14 @@ int run_cli(std::span<const std::string_view> arguments, std::ostream& output, s
         (mode == "live" && (interface.empty() || !input.empty()))) {
         return usage_error(errors);
     }
+    if (idle_seconds) {
+        config.idle_timeout = std::chrono::microseconds{static_cast<std::int64_t>(*idle_seconds) *
+                                                        MICROSECONDS_PER_SECOND};
+    }
     tcp_config.max_flows = config.max_entries;
     rule_config.max_flows = config.max_entries;
-    return analyze_capture(std::string{mode == "pcap" ? input : interface}, config, tcp_config,
-                           std::string{rule_path}, rule_config, std::string{log_path}, output,
-                           errors,
+    return analyze_capture(mode == "pcap" ? input : interface, config, tcp_config, rule_path,
+                           rule_config, log_path, output, errors,
                            mode == "pcap"   ? CaptureMode::Pcap
                            : mode == "live" ? CaptureMode::Live
                                             : CaptureMode::Inline,

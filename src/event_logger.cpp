@@ -1,6 +1,7 @@
 #include "miniips/event_logger.hpp"
 
 #include <fcntl.h>
+#include <fmt/format.h>
 #include <unistd.h>
 
 #include <array>
@@ -8,21 +9,15 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <iomanip>
 #include <limits>
-#include <locale>
-#include <sstream>
 #include <string>
 #include <string_view>
+
+#include "ipv4_text.hpp"
 
 namespace miniips {
 namespace {
 using Json = nlohmann::json;
-
-std::string ipv4(std::uint32_t ip) {
-    return std::to_string((ip >> 24U) & 255U) + "." + std::to_string((ip >> 16U) & 255U) + "." +
-           std::to_string((ip >> 8U) & 255U) + "." + std::to_string(ip & 255U);
-}
 
 Json timestamp(std::chrono::microseconds time) {
     using namespace std::chrono;
@@ -35,14 +30,11 @@ Json timestamp(std::chrono::microseconds time) {
     const auto day = floor<days>(point);
     const year_month_day date{day};
     const hh_mm_ss clock{point - day};
-    std::ostringstream result;
-    result.imbue(std::locale::classic());
-    result << std::setfill('0') << std::setw(4) << static_cast<int>(date.year()) << '-'
-           << std::setw(2) << static_cast<unsigned int>(date.month()) << '-' << std::setw(2)
-           << static_cast<unsigned int>(date.day()) << 'T' << std::setw(2) << clock.hours().count()
-           << ':' << std::setw(2) << clock.minutes().count() << ':' << std::setw(2)
-           << clock.seconds().count() << '.' << std::setw(6) << clock.subseconds().count() << 'Z';
-    return result.str();
+    return fmt::format("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:06}Z", static_cast<int>(date.year()),
+                       static_cast<unsigned int>(date.month()),
+                       static_cast<unsigned int>(date.day()), clock.hours().count(),
+                       clock.minutes().count(), clock.seconds().count(),
+                       clock.subseconds().count());
 }
 
 Json document(const Event& event, std::uint64_t id) {
@@ -86,11 +78,11 @@ Json document(const Event& event, std::uint64_t id) {
                                                                         : "capture";
     }
     if (context.source) {
-        row["src_ip"] = ipv4(context.source->ip);
+        row["src_ip"] = detail::ipv4_text(context.source->ip);
         row["src_port"] = context.source->port;
     }
     if (context.destination) {
-        row["dst_ip"] = ipv4(context.destination->ip);
+        row["dst_ip"] = detail::ipv4_text(context.destination->ip);
         row["dst_port"] = context.destination->port;
     }
     if (context.protocol) {

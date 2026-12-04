@@ -1,8 +1,8 @@
 # B0 데이터 카드 — CIC-IDS2017 PCAP + CNS2022 Improved 라벨 후보
 
-확인일: **2026-11-18**. 상태: **B0 미완료 / 데이터셋 최종 확정 전 / B1 착수 불가**.
+최신 확인일 **2026-11-27**. **B0 독립 평가 표본 검증 및 예약 완료.** 수요일 개발 표본의 정상 2,268행과 공격 729행, 금요일 평가 표본의 정상 2,307행과 공격 2,397행을 각각 원본 패킷에 연결했다. [수요일 실측](b0-real-validation-2026-11-26.md) · [금요일 독립 평가 예약](b0-friday-holdout-2026-11-27.md)
 
-**같은 날 추가 확인:** 사용자가 공식 등록을 마친 브라우저에서 원본 PCAP5개와 MD5 목록을 직접 확인했다. 수요일 실제 파일명은 `Wednesday-workingHours.pcap`이다. 별도 자격 증명 없는 HEAD/부분 GET은403으로 거부되었고 본문0bytes를 수신했다. 이는 Range 미지원의 증거가 아니다. 현재 도구로 등록 브라우저의 일부만 수신하는 방법은 미확인이다. 수요일 원본1개(공식 소개13G)를 먼저 받는 대안에 사용자가 다운로드 보류를 선택하여 실행하지 않는다. [접근 결과와 구체적 대안](b0-registered-access-2026-11-18.md), [요청 증거](b0-registered-access-2026-11-18.json).
+11월 18일 등록 브라우저에서 원본 PCAP 5개와 MD5 목록을 확인했다. 별도 부분 요청은 403이었다. 사용자가 11월 24일 수요일 파일 수신을 요청했고, 등록 브라우저에서 받은 `Wednesday-workingHours.pcap`(13,420,789,612바이트)의 공식 MD5가 일치했다. [이전 접근 기록](b0-registered-access-2026-11-18.md)
 
 이 카드는 A0~A8 및 사용자 기본 테스트 이후 허가된 B0 조사 결과다. 목표는 기존 룰이 놓친 악성 Flow의 추가 탐지를 위한 데이터의 출처와 라벨 연결 가능성을 확인하는 것이다. 첫 AI 운영은 경고 전용(shadow)이며, 이 표본으로 모델을 학습하거나 탐지 성능을 주장하지 않는다. 적용 범위는 [PROJECT_SPEC §8](../PROJECT_SPEC.md), [IMPLEMENTATION_PLAN B0](../IMPLEMENTATION_PLAN.md), [B0 설계](superpowers/specs/2026-11-18-b0-design.md)를 따른다.
 
@@ -10,8 +10,8 @@
 
 | 역할 | 선택 후보 | 현재 상태 |
 | --- | --- | --- |
-| 원시 패킷 | UNB CIC-IDS2017 원본 PCAP | **미확보**. 사용자가 아직 보유하지 않았다고 확인했다. 실제 PCAP 읽기·Flow 대조 미실행. |
-| 정답 라벨 후보 | CNS2022 Improved CIC-IDS2017 | 공식 ZIP의 `wednesday.csv` 첫 5,000행만 확보·감사했다. |
+| 원시 패킷 | UNB CIC-IDS2017 원본 PCAP | 수요일과 금요일 원본 MD5가 일치했다. 각 날짜에서 정상·공격 시간대의 패킷 메타데이터를 대조했다. |
+| 정답 라벨 | CNS2022 Improved CIC-IDS2017 | 공식 ZIP의 `wednesday.csv`와 `friday.csv` CRC 확인. 핵심 구간의 수요일 3,000행과 금요일 4,704행을 집계했다. |
 | 공개 CSV의 통계 특징 | 원본/개선판의 완료 Flow 특징 | 라벨·형식·결합 가능성 확인용 참고 자료. C++ 실시간 특징으로 치환하거나 학습에 사용하지 않았다. |
 
 원본은 2017-07-03~07-07 실험망에서 수집되었다. 2017년의 시나리오 기반 연구 벤치마크이며, 현재 인터넷 트래픽·실서비스·미지 공격의 대표성을 보장하지 않는다. 월요일은 정상 트래픽, 화~금요일은 공격과 정상 트래픽을 포함한다고 저자가 안내한다. 원본 페이지의 일별 표시 용량은 월 11.0G, 화 11G, 수 13G, 목 7.8G, 금 8.3G이며 정확한 파일별 byte 수는 확인하지 못했다. [UNB 원본 설명](https://www.unb.ca/cic/datasets/ids-2017.html)
@@ -36,7 +36,7 @@
 
 등록 필수 필드는 이름, 성, 이메일, 기관/회사, 직함, 국가다. 코드상 등록 성공 후 Browse files로 진행하며, 공식 FAQ도 폼 완료 후 파일에 접근한다고 안내한다. 개인정보를 대신 작성·제출하지 않았고, 실제 등록 성공과 이후 파일 목록은 미검증이다. 등록 없는 `browse.php` HEAD는 403, 과거형 `Dataset/CIC-IDS-2017/PCAPs/` 경로는 UNB 데이터셋 소개 목록으로 302 이동했다. 확인한 공식 안내에서는 등록 없이 받을 수 있는 원본 PCAP sample·유효한 직접 파일 링크를 찾지 못했다. [공식 폼](https://cicresearch.ca/CICDataset/CIC-IDS-2017/), [공식 FAQ](https://www.unb.ca/cic/datasets/index.html)
 
-## 3. 실제 개선 라벨 표본과 무결성 범위
+## 3. 11월 18일 초기 개선 라벨 표본과 무결성 범위
 
 다운로드 출처는 [CNS2022 공식 다운로드 안내](https://intrusion-detection.distrinet-research.be/CNS2022/Dataset_Download.html)에서 연결한 [공식 파일 목록](https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/)의 [CICIDS2017_improved.zip](https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip)이다. 획득·감사 근거는 로컬 `build-b0-work/label-acquisition.json`, `build-b0-work/labels-audit.json`이며, 데이터와 로컬 작업 산출물은 Git 제외 대상이다.
 
@@ -73,7 +73,7 @@ python3 docs/b0-acquisition-script-2026-11-18.py
 ```
 
 스크립트는 기존 표본이 있으면 네트워크 획득 전에 중단하며, 동일 ETag·정확한 HTTP 206/Content-Range·8 MiB 수신 한도를 검사한다. 새로 획득한 표본 SHA를 위 값과 비교해야 하고 서버 버전이 바뀌면 같은 표본이라고 간주하지 않는다. 이 snapshot은 실제 실행본의 이력 보존이며, 스크립트를 보존하기 위해 네트워크 획득을 재실행하지 않았다. 전체 ZIP/전체 member SHA·CRC 미검증 한계도 유지한다.
-## 4. 관측 schema·분포·제외량
+## 4. 초기 5,000행의 schema·분포·제외량
 
 실제 헤더는 **91열**이다. 결합에 필요한 실제 열 이름은 `Flow ID`, `Src IP`, `Src Port`, `Dst IP`, `Dst Port`, `Protocol`, `Timestamp`, `Flow Duration`, `Total Fwd Packet`, `Total Bwd packets`, `Total TCP Flow Time`, `Label`, `Attempted Category` 등이다. 열 이름의 대소문자·단복수를 임의 변경하지 않는다. 전체 헤더는 획득 manifest와 감사 JSON에 보존했다.
 
@@ -106,7 +106,7 @@ python3 docs/b0-acquisition-script-2026-11-18.py
 
 저자는 Attempted를 독립 ML 정답 클래스로 사용하지 말고, 의심스러우면 BENIGN으로 재매핑할 것을 권한다. 이 프로젝트의 주 평가는 명세대로 제외하며, BENIGN 재매핑은 이후 별도 민감도 분석에서만 구분할 수 있다. 이번 표본의 Attempted 0건은 필터링할 실제 공격/Attempted 사례를 확보했다는 뜻이 아니다. [저자 Attempted 설명](https://intrusion-detection.distrinet-research.be/CNS2022/Dataset_Download.html)
 
-## 6. PCAP 결합 계약과 현재 미실행 결과
+## 6. PCAP 결합 계약과 실측 결과
 
 행번호·CSV `id`·문자열 `Flow ID`만으로 결합하지 않는다. 현재 표본에서도 같은 `Flow ID`와 tuple이 여러 행에 나타난다. 다음 실제 검증의 후보 키는 **capture ID + protocol + numeric IPv4/port의 양방향 endpoint tuple + UTC 시간 구간**이다. 구간은 `Timestamp`부터 `Timestamp + Flow Duration`이며, 두 시간은 microsecond 단위로 계산한다. `Total TCP Flow Time`을 각 CSV 행의 구간 길이로 쓰지 않는다.
 
@@ -114,16 +114,7 @@ python3 docs/b0-acquisition-script-2026-11-18.py
 
 AIPS는 기본 **idle 120초** 만료를 사용한다. FIN/RST는 TCP 관측 상태를 바꾸지만 해당 tuple을 즉시 제거하지 않아, idle 만료 전 재사용은 같은 Flow에 포함될 수 있다. 개선 CICFlowMeter의 절대 Flow timeout 120초 분할 및 상호 FIN/RST 종료 방식과 다르다. 따라서 C++ Flow 하나와 CSV 행 하나의 1:1 대응을 가정할 수 없다. 이 차이를 감추려고 B0에서 엔진을 바꾸지 않는다. [현재 Flow 관찰 계약](flow-observation.md), [연구진 timeout/실행 절차](https://github.com/GintsEngelen/CNS2022_Code), [FIN/RST 변경 설명](https://intrusion-detection.distrinet-research.be/CNS2022/Tools_Documentation.html)
 
-| 실제 PCAP 결합 측정 항목 | 현재 값 |
-| --- | --- |
-| `status` | `not_run` |
-| 사유 | `original_pcap_missing` |
-| `denominator_flows` | `null` |
-| `matched_flows` | `null` |
-| `match_rate` | `null` |
-| `excluded_flows` | `null` |
-
-실제 결합률을 0% 또는 100%로 보고하지 않는다. CSV 구조 감사와 합성 fixture 검증은 실제 PCAP 결합 측정을 대체하지 않는다.
+수요일 두 시간대에서 CSV **3,000행 중 2,997행(99.90%)**이 정확히 연결됐다. 구조상 지원되는 **2,999행 기준으로는 99.93%**다. Attempted 2행도 진단에서 정확히 연결됐으며 주 평가에서 제외했다. 미지원 프로토콜 1행은 지원 분모에 넣지 않았다. 이 수치는 시작 시각이 핵심 시간대에 있는 **CSV 행 단위**이고, AIPS 자체 Flow 기준 결합률은 미측정이다. [구간과 분모 정의](b0-real-validation-2026-11-26.md)
 
 ## 7. 특징 호환성과 누수 방지 계획
 
@@ -131,13 +122,10 @@ AIPS는 기본 **idle 120초** 만료를 사용한다. FIN/RST는 TCP 관측 상
 
 현재 그룹은 **capture ID + protocol + 숫자로 정렬한 IPv4/port endpoint 쌍**으로 만든다. 반대 방향과 같은 tuple의 재사용 행을 함께 묶는 보수적 정책이다. 관측된 2,589그룹과 재사용 1,074그룹은 이 정책의 집계이며, 실제 연결 또는 공격 실행 세션 수를 뜻하지 않는다.
 
-후속 분할은 같은 Flow의 패킷/스냅샷과 동일 공격 실행 세션이 여러 분할에 걸치지 않게 해야 한다. 후보 그룹 배정에 대한 중복 검사와 별개로, 실제 전체 파일·저자 공격 실행창을 대조한 **attack execution group 검증은 미완료**다. 실제 train/validation/test는 만들지 않았고, 따라서 실제 분할 간 그룹 중복 0을 주장하지 않는다. 날짜별 공격 편중 때문에 단순 날짜 홀드아웃 역시 분할별 클래스·시나리오 분포를 검증해야 한다. 향후 scaler는 train에서만 fit하고 threshold는 validation에서 선택하며 test는 독립 보존한다. B2 전처리·분할·scaler·학습은 실행하지 않았다.
+같은 원본 캡처와 공격 실행을 한 분할에만 넣는다. B2에서 수요일 학습 2,251개, 목요일 검증 7,716개, 금요일 최종 평가 3,846개 Flow를 생성했고 분할 그룹 중복은 0개다. 수요일 스냅샷으로 구한 표준화 통계를 목요일과 금요일에도 그대로 적용했다. 목요일 검증은 Web Attack - Brute Force 19개를 포함한다. 경고 임계값은 검증 분할에서 선택한다. [B2 분할 및 클래스 분포](b2-data-splits.md)
 
-## 8. B0 완료까지 필요한 작업
+## 8. B0 인수 기록과 후속 분할
 
-1. **사용자가 등록 후 연 브라우저에서 원본 파일 목록 접근 확인 완료.** 에이전트는 개인정보를 대신 제출하지 않았다. 수요일 원본 전체1개를 받는 대안은 사용자 지시로 보류했으며, 등록 브라우저의 소량 수신·전체 파일 다운로드 완료·Range 지원은 미확인이다.
-2. **Wednesday의 정상 구간과 DoS GoldenEye 구간**을 Flow 경계 여유를 포함해 작게 확보하고, 대응 수정 라벨도 필요한 범위만 추가 확보한다. GoldenEye는 저자 수정 문서상 2017-07-05 약 14:10 UTC부터이며, 현재 BENIGN prefix는 이를 포함하지 않는다. 전체 Wednesday PCAP/ZIP을 받지 않고, 전달·구간 추출 방법과 byte 한도를 먼저 기록한다. [수정 GoldenEye 라벨 문서](https://intrusion-detection.distrinet-research.be/CNS2022/CICIDS2017.html)
-3. PCAP의 파일 해시·패킷 수·링크 계층·캡처 시각 정밀도·시각 범위·처리 이력을 기록하고 실제 Flow/CSV 후보 대조를 수행한다. 분모·유일 매칭·불일치·다중 후보·미지원·Attempted·경계 제외 수를 실측한다.
-4. Improved CSV의 불명확한 이용조건을 해결하고 정상/공격·Attempted 표본 및 공격 실행 그룹을 확인한다. 결과를 데이터 카드에 반영해 후보의 적합성을 판단한다.
-
-**현재 결론:** 읽을 수 있는 작은 개선 라벨 표본과 재현 가능한 CSV 감사는 확보했다. 원본 PCAP·정상/공격 결합 실측·공격 실행 그룹 검증·수정 데이터 이용조건 확인이 남아 **B0는 미완료**다. 데이터셋 최종 확정, B1 특징 추출, B2 분할, 모델 학습으로 진행하지 않는다.
+1. 수요일 원본 무결성과 정상·공격 구간의 실제 결합을 확인했다. [실측 보고서](b0-real-validation-2026-11-26.md)
+2. 별도 금요일 캡처의 정상·DDoS 표본을 검증하고 평가용으로 예약했다. B2에서 개발 데이터의 학습·검증 분할과 최종 클래스 구성을 확인한다. [금요일 결과](b0-friday-holdout-2026-11-27.md)
+3. 원본은 UNB 연구 안내, 개선 라벨은 CNS2022 연구용 공개 안내와 인용을 적용한다. 개선 CSV의 별도 재배포 허락은 미확인이다. 원시 데이터는 로컬에 보존한다.

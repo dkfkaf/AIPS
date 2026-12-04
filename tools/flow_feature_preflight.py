@@ -53,21 +53,51 @@ class _Direction:
     iat_samples: int = 0
     last_us: int | None = None
 
-    def observe(self, packet: PacketMetadata) -> None:
+    def observe(self, timestamp_us: int, ip_total_length: int) -> None:
         self.packets += 1
-        self.ip_bytes += packet.ip_total_length
+        self.ip_bytes += ip_total_length
         if self.last_us is not None:
-            self.iat_sum_us += max(0, packet.captured_at_us - self.last_us)
+            self.iat_sum_us += max(0, timestamp_us - self.last_us)
             self.iat_samples += 1
-            self.last_us = max(self.last_us, packet.captured_at_us)
+            self.last_us = max(self.last_us, timestamp_us)
         else:
-            self.last_us = packet.captured_at_us
+            self.last_us = timestamp_us
 
     def mean_length(self) -> float:
         return self.ip_bytes / self.packets if self.packets else 0.0
 
     def mean_iat_ms(self) -> float:
         return self.iat_sum_us / self.iat_samples / 1000 if self.iat_samples else 0.0
+
+
+class FeatureAccumulator:
+    """Accumulate validated packets for one Flow in observation order."""
+
+    def __init__(self, first_us: int):
+        self.first_us = self.last_us = first_us
+        self.directions = (_Direction(), _Direction())
+        self.flags = [0] * len(TCP_FLAG_BITS)
+        self.packets = 0
+
+    def observe(self, timestamp_us: int, reverse: bool, length: int, flags: int) -> None:
+        self.first_us = min(self.first_us, timestamp_us)
+        self.last_us = max(self.last_us, timestamp_us)
+        self.directions[reverse].observe(timestamp_us, length)
+        self.packets += 1
+        if flags:
+            for index, bit in enumerate(TCP_FLAG_BITS):
+                self.flags[index] += bool(flags & bit)
+
+    def values(self) -> tuple[int | float, ...]:
+        forward, backward = self.directions
+        duration = self.last_us - self.first_us
+        seconds = max(duration / 1_000_000, RATE_EPSILON_SECONDS)
+        return (
+            duration / 1000, forward.packets, backward.packets,
+            forward.ip_bytes, backward.ip_bytes, forward.mean_length(), backward.mean_length(),
+            forward.mean_iat_ms(), backward.mean_iat_ms(), *self.flags,
+            self.packets / seconds, (forward.ip_bytes + backward.ip_bytes) / seconds,
+        )
 
 
 def _integer(value: int, name: str, low: int, high: int) -> None:
@@ -102,35 +132,19 @@ def extract_features(packets: Iterable[PacketMetadata]) -> FeatureVector:
     The temporary1µs rate denominator is versioned. FIN/RST do not split a
     tuple before idle expiry, matching the documented current Flow policy.
     """
-    directions = (_Direction(), _Direction())
-    flags = [0] * len(TCP_FLAG_BITS)
     first_key = first_source = None
-    first_us = last_us = None
+    stats = None
     for packet in packets:
         key, source = _identity(packet)
         if first_key is None:
             first_key, first_source = key, source
-            first_us = last_us = packet.captured_at_us
+            stats = FeatureAccumulator(packet.captured_at_us)
         elif key != first_key:
             raise ValueError("mixed_flow")
-        elif packet.captured_at_us - last_us >= IDLE_TIMEOUT_US:
+        elif packet.captured_at_us - stats.last_us >= IDLE_TIMEOUT_US:
             raise ValueError("idle_boundary:caller_must_separate_flows")
-        first_us = min(first_us, packet.captured_at_us)
-        last_us = max(last_us, packet.captured_at_us)
-        directions[0 if source == first_source else 1].observe(packet)
-        if packet.tcp_flags is not None:
-            for index, bit in enumerate(TCP_FLAG_BITS):
-                flags[index] += bool(packet.tcp_flags & bit)
-    if first_key is None:
+        stats.observe(packet.captured_at_us, source != first_source,
+                      packet.ip_total_length, packet.tcp_flags or 0)
+    if stats is None:
         raise ValueError("empty_flow")
-    forward, backward = directions
-    duration_us = last_us - first_us
-    seconds = max(duration_us / 1000000, RATE_EPSILON_SECONDS)
-    values = (
-        duration_us / 1000, forward.packets, backward.packets,
-        forward.ip_bytes, backward.ip_bytes, forward.mean_length(), backward.mean_length(),
-        forward.mean_iat_ms(), backward.mean_iat_ms(), *flags,
-        (forward.packets + backward.packets) / seconds,
-        (forward.ip_bytes + backward.ip_bytes) / seconds,
-    )
-    return FeatureVector(SCHEMA_VERSION, values)
+    return FeatureVector(SCHEMA_VERSION, stats.values())
