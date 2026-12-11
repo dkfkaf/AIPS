@@ -1,5 +1,29 @@
 # 설계 결정
 
+## Rust 소켓 대기와 NFQUEUE 라이브러리 검토 — 2026-12-11
+
+라이브 IDS와 인라인 IPS의 소켓 대기는 `nix::poll::ppoll`을 호출하는 [공통 함수](../rust/src/socket_wait.rs)로 묶었다. 기존 대기 시간을 유지하며, 신호로 대기가 중단되면 호출자가 종료 여부를 다시 확인한다. NFQUEUE에서 소켓 오류가 발생하면 기존 방식대로 `SO_ERROR`를 조회해 수신 오류와 `ENOBUFS`를 집계한다. [`nix` API](https://docs.rs/nix/latest/nix/poll/fn.ppoll.html)
+
+`nfq`의 공개 API와 업스트림 소스를 읽고 교체를 보류했다. 큐 용량과 오류 알림은 설정할 수 있다. 기존 AIPS는 네트링크 발신자가 커널인지 확인하지만 `nfq`의 수신 API는 발신자 주소를 반환하지 않는다. 업스트림 구현은 누락된 패킷 헤더를 0으로, 누락된 페이로드를 빈 값으로 초기화하므로 호출자가 누락을 구분하기 어렵다. 수신한 묶음의 나머지 패킷은 라이브러리에 저장되므로 종료 시 모든 유효 ID의 판정 전송 시도를 같은 단위로 보장하려면 추가 API가 필요하다. 검토 근거는 소스와 API이며 실제 차단 검증에는 기존 `libnetfilter_queue`를 사용했다. [현재 수신 경로](../rust/src/nfqueue.rs) · [`nfq` 해석 코드](https://github.com/nbdd0121/nfq-rs/blob/master/src/lib.rs#L396-L426) · [`nfq` 수신 코드](https://github.com/nbdd0121/nfq-rs/blob/master/src/lib.rs#L649-L721)
+
+## Rust 패킷 해석과 룰 검색 — 2026-12-05
+
+PCAP·라이브·NFQUEUE는 같은 파서에서 `etherparse`의 헤더 뷰로 주소, 포트, TCP 순서 번호를 읽는다. AIPS는 IPv4 길이까지만 검사하고 UDP 길이 일치, IPv4 예약 비트와 조각에 대한 기존 오류 분류를 적용한다. [공통 파서](../rust/src/packet.rs)
+
+룰을 읽을 때 패턴마다 `memchr::memmem::FinderRev`를 한 번 준비한다. TCP 검사 구간 양쪽을 패턴 길이보다 한 바이트 짧게 확장하면 구간 경계에 걸친 문자열까지 찾을 수 있다. 검색 결과는 기존과 같이 스트림 시작 기준의 끝 위치로 환산한다. 이 값으로 재전송의 중복 경고를 걸러낸다. [룰 로더](../rust/src/rules/load.rs) · [검색 및 판정](../rust/src/rules.rs)
+
+## Rust 기본 실행 경로 — 2026-12-05
+
+`cargo build --manifest-path rust/Cargo.toml --locked --release`가 만드는 `rust/target/release/miniips`를 기본 실행 파일로 삼는다. CI는 해당 Release를 실행 권한이 `0755`인 Linux 아티팩트로 묶는다. 기존 C++ 소스, CMake와 비교 기준 바이너리를 보존해 동작과 성능을 다시 대조할 수 있게 한다. 새 체크아웃의 자체 검증은 저장소에 포함한 합성 PCAP을 사용한다. [Rust 빌드](../README.md#빌드와-실행) · [CI](../.github/workflows/ci.yml)
+
+일반 텍스트 출력이 실패하면 Rust는 오류 메시지와 코드 1을 반환한다. JSONL을 받는 쪽이 중단되면 로거가 실패를 집계하고 패킷 검사는 이어간다. 두 동작을 유지하고 출력 버퍼에 따른 집계 차이를 검증 기록에 남긴다. [비교와 검증](test-plan.md#rust-종합-검증과-실행-전환--2026-12-05)
+
+## Rust NFQUEUE 실제 허용·차단 — 2026-12-04
+
+Linux `libnetfilter_queue`로 이미 설정된 IPv4 큐에 연결하고, `--enable-inline`과 큐 번호를 검증한 뒤 수신한다. 커널에서 온 데이터그램과 패킷 ID를 확인한다. 유효 ID마다 판정 전송을 한 번 시도하고, 실패하거나 처리가 중단되면 같은 ID를 재시도하지 않는다. 정상적인 파싱 거절은 기존 정책에 따라 허용하고, 검사 실패나 종료 중 받은 패킷은 차단 대상으로 처리한다. 엔진은 큐 연결과 해제를 소유한다. 격리 검증기는 자기 네트워크 공간의 임시 방화벽 규칙을 생성하고 정리한다. [NFQUEUE 수신과 판정](../rust/src/nfqueue.rs)
+
+실제 판정 전송 이후에만 JSONL 및 일반 출력 처리를 시작한다. 전송에 성공한 커널 판정은 `enforced=true`로 기록하고 룰 적중 이벤트는 `enforced=false`로 기록한다. 룰의 차단 의도, 실제 허용·차단, 오류 시 차단 건수를 따로 집계한다. [캡처 실행](../rust/src/capture_run.rs) · [이벤트 출력](../rust/src/events.rs)
+
 ## Rust 라이브 IDS — 2026-12-04
 
 libpcap은 선택한 Ethernet 인터페이스를 무차별 수신 없이 열고 패킷을 기다린다. 파일 캡처와 라이브 캡처는 길이·시각 검증 및 패킷 파싱부터 룰·JSONL까지 공유한다. Rust가 처음 받은 SIGINT·SIGTERM을 보존하고 패킷 수 제한보다 먼저 확인한다. 수집이 끝나면 장치 핸들을 닫기 전에 libpcap의 카운터를 읽고, 종료 이유와 최종 집계를 출력한다. [라이브 수집](../rust/src/live.rs) · [공통 캡처 실행](../rust/src/capture_run.rs)

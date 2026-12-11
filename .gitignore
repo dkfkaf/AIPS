@@ -9,6 +9,9 @@
 *.so.*
 *.exe
 *.pcap
+!/tests/fixtures/smoke/rules_packet.pcap
+!/tests/fixtures/smoke/jsonl_pipeline.pcap
+!/tests/fixtures/smoke/truncated.pcap
 *.pcapng
 *.csv
 *.jsonl

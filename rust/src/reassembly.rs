@@ -3,6 +3,10 @@
 use std::collections::{HashMap, hash_map::Entry};
 use std::fmt;
 
+use bitvec::{order::Lsb0, view::BitView};
+use enum_map::EnumMap;
+use enumflags2::{BitFlags, bitflags};
+
 use crate::flow::{FlowDirection, FlowEndpoint, FlowKey, FlowObservation, make_flow_key};
 use crate::packet::{ParsedPacket, TcpMetadata, TransportProtocol};
 
@@ -11,89 +15,84 @@ const FIN: u8 = 0x01;
 const SYN: u8 = 0x02;
 const RST: u8 = 0x04;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ReassemblyIssue {
-    Midstream,
-    BeforeAnchor,
-    GapPending,
-    GapFilled,
-    Gap,
-    OverlapConflict,
-    DepthLimit,
-    MemoryLimit,
-    CapacityLimit,
-    SequenceAmbiguous,
-    InvalidSegment,
-    SessionReuse,
-    Reset,
-    IdleTimeout,
-    CaptureEnd,
-}
-
-impl ReassemblyIssue {
-    const ORDERED: [Self; 15] = [
-        Self::Midstream,
-        Self::BeforeAnchor,
-        Self::GapPending,
-        Self::GapFilled,
-        Self::Gap,
-        Self::OverlapConflict,
-        Self::DepthLimit,
-        Self::MemoryLimit,
-        Self::CapacityLimit,
-        Self::SequenceAmbiguous,
-        Self::InvalidSegment,
-        Self::SessionReuse,
-        Self::Reset,
-        Self::IdleTimeout,
-        Self::CaptureEnd,
-    ];
-
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Midstream => "midstream",
-            Self::BeforeAnchor => "before_anchor",
-            Self::GapPending => "gap_pending",
-            Self::GapFilled => "gap_filled",
-            Self::Gap => "gap",
-            Self::OverlapConflict => "overlap_conflict",
-            Self::DepthLimit => "depth_limit",
-            Self::MemoryLimit => "memory_limit",
-            Self::CapacityLimit => "capacity_limit",
-            Self::SequenceAmbiguous => "sequence_ambiguous",
-            Self::InvalidSegment => "invalid_segment",
-            Self::SessionReuse => "session_reuse",
-            Self::Reset => "reset",
-            Self::IdleTimeout => "idle_timeout",
-            Self::CaptureEnd => "capture_end",
+// Keep public issue ordinals separate from the internal bit values.
+macro_rules! reassembly_issues {
+    ($($name:ident => $label:literal),+ $(,)?) => {
+        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+        pub enum ReassemblyIssue {
+            $($name),+
         }
-    }
 
-    const fn mask(self) -> u16 {
-        1 << self as u16
-    }
+        #[bitflags]
+        #[repr(u16)]
+        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+        enum IssueFlag {
+            $($name = 1 << ReassemblyIssue::$name as u16),+
+        }
+
+        impl ReassemblyIssue {
+            pub const fn as_str(self) -> &'static str {
+                match self { $(Self::$name => $label),+ }
+            }
+
+            const fn flag(self) -> IssueFlag {
+                match self { $(Self::$name => IssueFlag::$name),+ }
+            }
+        }
+
+        impl IssueFlag {
+            fn issue(self) -> ReassemblyIssue {
+                match self { $(Self::$name => ReassemblyIssue::$name),+ }
+            }
+        }
+    };
 }
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct ReassemblyIssues(u16);
+reassembly_issues! {
+    Midstream => "midstream",
+    BeforeAnchor => "before_anchor",
+    GapPending => "gap_pending",
+    GapFilled => "gap_filled",
+    Gap => "gap",
+    OverlapConflict => "overlap_conflict",
+    DepthLimit => "depth_limit",
+    MemoryLimit => "memory_limit",
+    CapacityLimit => "capacity_limit",
+    SequenceAmbiguous => "sequence_ambiguous",
+    InvalidSegment => "invalid_segment",
+    SessionReuse => "session_reuse",
+    Reset => "reset",
+    IdleTimeout => "idle_timeout",
+    CaptureEnd => "capture_end",
+}
+
+#[derive(Clone, Copy, Default, Eq, PartialEq)]
+pub struct ReassemblyIssues(BitFlags<IssueFlag>);
+
+impl fmt::Debug for ReassemblyIssues {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("ReassemblyIssues")
+            .field(&self.0.bits())
+            .finish()
+    }
+}
 
 impl ReassemblyIssues {
     pub const fn is_empty(self) -> bool {
-        self.0 == 0
+        self.0.bits_c() == 0
     }
 
     pub const fn contains(self, issue: ReassemblyIssue) -> bool {
-        self.0 & issue.mask() != 0
+        self.0.bits_c() & issue.flag() as u16 != 0
     }
 
     pub fn iter(self) -> impl Iterator<Item = ReassemblyIssue> {
-        ReassemblyIssue::ORDERED
-            .into_iter()
-            .filter(move |&issue| self.contains(issue))
+        // enumflags2 iterates by bit position, which follows the original issue order.
+        self.0.iter().map(IssueFlag::issue)
     }
 
     fn insert(&mut self, issue: ReassemblyIssue) {
-        self.0 |= issue.mask();
+        self.0.insert(issue.flag());
     }
 }
 
@@ -103,26 +102,17 @@ pub enum ReassemblyEnd {
     CaptureEnd,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum ReassemblyError {
+    #[error("Invalid TCP reassembly depth, memory or flow limit.")]
     InvalidConfig,
+    #[error("Reassembly requires a consistent tracked IPv4 TCP packet.")]
     InvalidObservation,
+    #[error("A TCP flow ID cannot change endpoints.")]
     ChangedEndpoints,
+    #[error("Unable to allocate the TCP reassembly buffer.")]
     AllocationFailed,
 }
-
-impl fmt::Display for ReassemblyError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::InvalidConfig => "Invalid TCP reassembly depth, memory or flow limit.",
-            Self::InvalidObservation => "Reassembly requires a consistent tracked IPv4 TCP packet.",
-            Self::ChangedEndpoints => "A TCP flow ID cannot change endpoints.",
-            Self::AllocationFailed => "Unable to allocate the TCP reassembly buffer.",
-        })
-    }
-}
-
-impl std::error::Error for ReassemblyError {}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TcpReassemblyConfig {
@@ -344,26 +334,21 @@ impl Stream {
         if allowed_end > start && self.allocate(config, stats, events)? {
             let segment = &payload[(start - offset) as usize..(allowed_end - offset) as usize];
             let (data, bitmap) = self.buffer.split_at_mut(config.stream_bytes);
+            let received = &mut bitmap.view_bits_mut::<Lsb0>()[..config.stream_bytes];
             let start = start as usize;
             let allowed_end = allowed_end as usize;
             let mut conflict = false;
             for (index, &byte) in (start..allowed_end).zip(segment) {
-                let present = &mut bitmap[index / 8];
-                let mask = 1 << (index % 8);
-                if *present & mask != 0 {
+                if received[index] {
                     conflict |= data[index] != byte;
                 } else {
                     data[index] = byte;
-                    *present |= mask;
+                    received.set(index, true);
                     self.stored += 1;
                     self.highest_end = self.highest_end.max(index + 1);
                 }
             }
-            while self.contiguous < config.stream_bytes
-                && bitmap[self.contiguous / 8] & (1 << (self.contiguous % 8)) != 0
-            {
-                self.contiguous += 1;
-            }
+            self.contiguous += received[self.contiguous..].leading_ones();
             if conflict {
                 self.note(ReassemblyIssue::OverlapConflict, events);
                 stats.overlap_conflicts += 1;
@@ -386,7 +371,7 @@ impl Stream {
 struct TrackedFlow {
     key: FlowKey,
     first_source: FlowEndpoint,
-    streams: [Stream; 2],
+    streams: EnumMap<FlowDirection, Stream>,
     reset: bool,
 }
 
@@ -446,17 +431,13 @@ impl TcpReassembler {
                 entry.insert(TrackedFlow {
                     key: observation.flow.key,
                     first_source: observation.flow.first_source,
-                    streams: [Stream::default(), Stream::default()],
+                    streams: EnumMap::default(),
                     reset: false,
                 })
             }
         };
 
-        let index = match direction {
-            FlowDirection::Forward => 0,
-            FlowDirection::Backward => 1,
-        };
-        let stream = &mut entry.streams[index];
+        let stream = &mut entry.streams[direction];
         stream.seen = true;
         let old_contiguous = stream.contiguous;
         let old_gap = stream.gap_pending();
@@ -466,7 +447,7 @@ impl TcpReassembler {
             stream.note(ReassemblyIssue::InvalidSegment, &mut events);
         } else if entry.reset || tcp.flags & RST != 0 {
             entry.reset = true;
-            for stream in &mut entry.streams {
+            for stream in entry.streams.values_mut() {
                 stream.reset(&mut self.stats);
             }
             events.insert(ReassemblyIssue::Reset);
@@ -480,7 +461,7 @@ impl TcpReassembler {
             )?;
         }
 
-        let stream = &entry.streams[index];
+        let stream = &entry.streams[direction];
         let mut update = stream.snapshot(id, direction);
         if !entry.reset {
             if stream.contiguous > old_contiguous {
@@ -514,17 +495,14 @@ impl TcpReassembler {
         // Update accounting before invoking the sink so unwinding still releases the flow.
         self.stats.memory_bytes -= flow
             .streams
-            .iter()
+            .values()
             .map(|stream| stream.buffer.len())
             .sum::<usize>();
         let end_issue = match reason {
             ReassemblyEnd::IdleTimeout => ReassemblyIssue::IdleTimeout,
             ReassemblyEnd::CaptureEnd => ReassemblyIssue::CaptureEnd,
         };
-        for (direction, stream) in [FlowDirection::Forward, FlowDirection::Backward]
-            .into_iter()
-            .zip(&flow.streams)
-        {
+        for (direction, stream) in &flow.streams {
             if !stream.seen {
                 continue;
             }

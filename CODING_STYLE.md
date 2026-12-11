@@ -1,6 +1,6 @@
-# CODING_STYLE.md — C++20 / Python / PyTorch 코딩 컨벤션
+# CODING_STYLE.md — Rust / C++20 / Python 코딩 컨벤션
 
-> MiniSuricata-AI · C++20 경량 IDS/IPS + Python AI
+> MiniSuricata-AI · Rust 경량 IDS/IPS + Python AI
 >
 > **담당 범위:** 코딩 스타일, 코드 설계, 자원 관리, 네트워크 패킷 처리 안전, AI 모델 코드·데이터 품질, 코드 수준 검증.
 > **문서 구분:** AI 에이전트의 작업 절차·작업 권한·단계 완료 보고는 [`AGENTS.md`](AGENTS.md), 기능·차단 정책·데이터/IPC 계약은 [`PROJECT_SPEC.md`](PROJECT_SPEC.md), 단계별 작업·인수 기준은 [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), 실제 빌드/실행 명령은 `README.md`와 저장소 설정을 따른다.
@@ -9,6 +9,8 @@
 ---
 
 ## 0. 적용 원칙
+
+현행 Rust 엔진은 `rustfmt`, Clippy, Cargo 테스트로 검사한다. 네이티브 라이브러리 호출은 수집·큐 모듈에 모으고, `unsafe` 블록마다 핸들의 소유권과 포인터의 유효 범위를 설명한다. 아래 C++ 규칙과 명령은 비교 기준 엔진에 적용한다. [현행 빌드와 검사](README.md#기본-검증)
 
 **포맷은 도구에 맡기고, 사람과 AI는 이름·책임·동작의 정확성을 판단한다.**
 

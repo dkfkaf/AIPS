@@ -2,10 +2,10 @@
 
 use std::cmp::Ordering;
 
-const ETHERNET_HEADER_BYTES: usize = 14;
-const IPV4_MIN_HEADER_BYTES: usize = 20;
-const TCP_MIN_HEADER_BYTES: usize = 20;
-const UDP_HEADER_BYTES: usize = 8;
+use etherparse::err::ipv4::{HeaderError, HeaderSliceError};
+use etherparse::{
+    EtherType, Ethernet2Slice, IpNumber, Ipv4HeaderSlice, TcpHeader, TcpHeaderSlice, UdpHeaderSlice,
+};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PacketLayer {
@@ -107,20 +107,6 @@ impl ParseError {
     }
 }
 
-// Callers check the header bounds before reading these fixed-width fields.
-fn read_u16(bytes: &[u8], offset: usize) -> u16 {
-    u16::from_be_bytes([bytes[offset], bytes[offset + 1]])
-}
-
-fn read_u32(bytes: &[u8], offset: usize) -> u32 {
-    u32::from_be_bytes([
-        bytes[offset],
-        bytes[offset + 1],
-        bytes[offset + 2],
-        bytes[offset + 3],
-    ])
-}
-
 /// Validates link, capture, IPv4 and transport fields in that order.
 pub fn parse_packet(envelope: PacketEnvelope<'_>) -> Result<ParsedPacket<'_>, ParseError> {
     if envelope.layer == PacketLayer::Unsupported {
@@ -135,82 +121,88 @@ pub fn parse_packet(envelope: PacketEnvelope<'_>) -> Result<ParsedPacket<'_>, Pa
         Ordering::Equal => {}
     }
 
-    let ip = if envelope.layer == PacketLayer::Ethernet {
-        let ip = frame
-            .get(ETHERNET_HEADER_BYTES..)
-            .ok_or(ParseError::TruncatedEthernet)?;
-        if read_u16(frame, 12) != 0x0800 {
+    let ip_bytes = if envelope.layer == PacketLayer::Ethernet {
+        let frame = Ethernet2Slice::from_slice_without_fcs(frame)
+            .map_err(|_| ParseError::TruncatedEthernet)?;
+        if frame.ether_type() != EtherType::IPV4 {
             return Err(ParseError::UnsupportedEtherType);
         }
-        ip
+        frame.payload_slice()
     } else {
         frame
     };
-    if ip.len() < IPV4_MIN_HEADER_BYTES {
-        return Err(ParseError::TruncatedIpv4Header);
-    }
-    let version_ihl = ip[0];
-    if version_ihl >> 4 != 4 {
-        return Err(ParseError::InvalidIpv4Version);
-    }
-    let ip_header_bytes = usize::from(version_ihl & 0x0f) * 4;
-    if ip_header_bytes < IPV4_MIN_HEADER_BYTES {
-        return Err(ParseError::InvalidIpv4HeaderLength);
-    }
-    if ip_header_bytes > ip.len() {
-        return Err(ParseError::TruncatedIpv4Header);
-    }
-    let ip_total_length = read_u16(ip, 2);
-    let ip_length = usize::from(ip_total_length);
-    if ip_length < ip_header_bytes {
+    let ip = Ipv4HeaderSlice::from_slice(ip_bytes).map_err(|err| match err {
+        HeaderSliceError::Len(_) => ParseError::TruncatedIpv4Header,
+        HeaderSliceError::Content(HeaderError::UnexpectedVersion { .. }) => {
+            ParseError::InvalidIpv4Version
+        }
+        HeaderSliceError::Content(HeaderError::HeaderLengthSmallerThanHeader { .. }) => {
+            ParseError::InvalidIpv4HeaderLength
+        }
+    })?;
+    let ip_header_bytes = ip.slice().len();
+    let ip_total_length = ip.total_len();
+    if usize::from(ip_total_length) < ip_header_bytes {
         return Err(ParseError::InvalidIpv4TotalLength);
     }
-    // Limit all transport reads to the declared IPv4 packet and exclude frame padding.
-    let ip = ip.get(..ip_length).ok_or(ParseError::TruncatedIpv4Packet)?;
-
-    let fragment = read_u16(ip, 6);
-    if fragment & 0x8000 != 0 {
+    // Exclude Ethernet padding before parsing the transport header.
+    let transport = ip_bytes
+        .get(ip_header_bytes..usize::from(ip_total_length))
+        .ok_or(ParseError::TruncatedIpv4Packet)?;
+    // etherparse exposes the fragment fields but not the reserved IPv4 flag.
+    if ip.slice()[6] & 0x80 != 0 {
         return Err(ParseError::InvalidIpv4Flags);
     }
-    if fragment & 0x3fff != 0 {
+    if ip.is_fragmenting_payload() {
         return Err(ParseError::Ipv4Fragment);
     }
 
-    let transport = &ip[ip_header_bytes..];
-    let (protocol, transport_header_bytes, tcp) = match ip[9] {
-        6 => {
-            if transport.len() < TCP_MIN_HEADER_BYTES {
-                return Err(ParseError::TruncatedTcpHeader);
-            }
-            let header_bytes = usize::from(transport[12] >> 4) * 4;
-            if header_bytes < TCP_MIN_HEADER_BYTES || header_bytes > transport.len() {
-                return Err(ParseError::InvalidTcpHeaderLength);
-            }
+    let (protocol, src_port, dst_port, transport_header_bytes, tcp) = match ip.protocol() {
+        IpNumber::TCP => {
+            let header = TcpHeaderSlice::from_slice(transport).map_err(|_| {
+                if transport.len() < TcpHeader::MIN_LEN {
+                    ParseError::TruncatedTcpHeader
+                } else {
+                    ParseError::InvalidTcpHeaderLength
+                }
+            })?;
             let metadata = TcpMetadata {
-                sequence_number: read_u32(transport, 4),
-                acknowledgement_number: read_u32(transport, 8),
-                flags: transport[13],
+                sequence_number: header.sequence_number(),
+                acknowledgement_number: header.acknowledgment_number(),
+                // Flow statistics and logs use the original eight TCP control bits.
+                flags: header.slice()[13],
             };
-            (TransportProtocol::Tcp, header_bytes, Some(metadata))
+            (
+                TransportProtocol::Tcp,
+                header.source_port(),
+                header.destination_port(),
+                header.slice().len(),
+                Some(metadata),
+            )
         }
-        17 => {
-            if transport.len() < UDP_HEADER_BYTES {
-                return Err(ParseError::TruncatedUdpHeader);
-            }
-            if usize::from(read_u16(transport, 4)) != transport.len() {
+        IpNumber::UDP => {
+            let header = UdpHeaderSlice::from_slice(transport)
+                .map_err(|_| ParseError::TruncatedUdpHeader)?;
+            if usize::from(header.length()) != transport.len() {
                 return Err(ParseError::InvalidUdpLength);
             }
-            (TransportProtocol::Udp, UDP_HEADER_BYTES, None)
+            (
+                TransportProtocol::Udp,
+                header.source_port(),
+                header.destination_port(),
+                header.slice().len(),
+                None,
+            )
         }
         _ => return Err(ParseError::UnsupportedProtocol),
     };
 
     Ok(ParsedPacket {
         captured_at_us: envelope.captured_at_us,
-        src_ip: read_u32(ip, 12),
-        dst_ip: read_u32(ip, 16),
-        src_port: read_u16(transport, 0),
-        dst_port: read_u16(transport, 2),
+        src_ip: u32::from_be_bytes(ip.source()),
+        dst_ip: u32::from_be_bytes(ip.destination()),
+        src_port,
+        dst_port,
         ip_total_length,
         ip_header_bytes,
         transport_header_bytes,

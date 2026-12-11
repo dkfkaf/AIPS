@@ -1,24 +1,23 @@
 use std::error::Error;
 use std::ffi::OsStr;
-use std::fmt::{self, Write as _};
 use std::io::{self, Write};
-use std::net::Ipv4Addr;
 use std::path::Path;
 
 use miniips::capture::OfflineCapture;
 use miniips::cli::{Capture, Config, LogDestination};
-use miniips::engine::{
-    Engine, EngineConfig, EngineEnd, EngineStats, PacketMetadata, PacketResult, StreamSummary,
-};
+use miniips::engine::{Engine, EngineConfig, EngineEnd, PacketResult};
 use miniips::events::{
-    CaptureMode, EventLogger, LivePublication, publish_capture_error_in_mode, publish_finish,
-    publish_live_finish, publish_packet_in_mode,
+    CaptureMode, EventLogger, InlinePublication, LivePublication, publish_capture_error_in_mode,
+    publish_finish, publish_inline_finish, publish_inline_verdict, publish_live_finish,
+    publish_packet_in_mode, publish_queue_close_error,
 };
-use miniips::flow::{FlowObservation, FlowTableConfig};
-use miniips::live::{CaptureStats, LiveCapture, LiveStopReason, RunSignals};
-use miniips::packet::{PacketEnvelope, TransportProtocol};
-use miniips::reassembly::ReassemblyEnd;
-use miniips::rules::{DetectionDecision, RuleSet};
+use miniips::flow::FlowTableConfig;
+use miniips::live::{LiveCapture, LiveStopReason, RunSignals};
+use miniips::nfqueue::{InlineReceipt, NfqueueSource, QueueConfig};
+use miniips::packet::PacketEnvelope;
+use miniips::rules::RuleSet;
+
+mod text;
 
 pub fn run<'a>(
     config: &Config,
@@ -29,9 +28,7 @@ pub fn run<'a>(
     let mode = match &config.capture {
         Capture::Pcap(_) => CaptureMode::Pcap,
         Capture::Live { .. } => CaptureMode::Live,
-        Capture::Inline { .. } => {
-            return Err("capture mode is unavailable in this Rust build.".into());
-        }
+        Capture::Inline { .. } => CaptureMode::Inline,
     };
     let rules = config
         .rules
@@ -64,44 +61,58 @@ pub fn run<'a>(
         errors,
         log_reported: false,
     };
-    let mut source = None;
-    let mut stopped = None;
-    let (input_result, interface) = match &config.capture {
-        Capture::Pcap(path) => (run.read_file(path), None),
+    let (input_result, source) = match &config.capture {
+        Capture::Pcap(path) => (
+            run.read_file(path).map(|()| InputEnd::Eof),
+            CaptureSource::File,
+        ),
         Capture::Live {
             interface,
             packet_limit,
         } => {
-            let result = run
-                .read_device(interface, *packet_limit, signals, &mut source)
-                .map(|reason| {
-                    stopped = Some(reason);
-                    EngineEnd::Stopped
-                });
-            (result, Some(interface.to_string_lossy()))
+            let mut device = None;
+            let result = run.read_device(interface, *packet_limit, signals, &mut device);
+            (
+                result.map(InputEnd::Stopped),
+                CaptureSource::Device { interface, device },
+            )
         }
-        Capture::Inline { .. } => unreachable!("capture mode rejected before setup"),
+        Capture::Inline {
+            queue_number,
+            packet_limit,
+        } => {
+            let number = u32::from(*queue_number);
+            let mut queue = None;
+            let result = run.read_queue(number, *packet_limit, signals, &mut queue);
+            (
+                result.map(InputEnd::Stopped),
+                CaptureSource::Queue { number, queue },
+            )
+        }
     };
-    let capture = source.as_ref().map(LiveCapture::snapshot_stats);
-    let live = interface.as_deref().map(|interface| LivePublication {
-        interface,
-        capture: capture.as_ref(),
-        run_complete: stopped.is_some(),
-        stop_reason: stopped.map_or("error", LiveStopReason::as_str),
-    });
-    run.finish(input_result, live.as_ref())
+    run.finish(input_result, source)
 }
 
-#[derive(Debug)]
+enum InputEnd {
+    Eof,
+    Stopped(LiveStopReason),
+}
+
+enum CaptureSource<'a> {
+    File,
+    Device {
+        interface: &'a OsStr,
+        device: Option<LiveCapture>,
+    },
+    Queue {
+        number: u32,
+        queue: Option<NfqueueSource>,
+    },
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("Inspection aborted after a detection error.")]
 struct DetectionAbort;
-
-impl fmt::Display for DetectionAbort {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Inspection aborted after a detection error.")
-    }
-}
-
-impl Error for DetectionAbort {}
 
 struct Inspection<'a> {
     mode: CaptureMode,
@@ -113,12 +124,12 @@ struct Inspection<'a> {
 }
 
 impl Inspection<'_> {
-    fn read_file(&mut self, path: &Path) -> Result<EngineEnd, Box<dyn Error>> {
+    fn read_file(&mut self, path: &Path) -> Result<(), Box<dyn Error>> {
         let mut capture = OfflineCapture::open(path)?;
         while let Some(envelope) = capture.next_packet()? {
             self.inspect(envelope)?;
         }
-        Ok(EngineEnd::Eof)
+        Ok(())
     }
 
     fn read_device(
@@ -147,6 +158,29 @@ impl Inspection<'_> {
         Ok(result.reason)
     }
 
+    fn read_queue(
+        &mut self,
+        number: u32,
+        packet_limit: Option<u64>,
+        signals: Option<&RunSignals>,
+        source: &mut Option<NfqueueSource>,
+    ) -> Result<LiveStopReason, Box<dyn Error>> {
+        let queue = source.insert(NfqueueSource::open(QueueConfig {
+            queue_num: number,
+            enabled: true,
+            max_pending: 1_024,
+        })?);
+        writeln!(self.errors, "inline_ready queue_num={number} mode=inline")?;
+        self.errors.flush()?;
+        queue.run(
+            self,
+            |run, envelope| run.engine.inspect(envelope),
+            |run, result, receipt| run.after_verdict(number, result, receipt),
+            || signals.and_then(RunSignals::stop_reason),
+            packet_limit,
+        )
+    }
+
     fn inspect(&mut self, envelope: PacketEnvelope<'_>) -> Result<(), Box<dyn Error>> {
         let result = self.engine.inspect(envelope)?;
         if let Some(logger) = &mut self.logger {
@@ -155,8 +189,34 @@ impl Inspection<'_> {
         if matches!(self.mode, CaptureMode::Live) {
             self.report_log_failure()?;
         }
+        self.render_result(&result)
+    }
+
+    fn after_verdict(
+        &mut self,
+        number: u32,
+        result: Option<&PacketResult>,
+        receipt: &InlineReceipt,
+    ) -> Result<(), Box<dyn Error>> {
+        if let Some(logger) = &mut self.logger {
+            if let Some(result) = result {
+                publish_packet_in_mode(logger, result, self.mode);
+            }
+            publish_inline_verdict(logger, result, receipt, number);
+        }
+        self.report_log_failure()?;
         if let Some(output) = &mut self.plain {
-            write_plain_result(*output, &result, self.mode)?;
+            text::write_inline_verdict(*output, receipt)?;
+        }
+        if let Some(result) = result {
+            self.render_result(result)?;
+        }
+        Ok(())
+    }
+
+    fn render_result(&mut self, result: &PacketResult) -> Result<(), Box<dyn Error>> {
+        if let Some(output) = &mut self.plain {
+            text::write_plain_result(*output, result, self.mode)?;
         }
         if let Some(error) = result.parse_error {
             writeln!(
@@ -194,12 +254,13 @@ impl Inspection<'_> {
 
     fn finish(
         mut self,
-        input_result: Result<EngineEnd, Box<dyn Error>>,
-        live: Option<&LivePublication<'_>>,
+        input_result: Result<InputEnd, Box<dyn Error>>,
+        mut source: CaptureSource<'_>,
     ) -> Result<bool, Box<dyn Error>> {
-        let (reason, text_output_failed) = match input_result {
-            Ok(reason) => (reason, false),
-            Err(error) if error.is::<DetectionAbort>() => (EngineEnd::Aborted, false),
+        let (mut reason, mut stopped, text_output_failed) = match input_result {
+            Ok(InputEnd::Eof) => (EngineEnd::Eof, None, false),
+            Ok(InputEnd::Stopped(stopped)) => (EngineEnd::Stopped, Some(stopped), false),
+            Err(error) if error.is::<DetectionAbort>() => (EngineEnd::Aborted, None, false),
             Err(error) => {
                 let text_output_failed = error.is::<io::Error>();
                 let message = if text_output_failed {
@@ -216,55 +277,88 @@ impl Inspection<'_> {
                         self.mode,
                     );
                 }
-                (EngineEnd::Aborted, text_output_failed)
+                (EngineEnd::Aborted, None, text_output_failed)
             }
         };
+        let queue_stats = if let CaptureSource::Queue {
+            queue: Some(queue), ..
+        } = &mut source
+        {
+            if !queue.close() {
+                reason = EngineEnd::Aborted;
+                stopped = None;
+                let _ = writeln!(self.errors, "queue_error: NFQUEUE close failed.");
+                if let Some(logger) = &mut self.logger {
+                    publish_queue_close_error(logger, self.engine.stats().watermark_us);
+                }
+            }
+            Some(queue.stats())
+        } else {
+            None
+        };
+        let capture_stats = if let CaptureSource::Device {
+            device: Some(device),
+            ..
+        } = &source
+        {
+            Some(device.snapshot_stats())
+        } else {
+            None
+        };
+        let stop_reason = stopped.map_or("error", LiveStopReason::as_str);
         let finish = self.engine.finish(reason);
         if let Some(logger) = &mut self.logger {
-            if let Some(live) = live {
-                publish_live_finish(logger, &finish, live);
-            } else {
-                publish_finish(logger, &finish);
+            match &source {
+                CaptureSource::File => publish_finish(logger, &finish),
+                CaptureSource::Device { interface, .. } => {
+                    publish_live_finish(
+                        logger,
+                        &finish,
+                        &LivePublication {
+                            interface: &interface.to_string_lossy(),
+                            capture: capture_stats.as_ref(),
+                            run_complete: stopped.is_some(),
+                            stop_reason,
+                        },
+                    );
+                }
+                CaptureSource::Queue { number, .. } => {
+                    publish_inline_finish(
+                        logger,
+                        &finish,
+                        &InlinePublication {
+                            queue_num: *number,
+                            queue: queue_stats.as_ref(),
+                            run_complete: stopped.is_some(),
+                            stop_reason,
+                        },
+                    );
+                }
             }
         }
         if let Some(output) = &mut self.plain {
             if finish.reason != EngineEnd::Aborted {
-                for ended in &finish.flows {
-                    for stream in ended.streams.iter().flatten() {
-                        write_reassembly_events(*output, stream)?;
-                    }
-                }
-                write_summary(*output, &finish.stats, self.mode)?;
+                text::write_ended_streams(*output, &finish.flows)?;
+                text::write_summary(*output, &finish.stats, self.mode)?;
             }
         } else {
-            write_summary(self.errors, &finish.stats, self.mode)?;
+            text::write_summary(self.errors, &finish.stats, self.mode)?;
         }
-        if let Some(live) = live
-            && let Some(stats) = live.capture
-            && !text_output_failed
-        {
+        if !text_output_failed {
             let output = self.plain.as_deref_mut().unwrap_or(self.errors);
-            write_capture_summary(output, stats, live.stop_reason)?;
+            if let Some(stats) = &capture_stats {
+                text::write_capture_summary(output, stats, stop_reason)?;
+            }
+            if let Some(stats) = &queue_stats {
+                text::write_queue_summary(output, stats)?;
+            }
         }
         let mut log_complete = true;
         if let Some(logger) = &mut self.logger {
             log_complete = logger.finish();
             let stats = logger.stats();
             self.report_log_failure()?;
-            writeln!(
-                self.errors,
-                concat!(
-                    "logger_summary attempted={} written={} failed={} dropped={} io_errors={}",
-                    " alert_events_written={} log_complete={}"
-                ),
-                stats.attempted,
-                stats.written,
-                stats.failed_events,
-                stats.dropped,
-                stats.io_errors,
-                stats.alert_written,
-                u8::from(log_complete),
-            )?;
+            text::write_logger_summary(self.errors, &stats, log_complete)?;
         }
         if let Some(output) = self.plain.filter(|_| !text_output_failed) {
             output.flush()?;
@@ -272,284 +366,4 @@ impl Inspection<'_> {
         self.errors.flush()?;
         Ok(finish.reason != EngineEnd::Aborted && log_complete)
     }
-}
-
-fn write_capture_summary(
-    output: &mut dyn Write,
-    stats: &CaptureStats,
-    stop_reason: &str,
-) -> io::Result<()> {
-    let status = if stats.available {
-        "available"
-    } else {
-        "unavailable"
-    };
-    writeln!(
-        output,
-        concat!(
-            "capture_summary status={} ps_recv={} ps_drop={} ps_ifdrop={}",
-            " ifdrop_availability=platform_dependent stop_reason={}"
-        ),
-        status, stats.received, stats.dropped, stats.interface_dropped, stop_reason,
-    )
-}
-
-fn write_plain_result(
-    output: &mut dyn Write,
-    result: &PacketResult,
-    mode: CaptureMode,
-) -> io::Result<()> {
-    for ended in &result.expired {
-        for stream in ended.streams.iter().flatten() {
-            write_reassembly_events(output, stream)?;
-        }
-    }
-    if let Some(packet) = result
-        .packet
-        .as_ref()
-        .filter(|_| result.processing_error.is_none())
-    {
-        write_packet(
-            output,
-            result.packet_number,
-            packet,
-            result.flow.as_ref(),
-            result.reassembly.as_ref(),
-        )?;
-        if let Some(stream) = &result.reassembly {
-            write_reassembly_events(output, stream)?;
-        }
-        if let Some(decision) = &result.decision {
-            write_decision(
-                output,
-                result.packet_number,
-                result.flow.as_ref(),
-                decision,
-                mode,
-            )?;
-        }
-    }
-    Ok(())
-}
-
-fn write_summary(output: &mut dyn Write, stats: &EngineStats, mode: CaptureMode) -> io::Result<()> {
-    writeln!(
-        output,
-        "{}_summary packets={} parsed={} skipped={}",
-        mode.as_str(),
-        stats.packets,
-        stats.parsed,
-        stats.skipped,
-    )?;
-    let flow = &stats.flow;
-    writeln!(
-        output,
-        "flow_summary created={} active={} expired={} rejected={}",
-        flow.created, flow.active, flow.expired, flow.rejected
-    )?;
-    let tcp = &stats.tcp;
-    writeln!(
-        output,
-        concat!(
-            "reassembly_summary bytes_emitted={} overlap_conflicts={} rejected={} active={}",
-            " memory_bytes={} peak_memory_bytes={}"
-        ),
-        tcp.bytes_emitted,
-        tcp.overlap_conflicts,
-        tcp.rejected,
-        tcp.active_flows,
-        tcp.memory_bytes,
-        tcp.peak_memory_bytes
-    )?;
-    if stats.rules_enabled {
-        let rules = &stats.rules;
-        writeln!(
-            output,
-            concat!(
-                "detection_summary packets={} events={} suppressed={} simulated_drops={} active={}",
-                " state_bytes={} peak_state_bytes={} mode={} enforced=false"
-            ),
-            rules.packets_evaluated,
-            rules.events_emitted,
-            rules.suppressed,
-            rules.drops,
-            rules.active_flows,
-            rules.state_bytes,
-            rules.peak_state_bytes,
-            mode.as_str(),
-        )?;
-    }
-    Ok(())
-}
-
-fn write_decision(
-    output: &mut dyn Write,
-    packet: u64,
-    flow: Option<&FlowObservation>,
-    decision: &DetectionDecision,
-    mode: CaptureMode,
-) -> io::Result<()> {
-    let flow_id = flow.map_or_else(
-        || "untracked".to_owned(),
-        |flow| flow.flow.flow_id.to_string(),
-    );
-    for item in &decision.matches {
-        writeln!(
-            output,
-            concat!(
-                "rule_match packet={} flow_id={} sid={} action={} scope={} match_end={}",
-                " message={} mode={} enforced=false"
-            ),
-            packet,
-            flow_id,
-            item.sid,
-            item.action.as_str(),
-            item.scope.as_str(),
-            item.end_offset,
-            encoded_message(&item.message),
-            mode.as_str(),
-        )?;
-    }
-    let terminal = decision
-        .terminal_sid
-        .map_or_else(|| "none".to_owned(), |sid| sid.to_string());
-    writeln!(
-        output,
-        concat!(
-            "decision packet={} action={} terminal_sid={} emitted={} suppressed={}",
-            " stream_evaluated={} mode={} enforced=false"
-        ),
-        packet,
-        decision.action.as_str(),
-        terminal,
-        decision.matches.len(),
-        decision.suppressed,
-        u8::from(decision.stream_evaluated),
-        mode.as_str(),
-    )
-}
-
-fn encoded_message(message: &str) -> String {
-    let quoted = serde_json::Value::String(message.to_owned()).to_string();
-    let mut ascii = String::with_capacity(quoted.len());
-    for unit in quoted.encode_utf16() {
-        if unit < 0x7f {
-            ascii.push(char::from(unit as u8));
-        } else {
-            write!(ascii, "\\u{unit:04x}").expect("formatting a String cannot fail");
-        }
-    }
-    ascii
-}
-
-fn write_stream_fields(output: &mut dyn Write, stream: &StreamSummary) -> io::Result<()> {
-    write!(
-        output,
-        " stream_bytes={} stream_new_bytes={} stream_pending_bytes={} stream_closed={} issues=",
-        stream.bytes,
-        stream.new_bytes,
-        stream.pending_bytes,
-        u8::from(stream.closed)
-    )?;
-    let mut issues = stream.issues.iter();
-    if let Some(first) = issues.next() {
-        write!(output, "{}", first.as_str())?;
-        for issue in issues {
-            write!(output, ",{}", issue.as_str())?;
-        }
-    } else {
-        write!(output, "none")?;
-    }
-    Ok(())
-}
-
-fn write_reassembly_events(output: &mut dyn Write, stream: &StreamSummary) -> io::Result<()> {
-    if let Some(end) = stream.end {
-        let reason = match end {
-            ReassemblyEnd::IdleTimeout => "idle_timeout",
-            ReassemblyEnd::CaptureEnd => "capture_end",
-        };
-        write!(
-            output,
-            "reassembly_end flow_id={} direction={} reason={reason}",
-            stream.flow_id,
-            stream.direction.as_str()
-        )?;
-        write_stream_fields(output, stream)?;
-        return writeln!(output);
-    }
-    for event in stream.events.iter() {
-        write!(
-            output,
-            "reassembly_event flow_id={} direction={} reason={}",
-            stream.flow_id,
-            stream.direction.as_str(),
-            event.as_str()
-        )?;
-        write_stream_fields(output, stream)?;
-        writeln!(output)?;
-    }
-    Ok(())
-}
-
-fn write_packet(
-    output: &mut dyn Write,
-    sequence: u64,
-    packet: &PacketMetadata,
-    flow: Option<&FlowObservation>,
-    stream: Option<&StreamSummary>,
-) -> io::Result<()> {
-    write!(
-        output,
-        concat!(
-            "packet={} timestamp_us={} protocol={} src_ip={} src_port={} dst_ip={} dst_port={}",
-            " ip_bytes={} ip_header_bytes={} transport_header_bytes={} payload_bytes={}"
-        ),
-        sequence,
-        packet.captured_at_us,
-        packet.protocol.as_str(),
-        Ipv4Addr::from(packet.src_ip),
-        packet.src_port,
-        Ipv4Addr::from(packet.dst_ip),
-        packet.dst_port,
-        packet.ip_total_length,
-        packet.ip_header_bytes,
-        packet.transport_header_bytes,
-        packet.payload_bytes
-    )?;
-    if let Some(tcp) = &packet.tcp {
-        write!(
-            output,
-            " tcp_seq={} tcp_ack={} tcp_flags={}",
-            tcp.sequence_number, tcp.acknowledgement_number, tcp.flags
-        )?;
-    }
-    if let Some(flow) = flow {
-        write!(
-            output,
-            concat!(
-                " flow_id={} direction={} fwd_packets={} bwd_packets={}",
-                " fwd_bytes={} bwd_bytes={}"
-            ),
-            flow.flow.flow_id,
-            flow.direction.as_str(),
-            flow.flow.fwd.packets,
-            flow.flow.bwd.packets,
-            flow.flow.fwd.bytes,
-            flow.flow.bwd.bytes
-        )?;
-    } else {
-        write!(output, " flow_id=untracked direction=unknown")?;
-    }
-    if let Some(stream) = stream {
-        write_stream_fields(output, stream)?;
-    } else {
-        let status = if packet.protocol == TransportProtocol::Tcp {
-            "untracked"
-        } else {
-            "not_tcp"
-        };
-        write!(output, " stream_status={status}")?;
-    }
-    writeln!(output)
 }

@@ -1,5 +1,9 @@
 # 고정 입력과 합성 PCAP
 
+## Rust 자체 검사용 합성 PCAP — 2026-12-05
+
+`smoke/rules_packet.pcap`, `smoke/jsonl_pipeline.pcap`, `smoke/truncated.pcap`은 C++ fixture writer가 생성한 8단계 비교 입력을 그대로 복사한 파일이다. 새 체크아웃에서 Rust Release와 Python 프로세스 검사를 바로 실행하는 데 사용한다. [Rust 자체 검사](../../docs/ips-test-guide.md#2-먼저-pcap으로-확인)
+
 ## A5 JSONL 전체 입력 — 2026-11-08
 
 jsonl_pipeline.pcap은 SYN, 역순 HEL/LO와 gap 복구, 재전송, 역방향 SAFE Pass, 겹침 충돌, 깊이 초과, UDP 추적 거부, 손상 프레임에 따른 만료, 새 UDP EOF를 포함한다. tests/fixtures/jsonl_fixtures.hpp의 독립 인코더가 생성한다. rules/a5-demo.json, --max-flows 1 --tcp-stream-bytes 16과 함께 사용하면 이벤트7종, 논리적 신규 탐지2, emitted3(Pass 포함), 시뮬레이션 Drop3를 확인한다. first-seen 정책으로 상충 재전송도 이전 Drop을 유지한다. 실제 공격/차단 성능의 증거가 아니다.

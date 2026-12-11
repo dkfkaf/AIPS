@@ -356,15 +356,14 @@ fn collect_end(
     } else {
         ReassemblyEnd::CaptureEnd
     };
-    let mut streams = [None; 2];
+    let mut streams = enum_map::EnumMap::default();
     reassembler.finish_flow(flow.flow_id, stream_reason, |update| {
-        let index = usize::from(update.direction == FlowDirection::Backward);
         *incomplete_directions += u64::from(!update.issues.is_empty());
-        streams[index] = Some(StreamSummary::from(&update));
+        streams[update.direction] = Some(StreamSummary::from(&update));
     });
     FlowEnd {
         flow,
         reason,
-        streams,
+        streams: streams.into_array(),
     }
 }

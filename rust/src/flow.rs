@@ -1,7 +1,8 @@
 //! Bidirectional IPv4 flow tracking with bounded state and capture-time expiry.
 
-use std::collections::HashMap;
-use std::fmt;
+use std::collections::hash_map::RandomState;
+
+use hashlink::{LinkedHashMap, linked_hash_map::Entry as MapEntry};
 
 use crate::packet::{ParsedPacket, TransportProtocol};
 
@@ -45,7 +46,7 @@ fn source_endpoint(packet: &ParsedPacket<'_>) -> FlowEndpoint {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, enum_map::Enum)]
 pub enum FlowDirection {
     Forward,
     Backward,
@@ -104,27 +105,17 @@ pub struct FlowObservation {
     pub created: bool,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum FlowError {
+    #[error("Flow capacity and idle timeout must be positive.")]
     InvalidConfiguration,
+    #[error("Flow tracking requires valid IPv4 TCP/UDP metadata.")]
     InvalidPacket,
+    #[error("Flow expiration time cannot be negative.")]
     InvalidExpirationTime,
+    #[error("Flow counter or identifier overflow.")]
     CounterOverflow,
 }
-
-impl fmt::Display for FlowError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let message = match self {
-            Self::InvalidConfiguration => "Flow capacity and idle timeout must be positive.",
-            Self::InvalidPacket => "Flow tracking requires valid IPv4 TCP/UDP metadata.",
-            Self::InvalidExpirationTime => "Flow expiration time cannot be negative.",
-            Self::CounterOverflow => "Flow counter or identifier overflow.",
-        };
-        formatter.write_str(message)
-    }
-}
-
-impl std::error::Error for FlowError {}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FlowTableConfig {
@@ -161,7 +152,8 @@ struct Entry {
 
 pub struct FlowTable {
     config: FlowTableConfig,
-    flows: HashMap<FlowKey, Entry>,
+    // Least recent activity first. Insertions and successful updates go to the back.
+    flows: LinkedHashMap<FlowKey, Entry, RandomState>,
     watermark_us: i64,
     created: u64,
     expired: u64,
@@ -175,7 +167,7 @@ impl FlowTable {
         }
         Ok(Self {
             config,
-            flows: HashMap::new(),
+            flows: LinkedHashMap::with_hasher(RandomState::new()),
             watermark_us: 0,
             created: 0,
             expired: 0,
@@ -212,27 +204,31 @@ impl FlowTable {
 
         let key = make_flow_key(packet);
         let source = source_endpoint(packet);
-        if let Some(entry) = self.flows.get_mut(&key) {
-            let direction = if source == entry.snapshot.first_source {
-                FlowDirection::Forward
-            } else {
-                FlowDirection::Backward
-            };
-            // Commit an updated snapshot only after all checked counters succeed.
-            let mut updated = *entry;
-            updated.update(packet, direction)?;
-            updated.last_activity_us = self.watermark_us;
-            *entry = updated;
-            return Ok(Some(FlowObservation {
-                flow: updated.snapshot,
-                direction,
-                created: false,
-            }));
-        }
-        if self.flows.len() >= self.config.max_entries {
-            self.rejected = checked_add(self.rejected, 1)?;
-            return Ok(None);
-        }
+        let at_capacity = self.flows.len() >= self.config.max_entries;
+        let slot = match self.flows.entry(key) {
+            MapEntry::Occupied(mut slot) => {
+                let mut updated = *slot.get();
+                let direction = if source == updated.snapshot.first_source {
+                    FlowDirection::Forward
+                } else {
+                    FlowDirection::Backward
+                };
+                // Replacing via the occupied entry moves it to the back after validation.
+                updated.update(packet, direction)?;
+                updated.last_activity_us = self.watermark_us;
+                slot.insert(updated);
+                return Ok(Some(FlowObservation {
+                    flow: updated.snapshot,
+                    direction,
+                    created: false,
+                }));
+            }
+            MapEntry::Vacant(_) if at_capacity => {
+                self.rejected = checked_add(self.rejected, 1)?;
+                return Ok(None);
+            }
+            MapEntry::Vacant(slot) => slot,
+        };
 
         let flow_id = checked_add(self.created, 1)?;
         let mut entry = Entry {
@@ -253,7 +249,7 @@ impl FlowTable {
             backward_fin: false,
         };
         entry.update(packet, FlowDirection::Forward)?;
-        self.flows.insert(key, entry);
+        slot.insert(entry);
         self.created = flow_id;
 
         Ok(Some(FlowObservation {
@@ -275,7 +271,7 @@ impl FlowTable {
         })
     }
 
-    /// Calls the sink before removal. On error the failed entry remains and prior erasures count.
+    /// Calls the sink in activity order before removal. A failed entry remains available to retry.
     pub fn try_expire<E: From<FlowError>>(
         &mut self,
         now_us: i64,
@@ -286,27 +282,18 @@ impl FlowTable {
         }
         self.watermark_us = self.watermark_us.max(now_us);
         let mut removed = 0;
-        let mut failure = None;
-        self.flows.retain(|_, entry| {
-            if failure.is_some()
-                || self.watermark_us - entry.last_activity_us < self.config.idle_timeout_us
-            {
-                return true;
+        while let Some((_, oldest)) = self.flows.front() {
+            // Activity uses the monotonic watermark, so later entries are at least as recent.
+            if self.watermark_us - oldest.last_activity_us < self.config.idle_timeout_us {
+                break;
             }
-            match on_expire(&entry.snapshot) {
-                Ok(()) => {
-                    removed += 1;
-                    // A flow can expire only once, so this is bounded by the checked ID counter.
-                    self.expired += 1;
-                    false
-                }
-                Err(error) => {
-                    failure = Some(error);
-                    true
-                }
-            }
-        });
-        failure.map_or(Ok(removed), Err)
+            on_expire(&oldest.snapshot)?;
+            self.flows.pop_front();
+            removed += 1;
+            // A flow can expire only once, so this is bounded by the checked ID counter.
+            self.expired += 1;
+        }
+        Ok(removed)
     }
 
     pub fn find(&self, key: &FlowKey) -> Option<FlowSnapshot> {

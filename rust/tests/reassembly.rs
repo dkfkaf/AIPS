@@ -122,6 +122,30 @@ fn gap_fill_reports_only_the_current_segments_visible_range() {
 }
 
 #[test]
+fn fills_a_gap_across_bitmap_bytes_at_the_stream_limit() {
+    let mut h = Harness::new(TcpReassemblyConfig {
+        stream_bytes: 13,
+        memory_bytes: 15,
+        ..TcpReassemblyConfig::default()
+    });
+    h.send(99, b"", SYN);
+    assert_eq!(h.send(100, b"ABCDEFG", DATA).contiguous_prefix, b"ABCDEFG");
+
+    let update = h.send(108, b"IJKLMN", DATA);
+    assert_eq!(update.pending_bytes, 5);
+    assert_eq!(issue_names(update.events), ["gap_pending", "depth_limit"]);
+    assert_eq!(update.contiguous_prefix, b"ABCDEFG");
+
+    let update = h.send(107, b"H", DATA);
+    assert_eq!(update.contiguous_prefix, b"ABCDEFGHIJKLM");
+    assert_eq!(update.newly_contiguous, b"HIJKLM");
+    assert_eq!(update.pending_bytes, 0);
+    assert_eq!(update.payload_range, Some(ByteRange { begin: 7, end: 8 }));
+    assert_eq!(issue_names(update.events), ["gap_filled"]);
+    assert_eq!(h.assembler.stats().memory_bytes, 15);
+}
+
+#[test]
 fn directions_keep_independent_sequences_and_ack_does_not_anchor() {
     let mut h = Harness::new(TcpReassemblyConfig::default());
     h.send(1, b"", ACK);

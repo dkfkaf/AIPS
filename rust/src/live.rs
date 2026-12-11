@@ -1,19 +1,20 @@
 //! Passive, nonblocking Ethernet capture and graceful stop signals on Linux.
 
+use pcap::{Active, Capture, Linktype};
 use std::error::Error;
 use std::ffi::{CStr, CString, OsStr, c_char, c_int, c_uint};
-use std::fmt;
-use std::io;
 use std::mem::MaybeUninit;
+use std::os::fd::BorrowedFd;
 use std::os::unix::ffi::OsStrExt;
-use std::ptr;
+use std::ptr::{self, NonNull};
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 use crate::capture::{
-    CaptureError, CaptureHandle, CaptureRead, DLT_EN10MB, MAX_CAPTURE_BYTES, PCAP_ERRBUF_SIZE,
-    RawCapture, RecordError, error_buffer_message,
+    CaptureError, MAX_CAPTURE_BYTES, PCAP_ERRBUF_SIZE, RawCapture, capture_error_message, envelope,
+    error_buffer_message,
 };
 use crate::packet::PacketEnvelope;
+use crate::socket_wait::{FAILED_EVENTS, wait_readable};
 
 const PACKET_BUFFER_TIMEOUT_MS: c_int = 100;
 const MAX_POLL_INTERVAL_US: libc::suseconds_t = 100_000;
@@ -36,69 +37,51 @@ unsafe extern "C" {
     fn pcap_set_immediate_mode(capture: *mut RawCapture, enabled: c_int) -> c_int;
     fn pcap_activate(capture: *mut RawCapture) -> c_int;
     fn pcap_statustostr(status: c_int) -> *const c_char;
-    fn pcap_setnonblock(capture: *mut RawCapture, enabled: c_int, errors: *mut c_char) -> c_int;
+    fn pcap_close(capture: *mut RawCapture);
     fn pcap_get_selectable_fd(capture: *mut RawCapture) -> c_int;
     fn pcap_get_required_select_timeout(capture: *mut RawCapture) -> *const libc::timeval;
     fn pcap_stats(capture: *mut RawCapture, statistics: *mut RawStatistics) -> c_int;
 }
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum LiveCaptureError {
+    #[error("Live capture requires a valid interface and positive count.")]
     InvalidConfig,
+    #[error("Cannot create live capture: {0}")]
     Create(String),
+    #[error("Cannot configure live capture: {0}")]
     Configure(String),
+    #[error("Cannot activate live capture: {0}")]
     Activate(String),
+    #[error("Unsupported live link type; Ethernet (DLT_EN10MB) is required.")]
     UnsupportedLink,
+    #[error("Cannot enable nonblocking capture: {0}")]
     Nonblocking(String),
+    #[error("Live device has no supported selectable descriptor.")]
     SelectableDescriptor,
+    #[error("Live source requires a handler and runs once.")]
     AlreadyRun,
+    #[error("Invalid external stop request.")]
     InvalidStopRequest,
+    #[error("Invalid live capture record.")]
     InvalidRecord,
+    #[error("{0}")]
     Timestamp(CaptureError),
+    #[error("Live capture stopped unexpectedly: {0}")]
     Read(String),
+    #[error("Invalid libpcap required timeout.")]
     RequiredTimeout,
+    #[error("Cannot wait for live capture.")]
     Wait,
+    #[error("Live capture descriptor failed.")]
     DescriptorFailed,
+    #[error("Live signal handlers are already installed.")]
     AlreadyHandlingSignals,
+    #[error("Cannot install live interrupt handler.")]
     InterruptHandler,
+    #[error("Cannot install live termination handler.")]
     TerminationHandler,
 }
-
-impl fmt::Display for LiveCaptureError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let message = match self {
-            Self::InvalidConfig => "Live capture requires a valid interface and positive count.",
-            Self::Create(message) => return write!(f, "Cannot create live capture: {message}"),
-            Self::Configure(message) => {
-                return write!(f, "Cannot configure live capture: {message}");
-            }
-            Self::Activate(message) => return write!(f, "Cannot activate live capture: {message}"),
-            Self::UnsupportedLink => {
-                "Unsupported live link type; Ethernet (DLT_EN10MB) is required."
-            }
-            Self::Nonblocking(message) => {
-                return write!(f, "Cannot enable nonblocking capture: {message}");
-            }
-            Self::SelectableDescriptor => "Live device has no supported selectable descriptor.",
-            Self::AlreadyRun => "Live source requires a handler and runs once.",
-            Self::InvalidStopRequest => "Invalid external stop request.",
-            Self::InvalidRecord => "Invalid live capture record.",
-            Self::Timestamp(error) => return fmt::Display::fmt(error, f),
-            Self::Read(message) => {
-                return write!(f, "Live capture stopped unexpectedly: {message}");
-            }
-            Self::RequiredTimeout => "Invalid libpcap required timeout.",
-            Self::Wait => "Cannot wait for live capture.",
-            Self::DescriptorFailed => "Live capture descriptor failed.",
-            Self::AlreadyHandlingSignals => "Live signal handlers are already installed.",
-            Self::InterruptHandler => "Cannot install live interrupt handler.",
-            Self::TerminationHandler => "Cannot install live termination handler.",
-        };
-        f.write_str(message)
-    }
-}
-
-impl Error for LiveCaptureError {}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LiveStopReason {
@@ -137,7 +120,7 @@ pub struct CaptureStats {
 
 /// Owns one capture handle. Packet bytes remain valid for one callback.
 pub struct LiveCapture {
-    handle: CaptureHandle,
+    handle: Capture<Active>,
     selectable_fd: c_int,
     packet_limit: Option<u64>,
     warning: String,
@@ -154,45 +137,25 @@ impl LiveCapture {
         let mut errors = [0; PCAP_ERRBUF_SIZE];
         // SAFETY: The name is NUL-terminated and errors is writable for the libpcap buffer size.
         let raw = unsafe { pcap_create(name.as_ptr(), errors.as_mut_ptr().cast()) };
-        // SAFETY: A non-null handle returned by pcap_create is newly allocated and owned here.
-        let handle = unsafe { CaptureHandle::from_raw(raw) }
+        let raw = NonNull::new(raw)
             .ok_or_else(|| LiveCaptureError::Create(error_buffer_message(&errors)))?;
-        let configure = |status| {
-            if status == 0 {
-                Ok(())
-            } else {
-                Err(LiveCaptureError::Configure(handle.error_message()))
-            }
-        };
-        // SAFETY: The exclusively owned handle is still inactive during configuration.
-        unsafe {
-            configure(pcap_set_snaplen(raw, MAX_CAPTURE_BYTES))?;
-            configure(pcap_set_promisc(raw, 0))?;
-            configure(pcap_set_timeout(raw, PACKET_BUFFER_TIMEOUT_MS))?;
-            configure(pcap_set_immediate_mode(raw, 1))?;
-        }
-        // SAFETY: Configuration succeeded on this inactive libpcap handle.
-        let status = unsafe { pcap_activate(raw) };
-        if status < 0 {
-            return Err(LiveCaptureError::Activate(handle.error_message()));
-        }
-        let warning = if status > 0 {
-            // SAFETY: pcap_statustostr returns a static, NUL-terminated description.
-            unsafe { CStr::from_ptr(pcap_statustostr(status)) }
-                .to_string_lossy()
-                .into_owned()
-        } else {
-            String::new()
-        };
-        if handle.link_type() != DLT_EN10MB {
+        // SAFETY: pcap_create transferred ownership of an inactive handle.
+        let warning = unsafe { activate(raw.as_ptr()) }.inspect_err(|_| {
+            // SAFETY: activation failed before ownership transferred to Capture.
+            unsafe { pcap_close(raw.as_ptr()) };
+        })?;
+        let handle = Capture::<Active>::from(raw.cast());
+        if handle.get_datalink() != Linktype::ETHERNET {
             return Err(LiveCaptureError::UnsupportedLink);
         }
-        // SAFETY: The handle is active and the error array has PCAP_ERRBUF_SIZE writable bytes.
-        if unsafe { pcap_setnonblock(raw, 1, errors.as_mut_ptr().cast()) } != 0 {
-            return Err(LiveCaptureError::Nonblocking(error_buffer_message(&errors)));
-        }
+        let handle = handle.setnonblock().map_err(|err| {
+            LiveCaptureError::Nonblocking(match err {
+                pcap::Error::PcapError(message) => message,
+                other => other.to_string(),
+            })
+        })?;
         // SAFETY: The active handle owns this descriptor for the rest of its lifetime.
-        let selectable_fd = unsafe { pcap_get_selectable_fd(raw) };
+        let selectable_fd = unsafe { pcap_get_selectable_fd(handle.as_ptr().cast()) };
         if selectable_fd < 0 {
             return Err(LiveCaptureError::SelectableDescriptor);
         }
@@ -232,20 +195,21 @@ impl LiveCapture {
                     packets,
                 });
             }
-            match self.handle.read(MAX_CAPTURE_BYTES as u32) {
-                Ok(CaptureRead::Packet(packet)) => {
+            match self.handle.next_packet() {
+                Ok(packet) => {
+                    let packet =
+                        envelope(packet, MAX_CAPTURE_BYTES as u32).map_err(|err| match err {
+                            CaptureError::RecordLength => LiveCaptureError::InvalidRecord,
+                            other => LiveCaptureError::Timestamp(other),
+                        })?;
                     handler(packet)?;
                     packets += 1;
                 }
-                Ok(CaptureRead::Idle) => self.wait()?,
-                Ok(CaptureRead::Status(_, message)) => {
+                Err(pcap::Error::TimeoutExpired) => self.wait()?,
+                Err(_) => {
+                    // SAFETY: the capture remains open after a failed read.
+                    let message = unsafe { capture_error_message(self.handle.as_ptr().cast()) };
                     return Err(LiveCaptureError::Read(message).into());
-                }
-                Err(RecordError::Timestamp(error)) => {
-                    return Err(LiveCaptureError::Timestamp(error).into());
-                }
-                Err(RecordError::MissingData | RecordError::Length) => {
-                    return Err(LiveCaptureError::InvalidRecord.into());
                 }
             }
         }
@@ -253,7 +217,8 @@ impl LiveCapture {
 
     fn wait(&self) -> Result<(), LiveCaptureError> {
         // SAFETY: The active handle keeps any non-null timeout pointer valid for this read.
-        let required = unsafe { pcap_get_required_select_timeout(self.handle.as_ptr()).as_ref() };
+        let required =
+            unsafe { pcap_get_required_select_timeout(self.handle.as_ptr().cast()).as_ref() };
         let micros = match required {
             Some(value) => {
                 if value.tv_sec < 0 || !(0..1_000_000).contains(&value.tv_usec) {
@@ -267,22 +232,10 @@ impl LiveCapture {
             }
             None => MAX_POLL_INTERVAL_US,
         };
-        let timeout = libc::timespec {
-            tv_sec: 0,
-            tv_nsec: micros * 1000,
-        };
-        let mut descriptor = libc::pollfd {
-            fd: self.selectable_fd,
-            events: libc::POLLIN,
-            revents: 0,
-        };
-        // SAFETY: The handle owns the selectable descriptor and the two arguments have
-        // the exact array length and initialized timeout required by ppoll.
-        let ready = unsafe { libc::ppoll(&mut descriptor, 1, &timeout, ptr::null()) };
-        if ready < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
-            return Err(LiveCaptureError::Wait);
-        }
-        if ready > 0 && descriptor.revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0 {
+        // SAFETY: The capture handle owns the selectable descriptor throughout this wait.
+        let fd = unsafe { BorrowedFd::borrow_raw(self.selectable_fd) };
+        let events = wait_readable(fd, micros * 1_000).map_err(|_| LiveCaptureError::Wait)?;
+        if events.intersects(FAILED_EVENTS) {
             return Err(LiveCaptureError::DescriptorFailed);
         }
         Ok(())
@@ -292,8 +245,8 @@ impl LiveCapture {
         let mut raw = RawStatistics::default();
         let counter_bits = c_uint::BITS;
         // SAFETY: The capture is active, and raw is writable for the Linux pcap_stat ABI.
-        if unsafe { pcap_stats(self.handle.as_ptr(), &mut raw) } != 0 {
-            let mut error = self.handle.error_message();
+        if unsafe { pcap_stats(self.handle.as_ptr().cast(), &mut raw) } != 0 {
+            let mut error = unsafe { capture_error_message(self.handle.as_ptr().cast()) };
             error.truncate(error.floor_char_boundary(4096));
             return CaptureStats {
                 counter_bits,
@@ -310,6 +263,42 @@ impl LiveCapture {
             error: String::new(),
         }
     }
+}
+
+// Check every native setting and retain positive activation warnings.
+// SAFETY: raw must be an exclusively owned inactive libpcap handle.
+unsafe fn activate(raw: *mut RawCapture) -> Result<String, LiveCaptureError> {
+    let configure = |status| {
+        if status == 0 {
+            Ok(())
+        } else {
+            Err(LiveCaptureError::Configure(unsafe {
+                capture_error_message(raw)
+            }))
+        }
+    };
+    // SAFETY: The exclusively owned handle is still inactive during configuration.
+    unsafe {
+        configure(pcap_set_snaplen(raw, MAX_CAPTURE_BYTES))?;
+        configure(pcap_set_promisc(raw, 0))?;
+        configure(pcap_set_timeout(raw, PACKET_BUFFER_TIMEOUT_MS))?;
+        configure(pcap_set_immediate_mode(raw, 1))?;
+    }
+    // SAFETY: Configuration succeeded on this inactive libpcap handle.
+    let status = unsafe { pcap_activate(raw) };
+    if status < 0 {
+        return Err(LiveCaptureError::Activate(unsafe {
+            capture_error_message(raw)
+        }));
+    }
+    Ok(if status > 0 {
+        // SAFETY: pcap_statustostr returns a static, NUL-terminated description.
+        unsafe { CStr::from_ptr(pcap_statustostr(status)) }
+            .to_string_lossy()
+            .into_owned()
+    } else {
+        String::new()
+    })
 }
 
 static SIGNAL_HANDLERS_ACTIVE: AtomicBool = AtomicBool::new(false);

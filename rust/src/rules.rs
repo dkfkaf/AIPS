@@ -1,29 +1,18 @@
 //! Validated JSON rules and bounded per-flow stream matching.
 
-use std::borrow::Cow;
-use std::collections::{HashMap, HashSet, hash_map::Entry};
-use std::fmt;
-use std::fs::File;
-use std::io::Read;
-use std::path::Path;
+use std::collections::{HashMap, hash_map::Entry};
 
-use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
-use serde_json::{Map, Number, Value};
+use memchr::memmem::FinderRev;
+
+use enum_map::EnumMap;
 
 use crate::flow::{FlowDirection, FlowEndpoint, FlowKey, FlowObservation, make_flow_key};
 use crate::packet::{ParsedPacket, TransportProtocol};
 use crate::reassembly::{ByteRange, ReassemblyIssue, ReassemblyUpdate};
 
-const MAX_FILE_BYTES: usize = 1_048_576;
-const MAX_RULES: usize = 1024;
-const MAX_JSON_DEPTH: usize = 8;
-const INVALID_JSON: &str = "Invalid JSON syntax, type, encoding or numeric range.";
-const INVALID_ROOT: &str = "Expected one rules array with at most 1024 entries.";
-const EXCESSIVE_DEPTH: &str = "JSON nesting exceeds depth 8.";
-const DUPLICATE_KEY: &str = "Duplicate JSON object key.";
-const REQUIRED_FIELDS: [&str; 8] = [
-    "sid", "enabled", "priority", "action", "protocol", "scope", "content", "message",
-];
+mod load;
+
+pub use load::RuleLoadError;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RuleAction {
@@ -74,317 +63,15 @@ struct Rule {
     protocol: RuleProtocol,
     src_port: Option<u16>,
     dst_port: Option<u16>,
-    content: String,
+    pattern: FinderRev<'static>,
     message: String,
-    failure: Vec<usize>,
     stream_index: Option<usize>,
-}
-
-#[derive(Debug)]
-pub struct RuleLoadError(String);
-
-impl fmt::Display for RuleLoadError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for RuleLoadError {}
-
-impl From<&str> for RuleLoadError {
-    fn from(message: &str) -> Self {
-        Self(message.to_owned())
-    }
 }
 
 #[derive(Debug, Default)]
 pub struct RuleSet {
     rules: Vec<Rule>,
     stream_rule_count: usize,
-}
-
-impl RuleSet {
-    pub fn load_file(path: &Path) -> Result<Self, RuleLoadError> {
-        let mut file = File::open(path)
-            .map_err(|_| RuleLoadError::from("Cannot open rule file."))?
-            .take(MAX_FILE_BYTES as u64 + 1);
-        let mut bytes = Vec::new();
-        file.read_to_end(&mut bytes)
-            .map_err(|_| RuleLoadError::from("Cannot read rule file."))?;
-        Self::parse(&bytes)
-    }
-
-    pub fn parse(source: &[u8]) -> Result<Self, RuleLoadError> {
-        if source.len() > MAX_FILE_BYTES {
-            return Err("Rule file exceeds 1 MiB.".into());
-        }
-        if source.contains(&0) {
-            return Err("Unexpected NUL in JSON source.".into());
-        }
-        let root = parse_json(source.strip_prefix(b"\xef\xbb\xbf").unwrap_or(source))?;
-        let Value::Object(mut root) = root else {
-            return Err(INVALID_ROOT.into());
-        };
-        let Some(Value::Array(items)) = root.remove("rules") else {
-            return Err(INVALID_ROOT.into());
-        };
-        if !root.is_empty() || items.len() > MAX_RULES {
-            return Err(INVALID_ROOT.into());
-        }
-        let mut rules = Vec::with_capacity(items.len());
-        let mut sids = HashSet::with_capacity(items.len());
-        for (index, item) in items.iter().enumerate() {
-            let rule = parse_rule(item)
-                .map_err(|error| RuleLoadError(format!("Rule index {index}: {error}")))?;
-            if !sids.insert(rule.sid) {
-                return Err(RuleLoadError(format!("Rule index {index}: Duplicate sid.")));
-            }
-            rules.push(rule);
-        }
-        rules.sort_unstable_by_key(|rule| (rule.priority, rule.sid));
-        let mut stream_rule_count = 0;
-        for rule in &mut rules {
-            if rule.enabled && rule.scope == RuleScope::Stream {
-                rule.stream_index = Some(stream_rule_count);
-                stream_rule_count += 1;
-            }
-        }
-        Ok(Self {
-            rules,
-            stream_rule_count,
-        })
-    }
-}
-
-fn parse_rule(item: &Value) -> Result<Rule, RuleLoadError> {
-    let fields = item.as_object().ok_or("Rule must be an object.")?;
-    for name in REQUIRED_FIELDS {
-        if !fields.contains_key(name) {
-            return Err(RuleLoadError(format!("Missing field: {name}")));
-        }
-    }
-    if fields.keys().any(|key| {
-        !REQUIRED_FIELDS.contains(&key.as_str()) && !matches!(key.as_str(), "src_port" | "dst_port")
-    }) {
-        return Err("Unknown rule field.".into());
-    }
-
-    let sid = integer(&fields["sid"], 1, i64::from(u32::MAX), "sid")? as u32;
-    let priority = integer(
-        &fields["priority"],
-        i64::from(i32::MIN),
-        i64::from(i32::MAX),
-        "priority",
-    )? as i32;
-    let enabled = fields["enabled"]
-        .as_bool()
-        .ok_or("enabled must be boolean.")?;
-    let action = match string_field(fields, "action", 5)? {
-        "alert" => RuleAction::Alert,
-        "drop" => RuleAction::Drop,
-        "pass" => RuleAction::Pass,
-        _ => return Err("Unsupported action.".into()),
-    };
-    let protocol = match string_field(fields, "protocol", 3)? {
-        "tcp" => RuleProtocol::Tcp,
-        "udp" => RuleProtocol::Udp,
-        "any" => RuleProtocol::Any,
-        _ => return Err("Unsupported protocol.".into()),
-    };
-    let scope = match string_field(fields, "scope", 6)? {
-        "packet" => RuleScope::Packet,
-        "stream" if matches!(protocol, RuleProtocol::Tcp) => RuleScope::Stream,
-        _ => return Err("scope must be packet, or stream with tcp only.".into()),
-    };
-    let src_port = port(fields, "src_port")?;
-    let dst_port = port(fields, "dst_port")?;
-    let content = string_field(fields, "content", 4096)?.to_owned();
-    if !content.bytes().all(|byte| (0x20..=0x7e).contains(&byte)) {
-        return Err("content must contain printable ASCII only.".into());
-    }
-    let message = string_field(fields, "message", 1024)?.to_owned();
-    let failure = failure_table(content.as_bytes());
-    Ok(Rule {
-        sid,
-        enabled,
-        priority,
-        action,
-        protocol,
-        scope,
-        src_port,
-        dst_port,
-        content,
-        message,
-        failure,
-        stream_index: None,
-    })
-}
-
-fn integer(value: &Value, min: i64, max: i64, field: &str) -> Result<i64, RuleLoadError> {
-    value
-        .as_i64()
-        .filter(|number| (min..=max).contains(number))
-        .ok_or_else(|| RuleLoadError(format!("{field} must be an integer in range.")))
-}
-
-fn port(fields: &Map<String, Value>, key: &str) -> Result<Option<u16>, RuleLoadError> {
-    fields
-        .get(key)
-        .map(|value| integer(value, 0, i64::from(u16::MAX), key).map(|number| number as u16))
-        .transpose()
-}
-
-fn string_field<'a>(
-    fields: &'a Map<String, Value>,
-    key: &str,
-    max_bytes: usize,
-) -> Result<&'a str, RuleLoadError> {
-    let text = fields[key]
-        .as_str()
-        .ok_or_else(|| RuleLoadError(format!("{key} must be a string.")))?;
-    if text.is_empty() || text.len() > max_bytes {
-        return Err(RuleLoadError(format!("{key} length is outside its limit.")));
-    }
-    Ok(text)
-}
-
-// serde_json's Value deserializer accepts duplicate keys. Validate the input
-// during deserialization so neither duplicate values nor deep objects are retained.
-fn parse_json(source: &[u8]) -> Result<Value, RuleLoadError> {
-    let source = normalize_signed_zero(source);
-    let mut reader = serde_json::Deserializer::from_slice(&source);
-    JsonSeed(0)
-        .deserialize(&mut reader)
-        .and_then(|value| {
-            reader.end()?;
-            Ok(value)
-        })
-        .map_err(|error| {
-            let detail = error.to_string();
-            if detail.starts_with(EXCESSIVE_DEPTH) {
-                EXCESSIVE_DEPTH.into()
-            } else if detail.starts_with(DUPLICATE_KEY) {
-                DUPLICATE_KEY.into()
-            } else {
-                INVALID_JSON.into()
-            }
-        })
-}
-
-// The C++ loader treats JSON -0 as an integer, while serde_json keeps its float sign.
-// Replace only standalone -0 tokens outside strings and preserve source offsets.
-fn normalize_signed_zero(source: &[u8]) -> Cow<'_, [u8]> {
-    let mut input = source.iter().enumerate();
-    let mut quoted = false;
-    let mut normalized = None;
-    while let Some((index, &byte)) = input.next() {
-        match byte {
-            b'"' => quoted = !quoted,
-            b'\\' if quoted => {
-                input.next();
-            }
-            b'-' if !quoted
-                && (index == 0
-                    || matches!(
-                        source[index - 1],
-                        b' ' | b'\t' | b'\n' | b'\r' | b':' | b',' | b'['
-                    ))
-                && source.get(index + 1) == Some(&b'0')
-                && source.get(index + 2).is_none_or(|&next| {
-                    matches!(next, b' ' | b'\t' | b'\n' | b'\r' | b',' | b']' | b'}')
-                }) =>
-            {
-                normalized.get_or_insert_with(|| source.to_vec())[index] = b' ';
-            }
-            _ => {}
-        }
-    }
-    normalized.map_or(Cow::Borrowed(source), Cow::Owned)
-}
-
-#[derive(Clone, Copy)]
-struct JsonSeed(usize);
-
-impl JsonSeed {
-    fn check_depth<E: de::Error>(self) -> Result<(), E> {
-        if self.0 > MAX_JSON_DEPTH {
-            return Err(E::custom(EXCESSIVE_DEPTH));
-        }
-        Ok(())
-    }
-
-    fn scalar<E: de::Error>(self, value: impl Into<Value>) -> Result<Value, E> {
-        self.check_depth()?;
-        Ok(value.into())
-    }
-}
-
-impl<'de> DeserializeSeed<'de> for JsonSeed {
-    type Value = Value;
-
-    fn deserialize<D: de::Deserializer<'de>>(self, deserializer: D) -> Result<Value, D::Error> {
-        deserializer.deserialize_any(self)
-    }
-}
-
-impl<'de> Visitor<'de> for JsonSeed {
-    type Value = Value;
-
-    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("a JSON value")
-    }
-
-    fn visit_unit<E: de::Error>(self) -> Result<Value, E> {
-        self.scalar(Value::Null)
-    }
-
-    fn visit_bool<E: de::Error>(self, value: bool) -> Result<Value, E> {
-        self.scalar(value)
-    }
-
-    fn visit_str<E: de::Error>(self, value: &str) -> Result<Value, E> {
-        self.scalar(value)
-    }
-
-    fn visit_string<E: de::Error>(self, value: String) -> Result<Value, E> {
-        self.scalar(value)
-    }
-
-    fn visit_i64<E: de::Error>(self, value: i64) -> Result<Value, E> {
-        self.scalar(value)
-    }
-
-    fn visit_u64<E: de::Error>(self, value: u64) -> Result<Value, E> {
-        self.scalar(value)
-    }
-
-    fn visit_f64<E: de::Error>(self, value: f64) -> Result<Value, E> {
-        self.scalar(Number::from_f64(value).ok_or_else(|| E::custom(INVALID_JSON))?)
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Value, A::Error> {
-        self.check_depth()?;
-        let mut items = Vec::new();
-        while let Some(item) = sequence.next_element_seed(Self(self.0 + 1))? {
-            items.push(item);
-        }
-        Ok(Value::Array(items))
-    }
-
-    fn visit_map<A: MapAccess<'de>>(self, mut object: A) -> Result<Value, A::Error> {
-        self.check_depth()?;
-        let mut fields = Map::new();
-        while let Some(key) = object.next_key::<String>()? {
-            if self.0 == MAX_JSON_DEPTH {
-                return Err(de::Error::custom(EXCESSIVE_DEPTH));
-            }
-            if fields.contains_key(&key) {
-                return Err(de::Error::custom(DUPLICATE_KEY));
-            }
-            fields.insert(key, object.next_value_seed(Self(self.0 + 1))?);
-        }
-        Ok(Value::Object(fields))
-    }
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -422,18 +109,29 @@ pub struct DetectionDecision {
     pub stream_evaluated: bool,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 pub enum DetectionError {
+    #[error("Rule state capacity and memory must be positive.")]
     InvalidConfiguration,
+    #[error("Invalid parsed packet for rule inspection.")]
     InvalidPacket,
+    #[error("Inconsistent payload length for rule inspection.")]
     InconsistentPayloadLength,
+    #[error("Inconsistent flow context for rules.")]
     InconsistentFlow,
+    #[error("Inconsistent reassembly context for rules.")]
     InconsistentReassembly,
+    #[error("Invalid related prefix range for rules.")]
     InvalidPrefixRange,
+    #[error("Reassembly ranges cannot be produced by this payload.")]
     InconsistentPayloadRange,
+    #[error("Rule flow ID cannot change endpoints.")]
     ChangedEndpoints,
+    #[error("Stream rule flow capacity or retired ID violation.")]
     FlowStateLimit,
+    #[error("Stream rule watermark memory limit exceeded.")]
     MemoryStateLimit,
+    #[error("Unable to allocate stream rule watermarks.")]
     AllocationFailed,
 }
 
@@ -442,28 +140,6 @@ impl DetectionError {
         matches!(self, Self::FlowStateLimit | Self::MemoryStateLimit)
     }
 }
-
-impl fmt::Display for DetectionError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::InvalidConfiguration => "Rule state capacity and memory must be positive.",
-            Self::InvalidPacket => "Invalid parsed packet for rule inspection.",
-            Self::InconsistentPayloadLength => "Inconsistent payload length for rule inspection.",
-            Self::InconsistentFlow => "Inconsistent flow context for rules.",
-            Self::InconsistentReassembly => "Inconsistent reassembly context for rules.",
-            Self::InvalidPrefixRange => "Invalid related prefix range for rules.",
-            Self::InconsistentPayloadRange => {
-                "Reassembly ranges cannot be produced by this payload."
-            }
-            Self::ChangedEndpoints => "Rule flow ID cannot change endpoints.",
-            Self::FlowStateLimit => "Stream rule flow capacity or retired ID violation.",
-            Self::MemoryStateLimit => "Stream rule watermark memory limit exceeded.",
-            Self::AllocationFailed => "Unable to allocate stream rule watermarks.",
-        })
-    }
-}
-
-impl std::error::Error for DetectionError {}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct RuleEngineConfig {
@@ -494,7 +170,7 @@ pub struct RuleEngineStats {
 struct FlowState {
     key: FlowKey,
     first_source: FlowEndpoint,
-    ends: [Vec<u64>; 2],
+    ends: EnumMap<FlowDirection, Vec<u64>>,
 }
 
 pub struct RuleEngine {
@@ -549,7 +225,7 @@ impl RuleEngine {
                     entry.insert(FlowState {
                         key: flow.flow.key,
                         first_source: flow.flow.first_source,
-                        ends: [Vec::new(), Vec::new()],
+                        ends: EnumMap::default(),
                     })
                 }
             })
@@ -592,8 +268,7 @@ impl RuleEngine {
                 let (Some(state), Some(flow)) = (entry.as_deref_mut(), flow) else {
                     return Err(DetectionError::InconsistentReassembly);
                 };
-                let direction = usize::from(flow.direction == FlowDirection::Backward);
-                let watermarks = &mut state.ends[direction];
+                let watermarks = &mut state.ends[flow.direction];
                 allocate_watermarks(watermarks, count, self.config.state_bytes, &mut self.stats)?;
                 let previous = &mut watermarks[index];
                 emit = end as u64 > *previous;
@@ -631,7 +306,7 @@ impl RuleEngine {
     pub fn forget_flow(&mut self, id: u64) {
         if let Some(entry) = self.flows.remove(&id) {
             self.stats.state_bytes -=
-                entry.ends.iter().map(Vec::len).sum::<usize>() * size_of::<u64>();
+                entry.ends.values().map(Vec::len).sum::<usize>() * size_of::<u64>();
         }
     }
 
@@ -776,46 +451,17 @@ impl Rule {
     }
 }
 
-fn failure_table(pattern: &[u8]) -> Vec<usize> {
-    let mut failure = vec![0; pattern.len()];
-    let mut matched = 0;
-    for index in 1..pattern.len() {
-        while matched != 0 && pattern[index] != pattern[matched] {
-            matched = failure[matched - 1];
-        }
-        if pattern[index] == pattern[matched] {
-            matched += 1;
-        }
-        failure[index] = matched;
-    }
-    failure
-}
-
 /// Returns the last match end in the context that intersects the current segment.
 fn last_match(rule: &Rule, bytes: &[u8], related: ByteRange) -> usize {
     if related.begin == related.end {
         return 0;
     }
-    let content = rule.content.as_bytes();
-    let context = content.len() - 1;
+    let length = rule.pattern.needle().len();
+    // With at most length - 1 extra bytes on either side, every match intersects the segment.
+    let context = length - 1;
     let begin = related.begin.saturating_sub(context);
-    let end = related.end + (bytes.len() - related.end).min(context);
-    let mut matched = 0;
-    let mut last = 0;
-    for (offset, &byte) in bytes[begin..end].iter().enumerate() {
-        while matched != 0 && byte != content[matched] {
-            matched = rule.failure[matched - 1];
-        }
-        if byte == content[matched] {
-            matched += 1;
-        }
-        if matched == content.len() {
-            let match_end = begin + offset + 1;
-            if match_end - matched < related.end && match_end > related.begin {
-                last = match_end;
-            }
-            matched = rule.failure[matched - 1];
-        }
-    }
-    last
+    let end = related.end.saturating_add(context).min(bytes.len());
+    rule.pattern
+        .rfind(&bytes[begin..end])
+        .map_or(0, |offset| begin + offset + length)
 }

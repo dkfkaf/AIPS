@@ -76,16 +76,20 @@ cargo run --manifest-path rust/Cargo.toml --locked --offline -- --help
 
 ## 7. NFQUEUE 실제 허용·차단
 
-- [ ] `rust/src/nfqueue.rs`에 Linux 큐 연결, 패킷 ID 검증, 기존 룰 결과의 허용·차단 반영과 자원 정리를 옮긴다. 시스템 호출 경계를 모듈 안에 모은다.
-- [ ] 유효한 패킷 ID마다 판정이 정확히 한 번 전달되는지 검사한다. 로그 실패, 수신 오류, 핸들 중복, 종료 후 정리를 기존 검증 사례에 맞춰 확인한다.
-- [ ] 새 네트워크 격리 공간에서 기존 검사와 같은 실제 허용·차단 및 카운터를 재현한다. [NFQUEUE 검증기](../../../tests/check_inline_process.py) · [종료와 오류 테스트](../../../tests/test_nfqueue_lifecycle.cpp)
+- [x] `rust/src/nfqueue.rs`에 Linux 큐 연결, 패킷 ID 검증, 기존 룰 결과의 허용·차단 반영과 자원 정리를 옮긴다. 시스템 호출 경계를 모듈 안에 모은다.
+- [x] 유효한 패킷 ID마다 판정이 정확히 한 번 전달되는지 검사한다. 로그 실패, 수신 오류, 핸들 중복, 종료 후 정리를 기존 검증 사례에 맞춰 확인한다.
+- [x] 새 네트워크 격리 공간에서 기존 검사와 같은 실제 허용·차단 및 카운터를 재현한다. [NFQUEUE 검증기](../../../tests/check_inline_process.py) · [종료와 오류 테스트](../../../tests/test_nfqueue_lifecycle.cpp)
+
+2026-12-04에 Rust의 `--mode inline`을 NFQUEUE에 연결했다. WSL의 별도 네트워크 공간에서 C++·Rust 모두 기존 검사 14개를 통과했다. 기준 4패킷의 실제 허용 3건과 실제 차단 1건, 판정 시도 4건이 일치했다. 수신 오류 집계와 실패한 판정의 단일 시도는 단위 테스트로 확인했다. [Rust 실행 결과](../../../build-rust-work/rust-stage7-rust-inline.json) · [JSONL 대조](../../../build-rust-work/rust-stage7-inline-trace-comparison.json)
 
 ## 8. 종합 검증과 실행 파일 전환
 
-- [ ] PCAP·라이브·NFQUEUE에서 기능별 비교 결과를 한곳에 모은다. 동작이 달라진 항목은 재현 입력과 이유를 남기고 교체 전에 해결한다.
-- [ ] 동일한 Release 환경의 같은 PCAP·룰로 처리량과 최대 메모리를 비교한다. 성능 수치는 현재 엔진을 기준으로 보고한다. [기존 측정 도구](../../../tools/benchmark_pipeline.py)
-- [ ] 기존 명령과 사용자 자체 검사로 Rust 바이너리를 확인한다. README·검증 가이드·CI와 실행 경로를 Rust로 전환하고, 배포용 `miniips`가 Rust 빌드에서 나오는지 확인한다.
-- [ ] 앞선 전환을 확인한 뒤 기존 C++ 코드의 저장 또는 제거 방법을 결정한다.
+- [x] PCAP·라이브·NFQUEUE에서 기능별 비교 결과를 한곳에 모았다. 출력 파이프가 닫힐 때의 종료 방식과 로그 집계 차이를 재현하고 호환 범위를 문서에 남겼다.
+- [x] 동일한 Release 환경의 같은 PCAP·룰로 처리량과 최대 메모리를 비교했다. [성능 보고서](../../rust-engine-performance-2026-12-05.md)
+- [x] 기본 경로에서 빌드한 Rust로 기존 명령과 자체 검증기를 실행했다. README·검증 가이드·CI를 전환했고 패키지 안의 `miniips`가 Rust Release와 바이트 단위로 일치함을 확인했다.
+- [x] C++ 소스와 CMake 빌드를 비교 기준으로 저장소에 보존한다.
+
+2026-12-05에 기본 실행 경로를 `rust/target/release/miniips`로 전환했다. Rust 테스트 88개, 명령 195개, PCAP·룰·JSONL 대조 31개, Flow·TCP 재조립 대조 24개, 격리 라이브 11개와 NFQUEUE 14개, 로컬 TCP 통신 3개를 통과했다. 고정 룰에서 처리량 중앙값은 C++의 2.58배, 최대 RSS는 약 44% 낮았다. 같은 바이너리로 사용자 가이드의 검증기를 실행했다. GitHub에서의 실행과 사용자의 직접 실행은 별도이며, 사용자 결과를 확인한 뒤 C0에 착수한다. [종합 검증](../../test-plan.md#rust-종합-검증과-실행-전환--2026-12-05) · [배포 압축 파일](../../../build-rust-work/miniips-linux-x86_64.tar.gz)
 
 ## C단계로 이어지는 순서
 

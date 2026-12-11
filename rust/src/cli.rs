@@ -1,9 +1,11 @@
-use std::collections::HashSet;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::ops::RangeInclusive;
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::time::Duration;
+
+use clap::builder::{OsStringValueParser, TypedValueParser};
+use clap::{Parser, ValueEnum};
 
 pub const HELP_TEXT: &str = concat!(
     "Usage: miniips --help | --version\n",
@@ -82,97 +84,131 @@ pub struct Config {
 #[derive(Debug, PartialEq, Eq)]
 pub struct UsageError;
 
+#[derive(Clone, Copy, ValueEnum)]
+enum Mode {
+    Pcap,
+    Live,
+    Inline,
+}
+
+#[derive(Parser)]
+#[command(
+    name = "miniips",
+    no_binary_name = true,
+    disable_help_flag = true,
+    disable_version_flag = true
+)]
+struct Options {
+    #[arg(long, value_enum)]
+    mode: Mode,
+    #[arg(long, allow_hyphen_values = true, value_parser = path_value())]
+    input: Option<PathBuf>,
+    #[arg(long, allow_hyphen_values = true, value_parser = os_value())]
+    interface: Option<OsString>,
+    #[arg(long, allow_hyphen_values = true, value_parser = path_value())]
+    rules: Option<PathBuf>,
+    #[arg(long, allow_hyphen_values = true, value_parser = path_value())]
+    log: Option<PathBuf>,
+    #[arg(long)]
+    enable_inline: bool,
+    #[arg(long, value_parser = |value: &str| decimal(value, 1..=u64::MAX))]
+    packet_count: Option<u64>,
+    #[arg(long, value_parser = |value: &str| decimal(value, 0..=u16::MAX))]
+    queue_num: Option<u16>,
+    #[arg(long, default_value_t = DEFAULT_MAX_FLOWS, value_parser = positive_usize)]
+    max_flows: usize,
+    #[arg(long, default_value_t = DEFAULT_IDLE_TIMEOUT_SECONDS, value_parser = |value: &str| decimal(value, 1..=MAX_IDLE_TIMEOUT_SECONDS))]
+    flow_idle_timeout_seconds: u64,
+    #[arg(long, default_value_t = DEFAULT_TCP_STREAM_BYTES, value_parser = |value: &str| decimal(value, 1..=0x7fff_ffff_usize))]
+    tcp_stream_bytes: usize,
+    #[arg(long, default_value_t = DEFAULT_TCP_MEMORY_BYTES, value_parser = positive_usize)]
+    tcp_memory_bytes: usize,
+    #[arg(long, requires = "rules", value_parser = positive_usize)]
+    rule_state_bytes: Option<usize>,
+}
+
 pub fn parse(arguments: Vec<OsString>) -> Result<Command, UsageError> {
     match arguments.as_slice() {
         [argument] if argument == "--help" => Ok(Command::Help),
         [argument] if argument == "--version" => Ok(Command::Version),
-        _ => parse_capture(&arguments).map(Command::Capture),
+        _ => parse_capture(arguments).map(Command::Capture),
     }
 }
 
-fn parse_capture(arguments: &[OsString]) -> Result<Config, UsageError> {
-    let mut options = arguments.iter();
-    let mut seen = HashSet::new();
-    let (mut mode, mut input, mut interface, mut rules, mut log) = (None, None, None, None, None);
-    let (mut packet_limit, mut queue_number, mut rule_state_bytes) = (None, None, None);
-    let mut enable_inline = false;
-    let mut max_flows = DEFAULT_MAX_FLOWS;
-    let mut idle_timeout_seconds = DEFAULT_IDLE_TIMEOUT_SECONDS;
-    let mut tcp_stream_bytes = DEFAULT_TCP_STREAM_BYTES;
-    let mut tcp_memory_bytes = DEFAULT_TCP_MEMORY_BYTES;
-
-    while let Some(option) = options.next() {
-        let option = option.to_str().ok_or(UsageError)?;
-        if !seen.insert(option) {
-            return Err(UsageError);
-        }
-        if option == "--enable-inline" {
-            enable_inline = true;
-            continue;
-        }
-        let value = options
-            .next()
-            .filter(|value| !value.is_empty() && !value.as_encoded_bytes().starts_with(b"--"))
-            .ok_or(UsageError)?;
-        match option {
-            "--mode" => mode = value.to_str(),
-            "--input" => input = Some(PathBuf::from(value)),
-            "--interface" => interface = Some(value.clone()),
-            "--rules" => rules = Some(PathBuf::from(value)),
-            "--log" if value == "-" => log = Some(LogDestination::Stdout),
-            "--log" => log = Some(LogDestination::File(PathBuf::from(value))),
-            "--packet-count" => packet_limit = Some(decimal(value, 1..=u64::MAX)?),
-            "--queue-num" => queue_number = Some(decimal(value, 0..=u16::MAX)?),
-            "--max-flows" => max_flows = decimal(value, 1..=usize::MAX)?,
-            "--flow-idle-timeout-seconds" => {
-                idle_timeout_seconds = decimal(value, 1..=MAX_IDLE_TIMEOUT_SECONDS)?;
-            }
-            "--tcp-stream-bytes" => tcp_stream_bytes = decimal(value, 1..=0x7fff_ffff)?,
-            "--tcp-memory-bytes" => tcp_memory_bytes = decimal(value, 1..=usize::MAX)?,
-            "--rule-state-bytes" => rule_state_bytes = Some(decimal(value, 1..=usize::MAX)?),
-            _ => return Err(UsageError),
-        }
-    }
-
-    if rule_state_bytes.is_some() && rules.is_none() {
+fn parse_capture(arguments: Vec<OsString>) -> Result<Config, UsageError> {
+    // The CLI contract requires a separate value and has no option terminator.
+    if arguments.iter().any(|argument| {
+        let bytes = argument.as_encoded_bytes();
+        bytes == b"--" || (bytes.starts_with(b"--") && bytes.contains(&b'='))
+    }) {
         return Err(UsageError);
     }
+    let options = Options::try_parse_from(arguments).map_err(|_| UsageError)?;
 
-    let capture = match (mode, input, interface, queue_number, enable_inline) {
-        (Some("pcap"), Some(input), None, None, false) if packet_limit.is_none() => {
+    let capture = match (
+        options.mode,
+        options.input,
+        options.interface,
+        options.queue_num,
+        options.enable_inline,
+    ) {
+        (Mode::Pcap, Some(input), None, None, false) if options.packet_count.is_none() => {
             Capture::Pcap(input)
         }
-        (Some("live"), None, Some(interface), None, false) => Capture::Live {
+        (Mode::Live, None, Some(interface), None, false) => Capture::Live {
             interface,
-            packet_limit,
+            packet_limit: options.packet_count,
         },
-        (Some("inline"), None, None, Some(queue_number), true) => Capture::Inline {
+        (Mode::Inline, None, None, Some(queue_number), true) => Capture::Inline {
             queue_number,
-            packet_limit,
+            packet_limit: options.packet_count,
         },
         _ => return Err(UsageError),
     };
 
     Ok(Config {
         capture,
-        rules,
-        log,
-        max_flows,
-        flow_idle_timeout: Duration::from_secs(idle_timeout_seconds),
-        tcp_stream_bytes,
-        tcp_memory_bytes,
-        rule_state_bytes: rule_state_bytes.unwrap_or(DEFAULT_RULE_STATE_BYTES),
+        rules: options.rules,
+        log: options.log.map(|path| {
+            if path.as_os_str() == "-" {
+                LogDestination::Stdout
+            } else {
+                LogDestination::File(path)
+            }
+        }),
+        max_flows: options.max_flows,
+        flow_idle_timeout: Duration::from_secs(options.flow_idle_timeout_seconds),
+        tcp_stream_bytes: options.tcp_stream_bytes,
+        tcp_memory_bytes: options.tcp_memory_bytes,
+        rule_state_bytes: options.rule_state_bytes.unwrap_or(DEFAULT_RULE_STATE_BYTES),
     })
 }
 
-fn decimal<T>(value: &OsStr, range: RangeInclusive<T>) -> Result<T, UsageError>
+fn os_value() -> impl TypedValueParser<Value = OsString> {
+    OsStringValueParser::new().try_map(|value| {
+        if value.is_empty() || value.as_encoded_bytes().starts_with(b"--") {
+            return Err("Expected a nonempty value.");
+        }
+        Ok(value)
+    })
+}
+
+fn path_value() -> impl TypedValueParser<Value = PathBuf> {
+    os_value().map(PathBuf::from)
+}
+
+fn positive_usize(value: &str) -> Result<usize, &'static str> {
+    decimal(value, 1..=usize::MAX)
+}
+
+fn decimal<T>(text: &str, range: RangeInclusive<T>) -> Result<T, &'static str>
 where
     T: FromStr + PartialOrd,
 {
-    let text = value.to_str().ok_or(UsageError)?;
+    let error = "Expected a decimal integer in range.";
     if !text.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err(UsageError);
+        return Err(error);
     }
-    let number = text.parse().map_err(|_| UsageError)?;
-    range.contains(&number).then_some(number).ok_or(UsageError)
+    let number = text.parse().map_err(|_| error)?;
+    range.contains(&number).then_some(number).ok_or(error)
 }

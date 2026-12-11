@@ -1,26 +1,26 @@
-//! Synchronous JSONL publication for offline and passive live inspection.
+//! Synchronous JSONL publication for packet inspection and inline verdicts.
 
-use std::fmt::{self, Write as _};
-use std::fs::{File, OpenOptions};
-use std::io::{self, Write};
-use std::mem::MaybeUninit;
+use std::fmt::Write as _;
 use std::net::Ipv4Addr;
-use std::os::fd::IntoRawFd;
-use std::os::unix::fs::OpenOptionsExt;
-use std::path::Path;
 
 use serde_json::{Value, json};
+use time::{OffsetDateTime, macros::format_description};
 
 use crate::engine::{FinishResult, FlowEnd, FlowEndReason, PacketResult, StreamSummary};
-use crate::flow::{FlowDirection, FlowDirectionStats, FlowEndpoint, FlowSnapshot, TcpFlowState};
+use crate::flow::{FlowDirection, FlowEndpoint, FlowSnapshot};
 use crate::live::CaptureStats;
+use crate::nfqueue::{InlineReceipt, QueueStats, VerdictReason};
 use crate::packet::TransportProtocol;
-use crate::reassembly::{ReassemblyIssue, ReassemblyIssues};
+use crate::reassembly::ReassemblyIssue;
 use crate::rules::{DetectionAction, RuleAction};
 
-const MAX_LINE_BYTES: usize = 65_536;
+mod fields;
+mod writer;
+
+use fields::{FlowFields, ReassemblyWarningFields, issue_names};
+pub use writer::{EventLogger, LogOpenError, LoggerStats, ignore_file_size_signal};
+
 const MAX_MESSAGE_BYTES: usize = 4_096;
-const MICROS_PER_SECOND: i64 = 1_000_000;
 const FIRST_MICROS_OF_YEAR_10000: i64 = 253_402_300_800_000_000;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -28,6 +28,7 @@ pub enum CaptureMode {
     #[default]
     Pcap,
     Live,
+    Inline,
 }
 
 impl CaptureMode {
@@ -35,6 +36,7 @@ impl CaptureMode {
         match self {
             Self::Pcap => "pcap",
             Self::Live => "live",
+            Self::Inline => "inline",
         }
     }
 }
@@ -47,163 +49,11 @@ pub struct LivePublication<'a> {
     pub stop_reason: &'a str,
 }
 
-#[derive(Debug)]
-pub struct LogOpenError;
-
-impl fmt::Display for LogOpenError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Cannot create new JSONL file; it may exist or its parent is unavailable.")
-    }
-}
-
-impl std::error::Error for LogOpenError {}
-
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct LoggerStats {
-    pub attempted: u64,
-    pub written: u64,
-    pub failed_events: u64,
-    pub dropped: u64,
-    pub io_errors: u64,
-    pub alert_written: u64,
-    pub failed: bool,
-    pub finished: bool,
-}
-
-enum Output<'a> {
-    Borrowed(&'a mut dyn Write),
-    Owned(File),
-    Closed,
-}
-
-/// After the first failure, counts later events without trying to append them.
-pub struct EventLogger<'a> {
-    output: Output<'a>,
-    stats: LoggerStats,
-}
-
-impl<'a> EventLogger<'a> {
-    pub fn stdout(output: &'a mut dyn Write) -> Self {
-        Self {
-            output: Output::Borrowed(output),
-            stats: LoggerStats::default(),
-        }
-    }
-
-    pub fn file(path: &Path) -> Result<Self, LogOpenError> {
-        let file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(path)
-            .map_err(|_| LogOpenError)?;
-        Ok(Self {
-            output: Output::Owned(file),
-            stats: LoggerStats::default(),
-        })
-    }
-
-    fn emit<'event>(&mut self, make: impl FnOnce() -> Event<'event>) {
-        let Some(id) = self.stats.attempted.checked_add(1) else {
-            self.stats.failed = true;
-            return;
-        };
-        self.stats.attempted = id;
-        if self.stats.failed {
-            self.stats.dropped += 1;
-            return;
-        }
-        if self.stats.finished {
-            self.fail_event(false);
-            return;
-        }
-
-        let event = make();
-        let alert = event.kind == "alert";
-        let Some(line) = line_for(event, id).filter(|line| line.len() <= MAX_LINE_BYTES) else {
-            self.fail_event(false);
-            return;
-        };
-        let result = match &mut self.output {
-            Output::Borrowed(output) => output.write_all(line.as_bytes()),
-            Output::Owned(file) => write_file(file, line.as_bytes()),
-            Output::Closed => Err(io::ErrorKind::BrokenPipe.into()),
-        };
-        if result.is_err() {
-            self.fail_event(true);
-            return;
-        }
-        self.stats.written += 1;
-        self.stats.alert_written += u64::from(alert);
-    }
-
-    fn fail_event(&mut self, io_error: bool) {
-        self.stats.failed_events += 1;
-        self.stats.io_errors += u64::from(io_error);
-        self.stats.failed = true;
-    }
-
-    pub fn finish(&mut self) -> bool {
-        if self.stats.finished {
-            return !self.stats.failed;
-        }
-        self.stats.finished = true;
-        let output_error = match std::mem::replace(&mut self.output, Output::Closed) {
-            Output::Borrowed(output) if !self.stats.failed => output.flush().is_err(),
-            Output::Owned(file) => {
-                // SAFETY: ownership was released by into_raw_fd, so close exactly once.
-                // Linux releases the descriptor even when close reports EINTR.
-                unsafe { libc::close(file.into_raw_fd()) != 0 }
-            }
-            _ => false,
-        };
-        if output_error {
-            self.stats.io_errors += 1;
-            self.stats.failed = true;
-        }
-        !self.stats.failed
-    }
-
-    pub fn failed(&self) -> bool {
-        self.stats.failed
-    }
-
-    pub fn stats(&self) -> LoggerStats {
-        self.stats
-    }
-}
-
-impl Drop for EventLogger<'_> {
-    fn drop(&mut self) {
-        self.finish();
-    }
-}
-
-/// Call at CLI startup when logging is enabled to receive an I/O error on file-size limits.
-pub fn ignore_file_size_signal() -> io::Result<()> {
-    // SAFETY: SIGXFSZ is a valid Linux signal and SIG_IGN installs no Rust callback.
-    if unsafe { libc::signal(libc::SIGXFSZ, libc::SIG_IGN) } == libc::SIG_ERR {
-        return Err(io::Error::last_os_error());
-    }
-    Ok(())
-}
-
-fn write_file(file: &mut File, mut remaining: &[u8]) -> io::Result<()> {
-    let mut interruptions = 0;
-    while !remaining.is_empty() {
-        match file.write(remaining) {
-            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
-            Ok(count) => {
-                remaining = &remaining[count..];
-                interruptions = 0;
-            }
-            Err(error) if error.kind() == io::ErrorKind::Interrupted && interruptions < 16 => {
-                interruptions += 1;
-            }
-            Err(error) => return Err(error),
-        }
-    }
-    Ok(())
+pub struct InlinePublication<'a> {
+    pub queue_num: u32,
+    pub queue: Option<&'a QueueStats>,
+    pub run_complete: bool,
+    pub stop_reason: &'a str,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -216,6 +66,7 @@ struct Context {
     destination: Option<FlowEndpoint>,
     protocol: Option<TransportProtocol>,
     direction: Option<FlowDirection>,
+    enforced: bool,
 }
 
 struct Event<'a> {
@@ -244,36 +95,30 @@ fn timestamp(captured_at_us: i64) -> Option<String> {
     if !(0..FIRST_MICROS_OF_YEAR_10000).contains(&captured_at_us) {
         return None;
     }
-    let seconds: libc::time_t = captured_at_us / MICROS_PER_SECOND;
-    let remainder = captured_at_us % MICROS_PER_SECOND;
-    let mut utc = MaybeUninit::uninit();
-    // SAFETY: seconds lives for the call and utc is writable storage for libc::tm.
-    // gmtime_r initializes it on success without using shared time storage.
-    if unsafe { libc::gmtime_r(&seconds, utc.as_mut_ptr()) }.is_null() {
-        return None;
-    }
-    // SAFETY: a non-null return above indicates that libc initialized utc.
-    let utc = unsafe { utc.assume_init() };
-    Some(format!(
-        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{remainder:06}Z",
-        utc.tm_year + 1900,
-        utc.tm_mon + 1,
-        utc.tm_mday,
-        utc.tm_hour,
-        utc.tm_min,
-        utc.tm_sec
+    let utc = OffsetDateTime::from_unix_timestamp_nanos(i128::from(captured_at_us) * 1_000).ok()?;
+    utc.format(format_description!(
+        "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:6]Z"
     ))
+    .ok()
 }
 
 fn line_for(event: Event<'_>, id: u64) -> Option<String> {
     let context = event.context;
-    if context.packet_number == Some(0) || context.flow_id == Some(0) || event.sid == Some(0) {
+    if context.packet_number == Some(0)
+        || context.flow_id == Some(0)
+        || event.sid == Some(0)
+        || (context.enforced
+            && (context.mode != CaptureMode::Inline
+                || event.kind != "verdict"
+                || !matches!(event.action, "allow" | "drop")))
+    {
         return None;
     }
     let timestamp = context.captured_at_us.and_then(timestamp);
     let timestamp_status = match (context.captured_at_us, &timestamp) {
         (None, _) => "unknown",
         (Some(_), None) => "out_of_range",
+        (Some(_), Some(_)) if context.mode == CaptureMode::Inline => "receive",
         (Some(_), Some(_)) => "capture",
     };
     let message = event.message.as_bytes();
@@ -294,7 +139,7 @@ fn line_for(event: Event<'_>, id: u64) -> Option<String> {
         "protocol": context.protocol.map(TransportProtocol::as_str),
         "direction": context.direction.map(FlowDirection::as_str),
         "mode": context.mode.as_str(),
-        "enforced": false,
+        "enforced": context.enforced,
         "action": event.action,
         "sid": event.sid,
         "message": String::from_utf8_lossy(&message[..message.len().min(MAX_MESSAGE_BYTES)]),
@@ -326,58 +171,6 @@ fn line_for(event: Event<'_>, id: u64) -> Option<String> {
     }
     encoded.push('\n');
     Some(encoded)
-}
-
-fn issue_names(issues: ReassemblyIssues) -> Vec<&'static str> {
-    issues.iter().map(ReassemblyIssue::as_str).collect()
-}
-
-fn stream_fields(stream: &StreamSummary) -> Value {
-    json!({
-        "direction": stream.direction.as_str(),
-        "bytes": stream.bytes,
-        "new_bytes": stream.new_bytes,
-        "pending_bytes": stream.pending_bytes,
-        "fin_seen": stream.fin_seen,
-        "closed": stream.closed,
-        "issues": issue_names(stream.issues),
-    })
-}
-
-fn direction_fields(stats: &FlowDirectionStats) -> Value {
-    json!({
-        "packets": stats.packets,
-        "bytes": stats.bytes,
-        "iat_sum_us": stats.iat_sum_us,
-        "iat_samples": stats.iat_samples,
-        "syn": stats.syn_count,
-        "ack": stats.ack_count,
-        "fin": stats.fin_count,
-        "rst": stats.rst_count,
-        "psh": stats.psh_count,
-    })
-}
-
-fn tcp_state_name(state: TcpFlowState) -> &'static str {
-    match state {
-        TcpFlowState::Observed => "observed",
-        TcpFlowState::SynSeen => "syn_seen",
-        TcpFlowState::Established => "established",
-        TcpFlowState::Closing => "closing",
-        TcpFlowState::Closed => "closed",
-        TcpFlowState::Reset => "reset",
-    }
-}
-
-fn flow_fields(flow: &FlowSnapshot, reason: &str) -> Value {
-    json!({
-        "reason": reason,
-        "first_seen_us": flow.first_seen_us,
-        "last_seen_us": flow.last_seen_us,
-        "fwd": direction_fields(&flow.fwd),
-        "bwd": direction_fields(&flow.bwd),
-        "tcp_state": flow.tcp_state.map(tcp_state_name),
-    })
 }
 
 fn flow_context(flow: &FlowSnapshot, captured_at_us: Option<i64>, mode: CaptureMode) -> Context {
@@ -430,12 +223,12 @@ fn warning(
     resolved: bool,
 ) {
     logger.emit(|| {
-        let mut fields = stream_fields(stream);
-        fields.as_object_mut().unwrap().remove("direction");
-        fields["reason"] = json!(reason);
-        fields["severity"] = json!(if resolved { "info" } else { "warning" });
-        fields["resolved"] = json!(resolved);
-        Event::new("reassembly_warning", "observe", context, fields)
+        Event::new(
+            "reassembly_warning",
+            "observe",
+            context,
+            json!(ReassemblyWarningFields::new(stream, reason, resolved)),
+        )
     });
 }
 
@@ -463,9 +256,12 @@ fn end_flow(
             FlowEndReason::Aborted => "aborted",
             FlowEndReason::Stopped => "stopped",
         };
-        let mut fields = flow_fields(&ended.flow, reason);
-        fields["reassembly"] = ended.streams.iter().flatten().map(stream_fields).collect();
-        Event::new("flow", "observe", context, fields)
+        Event::new(
+            "flow",
+            "observe",
+            context,
+            json!(FlowFields::new(&ended.flow, reason, Some(&ended.streams))),
+        )
     });
 }
 
@@ -515,6 +311,20 @@ pub fn publish_capture_error_in_mode(
     );
 }
 
+pub fn publish_queue_close_error(logger: &mut EventLogger<'_>, watermark_us: Option<i64>) {
+    publish_error(
+        logger,
+        Context {
+            mode: CaptureMode::Inline,
+            captured_at_us: watermark_us,
+            ..Context::default()
+        },
+        "nfqueue",
+        "close_failed",
+        "NFQUEUE close failed.",
+    );
+}
+
 pub fn publish_packet(logger: &mut EventLogger<'_>, result: &PacketResult) {
     publish_packet_in_mode(logger, result, CaptureMode::Pcap);
 }
@@ -550,7 +360,7 @@ pub fn publish_packet_in_mode(
                     "flow",
                     "observe",
                     flow_context(&flow.flow, Some(result.captured_at_us), mode),
-                    flow_fields(&flow.flow, "created"),
+                    json!(FlowFields::new(&flow.flow, "created", None)),
                 )
             });
         }
@@ -600,6 +410,9 @@ pub fn publish_packet_in_mode(
             });
         }
     }
+    if mode == CaptureMode::Inline {
+        return;
+    }
     logger.emit(|| {
         let drop = decision.is_some_and(|decision| decision.action == DetectionAction::Drop);
         let sid = decision.and_then(|decision| decision.terminal_sid);
@@ -628,8 +441,72 @@ pub fn publish_packet_in_mode(
     });
 }
 
+/// Publishes the result of the kernel verdict attempt, independently of the rule decision.
+pub fn publish_inline_verdict(
+    logger: &mut EventLogger<'_>,
+    result: Option<&PacketResult>,
+    receipt: &InlineReceipt,
+    queue_num: u32,
+) {
+    logger.emit(|| {
+        let context = Context {
+            mode: CaptureMode::Inline,
+            captured_at_us: Some(receipt.received_at_us),
+            enforced: receipt.attempted && receipt.sent,
+            ..result.map_or_else(Context::default, |result| {
+                packet_context(result, CaptureMode::Inline)
+            })
+        };
+        let decision = result.and_then(|result| result.decision.as_ref());
+        let status = match result {
+            _ if receipt.fallback => "error",
+            Some(result) if result.parse_error.is_some() => "unsupported",
+            None => "unknown",
+            Some(result)
+                if (result.packet.is_some() && result.flow.is_none())
+                    || result.reassembly.as_ref().is_some_and(|stream| !stream.issues.is_empty()) =>
+            {
+                "limited"
+            }
+            Some(_) => "parsed",
+        };
+        let reason = if !receipt.sent {
+            "verdict_send_failed"
+        } else if receipt.reason == VerdictReason::Decision
+            && result.is_some_and(|result| !result.rules_enabled)
+        {
+            "no_rules"
+        } else {
+            receipt.reason.as_str()
+        };
+        let mut event = Event::new(
+            "verdict",
+            receipt.action.as_str(),
+            context,
+            json!({
+                "queue_num": queue_num,
+                "queue_packet_id": receipt.id,
+                "queue_delivery_number": receipt.delivery_number,
+                "verdict_attempted": receipt.attempted,
+                "verdict_sent": receipt.sent,
+                "fallback": receipt.fallback,
+                "reason": reason,
+                "inspection_status": status,
+                "rules_enabled": result.map(|result| result.rules_enabled),
+                "rule_matches_emitted": decision.map_or(0, |decision| decision.matches.len()),
+                "rule_matches_suppressed": decision.map_or(0, |decision| decision.suppressed),
+                "stream_window_available": decision.is_some_and(|decision| decision.stream_evaluated),
+            }),
+        );
+        if !receipt.fallback {
+            event.sid = decision.and_then(|decision| decision.terminal_sid);
+        }
+        event
+    });
+}
+
 pub fn publish_finish(logger: &mut EventLogger<'_>, result: &FinishResult) {
-    publish_run_finish(logger, result, None);
+    publish_run_finish(logger, result, RunPublication::Pcap);
 }
 
 pub fn publish_live_finish(
@@ -637,18 +514,32 @@ pub fn publish_live_finish(
     result: &FinishResult,
     run: &LivePublication<'_>,
 ) {
-    publish_run_finish(logger, result, Some(run));
+    publish_run_finish(logger, result, RunPublication::Live(run));
+}
+
+pub fn publish_inline_finish(
+    logger: &mut EventLogger<'_>,
+    result: &FinishResult,
+    run: &InlinePublication<'_>,
+) {
+    publish_run_finish(logger, result, RunPublication::Inline(run));
+}
+
+enum RunPublication<'a> {
+    Pcap,
+    Live(&'a LivePublication<'a>),
+    Inline(&'a InlinePublication<'a>),
 }
 
 fn publish_run_finish(
     logger: &mut EventLogger<'_>,
     result: &FinishResult,
-    live: Option<&LivePublication<'_>>,
+    run: RunPublication<'_>,
 ) {
-    let mode = if live.is_some() {
-        CaptureMode::Live
-    } else {
-        CaptureMode::Pcap
+    let mode = match run {
+        RunPublication::Pcap => CaptureMode::Pcap,
+        RunPublication::Live(_) => CaptureMode::Live,
+        RunPublication::Inline(_) => CaptureMode::Inline,
     };
     let stats = &result.stats;
     for flow in &result.flows {
@@ -690,11 +581,38 @@ fn publish_run_finish(
             "log_io_errors": logs.io_errors,
             "alert_events_written": logs.alert_written,
         });
-        if let Some(run) = live {
-            fields["interface"] = json!(run.interface);
-            fields["run_complete"] = json!(run.run_complete);
-            fields["stop_reason"] = json!(run.stop_reason);
-            fields["capture_stats"] = capture_fields(run.capture);
+        match run {
+            RunPublication::Pcap => {}
+            RunPublication::Live(run) => {
+                fields["interface"] = json!(run.interface);
+                fields["run_complete"] = json!(run.run_complete);
+                fields["stop_reason"] = json!(run.stop_reason);
+                fields["capture_stats"] = capture_fields(run.capture);
+            }
+            RunPublication::Inline(run) => {
+                let queue = run.queue.copied().unwrap_or_default();
+                fields["queue_num"] = json!(run.queue_num);
+                fields["run_complete"] = json!(run.run_complete);
+                fields["stop_reason"] = json!(run.stop_reason);
+                fields["simulated_drop_packets"] = json!(0);
+                fields["logical_rule_drop_packets"] = json!(stats.rules.drops);
+                fields["actual_drop_packets"] = json!(queue.dropped);
+                fields["actual_accept_packets"] = json!(queue.accepted);
+                fields["fallback_drop_packets"] = json!(queue.fallback_drops);
+                fields["queue_stats"] = json!({
+                    "callbacks": queue.callbacks,
+                    "valid_ids": queue.valid_ids,
+                    "attempts": queue.attempts,
+                    "accepted": queue.accepted,
+                    "dropped": queue.dropped,
+                    "failed": queue.failed,
+                    "missing_ids": queue.missing_ids,
+                    "processing_errors": queue.processing_errors,
+                    "receive_errors": queue.receive_errors,
+                    "overflow_errors": queue.overflow_errors,
+                    "close_errors": queue.close_errors,
+                });
+            }
         }
         Event::new(
             "stats",

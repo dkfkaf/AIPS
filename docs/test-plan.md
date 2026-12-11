@@ -1,5 +1,94 @@
 # 테스트 계획과 실제 검증
 
+## Rust 릴리스 검증 명령
+
+새 체크아웃의 Ubuntu 또는 WSL에서 `bash tools/verify-rust-release.sh`를 실행한다. Rust 포맷·테스트·Clippy·릴리스 빌드를 확인한 뒤, 저장소의 합성 PCAP으로 JSONL 검사 7건과 네트워크 격리 조건 검사를 실행한다. 라이브 IDS 11건과 인라인 IPS 14건은 별도의 새 네트워크 네임스페이스에서 실행한다. CI는 `--offline-only`로 같은 오프라인 경로를 실행한다. [공통 검증 명령](../tools/verify-rust-release.sh) · [실행 가이드](ips-test-guide.md#1-릴리스-전체-검증)
+
+이 문서에서 `build-rust-work`를 가리키는 링크는 이전 측정과 대조를 수행한 작업 폴더의 기록이다. 공통 검증 명령은 그 폴더에 의존하지 않는다.
+
+## Rust Flow 만료 순서 — 2026-12-11
+
+`hashlink` 0.12.3으로 Flow를 마지막 활동 순서대로 관리한다. 새 Flow와 갱신에 성공한 Flow는 뒤로 이동한다. 유휴 만료는 앞에서부터 확인하고, 콜백 성공 후에만 제거한다. 새 테스트는 역방향 패킷이 먼저 생성된 Flow의 유효 기간을 연장해 다음 Flow가 먼저 만료되는지 확인한다. Rust 테스트 93개와 포맷·Clippy·릴리스 빌드가 통과했다. 오프라인 31건의 출력과 종료 코드가 이전 Rust와 일치했다. 격리 라이브 IDS 11건, 인라인 IPS 14건, TCP 송수신 3건도 통과했다. [Flow 테스트](../rust/tests/flow.rs) · [오프라인 비교](../build-rust-work/rust-maint-02/hashlink.json) · [라이브](../build-rust-work/hashlink-live.json) · [인라인](../build-rust-work/hashlink-inline.json) · [TCP](../build-rust-work/hashlink-tcp.json)
+
+WSL에서 합성 UDP 캡처의 65,536패킷을 두 릴리스로 번갈아 재생했다. 준비 실행을 제외한 각 5회의 중앙값이다. 두 부하 모두 적용 전후 JSONL은 바이트 단위로 일치했다. [측정 원본](../build-rust-work/hashlink-perf.json)
+
+| 활성 Flow 수 | 재생 시간 전 → 후 | 프로세스 최대 메모리 중앙값 전 → 후 |
+|---:|---:|---:|
+| 32 | 0.330초 → 0.368초 | 4,896 KiB → 4,844 KiB |
+| 8,192 | 1.745초 → 0.447초 | 12,660 KiB → 9,580 KiB |
+
+별도로 CIC-IDS2017 금요일 정상 캡처 159,651패킷의 Flow 출력을 보관한 C++ 기준 엔진과 비교해 일치했다. [실제 캡처 비교](../build-rust-work/hashlink-real-pcap.json)
+
+## Rust JSONL Flow·TCP 재조립 필드 — 2026-12-11
+
+기존 `serde`의 `derive` 기능으로 Flow 생성·종료와 TCP 재조립 경고의 필드를 구조체로 정의했다. Flow 생성 이벤트는 `reassembly`를 생략하고, 스트림이 없는 Flow 종료 이벤트에는 빈 배열을 넣는 것을 회귀 테스트로 확인했다. Rust 테스트 92개, 포맷 검사, Clippy와 릴리스 빌드를 통과했다. 오프라인 31개 시나리오의 JSONL을 바이트 단위로 비교했고 표준 출력·오류 출력·종료 코드도 적용 전후 일치했다. [로그 필드 정의](../rust/src/events/fields.rs) · [오프라인 비교](../build-rust-work/rust-maint-02/serde-fields.json)
+
+격리 환경에서 라이브 IDS 11건과 인라인 IPS 14건이 모두 통과했다. 실행 시각처럼 실행마다 달라지는 값을 정규화한 뒤 라이브 로그 24행과 인라인 로그 9행을 비교했으며, 교체 전후 로그가 일치했다. [라이브 비교](../build-rust-work/serde-fields-live-comparison.json) · [인라인 비교](../build-rust-work/serde-fields-inline-comparison.json)
+
+## Rust CLI와 양방향 상태 인덱싱 — 2026-12-11
+
+`clap` 4.6.10으로 옵션의 타입·기본값·값 범위를 선언했다. 기존 도움말과 종료 코드, 인자 문법, 인라인 차단 명시 조건을 보존했다. 교체 전후 릴리스의 CLI 204개 사례에서 표준 출력·표준 오류·종료 코드가 일치했다. 호환 검사와 옵션 선언을 포함한 `cli.rs`는 178줄에서 214줄로 늘었다. 두 변경을 포함한 릴리스 실행 파일은 941,752바이트에서 1,401,480바이트로 늘었다. [CLI 비교](../build-rust-work/clap-enummap-cli.json)
+
+`enum-map` 3.1.0을 재조립의 순방향·역방향 버퍼, 룰에서 마지막 일치 위치를 보관하는 배열, Flow 종료 기록을 만드는 과정에 사용했다. Rust 92개 테스트와 포맷·Clippy·릴리스 빌드가 통과했고 오프라인 31건의 출력·JSONL·종료 코드가 이전과 일치했다. 격리 테스트는 라이브 IDS 11건, 인라인 IPS 14건, TCP 송수신 3건이 통과했다. [오프라인 비교](../build-rust-work/rust-maint-02/clap-enummap.json) · [라이브](../build-rust-work/clap-enummap-live.json) · [인라인](../build-rust-work/clap-enummap-inline.json) · [TCP](../build-rust-work/clap-enummap-tcp.json)
+
+## Rust TCP 재조립 상태와 비트맵 — 2026-12-11
+
+`enumflags2` 0.7.12로 재조립 상태를 모아 관리하고, `bitvec` 1.1.1로 수신한 바이트 위치를 확인한다. 공개 상태의 번호와 이름, 로그 순서를 유지했다. 새 회귀 테스트는 깊이 한도 13바이트에서 비트맵 경계를 가로질러 빈 구간을 채우고, 전체 버퍼 사용량이 기존과 같은 15바이트인지 확인한다. Rust 테스트 92개, 포맷, Clippy, 릴리스 빌드가 통과했고 오프라인 31건에서 기존 출력·JSONL·종료 코드가 일치했다. [재조립 경계 테스트](../rust/tests/reassembly.rs) · [오프라인 비교](../build-rust-work/rust-maint-02/reassembly-crates.json)
+
+격리 네트워크에서 라이브 IDS 11건, 인라인 IPS 14건, TCP 송수신 3건이 통과했다. 분할 TCP에서는 먼저 보낸 부분이 도착했고 룰 문자열을 완성한 후속 패킷은 실제로 차단됐다. [라이브 검증](../build-rust-work/reassembly-crates-live.json) · [인라인 검증](../build-rust-work/reassembly-crates-inline.json) · [TCP 검증](../build-rust-work/reassembly-crates-tcp.json)
+
+C++ 기준과 활성 Flow 및 TCP 재조립 동작을 비교한 24개 오프라인 시나리오도 모두 일치했다. WSL에서 금요일 정상 캡처 159,651패킷을 두 Rust 릴리스 바이너리로 번갈아 재생했다. 준비 실행을 제외한 각 3회의 중앙값은 적용 전 26.16초, 적용 후 28.09초였다. 이 수치는 엔진 전체 재생 시간이며 TCP 재조립 함수만의 비용은 별도로 측정하지 않았다. [Flow·TCP 비교](../build-rust-work/reassembly-crates-flow.json) · [재생 시간 비교](../build-rust-work/reassembly-crates-perf.json)
+
+## Rust JSONL UTC 시각 변환 — 2026-12-11
+
+`time` 0.3.55로 JSONL 시각 변환을 교체했다. 윤년, Unix 시간 0, 9999년 마지막 마이크로초와 표현 범위를 벗어난 시각을 포함해 Rust 테스트 91개가 통과했다. 포맷, Clippy, 릴리스 빌드도 통과했다. 오프라인 31개 시나리오에서 출력·오류 출력·JSONL·종료 코드가 적용 전후 일치했다. [시각 경계 테스트](../rust/tests/events.rs) · [오프라인 비교](../build-rust-work/rust-maint-02/time.json)
+
+격리 네트워크에서 라이브 IDS 11건과 인라인 IPS 14건이 통과했다. 기준 로그의 라이브 24행과 인라인 9행을 검사해, 시각이 있는 경우 UTC 문자열이 해당 행의 `timestamp_us`를 정확히 표현하는지 확인했다. 실행 시각 등 매번 달라지는 값을 정규화한 비교에서도 기존 엔진과 일치했다. [라이브 비교](../build-rust-work/time-live-comparison.json) · [인라인 비교](../build-rust-work/time-inline-comparison.json)
+
+## Rust `nix` 소켓 대기 — 2026-12-11
+
+WSL Ubuntu 24.04에서 `nix` 0.32.0으로 포맷, Clippy, 릴리스 빌드와 Rust 테스트 90개를 통과했다. 새 회귀 테스트는 연결이 조용할 때, 읽을 데이터가 도착했을 때, 상대가 연결을 닫았을 때를 구분한다. 오프라인 31개 시나리오의 표준 출력·오류 출력·JSONL·종료 코드가 적용 전후 일치했다. [대기 회귀 테스트](../rust/src/socket_wait.rs) · [오프라인 비교 결과](../build-rust-work/rust-maint-02/nix.json)
+
+격리 네트워크에서 라이브 IDS 11건과 인라인 IPS 14건을 통과했고 두 테스트의 요약 JSON이 변경 전과 일치했다. 인라인 기준 시나리오에서 패킷 4개 중 3개를 허용하고 1개를 실제 차단했다. [라이브 IDS](../build-rust-work/nix-live.json) · [인라인 IPS](../build-rust-work/nix-inline.json)
+
+## Rust 패킷 수집과 오류 처리 라이브러리 — 2026-12-11
+
+WSL Ubuntu 24.04에서 `pcap` 2.5.0과 `thiserror` 2.0.21을 사용한 엔진으로 Rust 테스트 89개, 포맷 검사, Clippy 경고 검사와 릴리스 빌드를 통과했다. 오프라인 31개 시나리오에서 표준 출력·오류 출력·JSONL 내용과 종료 코드가 기존 기준과 일치했다. 캡처 테스트에는 비 UTF-8 파일명, 빈 레코드, 잘린 레코드, 나노초 타임스탬프의 마이크로초 변환이 포함된다.
+
+격리 네트워크에서 라이브 IDS 11건과 NFQUEUE 14건이 통과했다. 라이브 기준 시나리오는 10패킷에서 2건을 탐지했고, 인라인 기준 시나리오는 4패킷 중 3개를 허용하고 1개를 실제 차단했다. [오프라인 비교](../build-rust-work/rust-maint-02/thiserror-pcap.json) · [라이브 IDS](../build-rust-work/pcap-live.json) · [NFQUEUE](../build-rust-work/pcap-inline.json)
+
+## Rust 헤더 파서와 룰 검색 라이브러리 — 2026-12-05
+
+WSL에서 Rust 테스트 89개와 포맷·Clippy 검사를 통과했다. 새 회귀 테스트는 일치한 두 문자열 사이의 한 바이트만 재전송했을 때 통신이 허용되는지 확인한다. Release 실행 파일의 오프라인 시나리오 31개에서 일반 출력, 오류 출력, JSONL 파일 내용과 종료 코드가 교체 전 Rust와 일치했다. JSONL 실행 테스트 7개도 통과했다. [규칙 테스트](../rust/tests/rules.rs) · [패킷 검사 순서](../rust/tests/packet.rs)
+
+새로 생성한 격리 네트워크에서 라이브 IDS 11개, NFQUEUE 14개, TCP 송수신 3개가 통과했다. NFQUEUE 기준 패킷 4개 가운데 3개가 도착했고 1개가 차단됐다. 분할 TCP 테스트에서는 먼저 보낸 부분이 도착했고, 룰 문자열을 완성한 후속 패킷이 차단됐다.
+
+Flow·TCP 재조립 시나리오 24개에서 보관 중인 C++ 기준 엔진과 출력 및 종료 코드가 일치했다. 여기에는 CIC-IDS2017 금요일 정상 통신 159,651패킷과 IoT-23 캡처 233,865패킷이 포함된다. [로컬 비교 결과](../build-rust-work/rust-maint-02/flow.json)
+
+## Rust 종합 검증과 실행 전환 — 2026-12-05
+
+WSL Ubuntu 24.04.5에서 `CARGO_TARGET_DIR`을 해제하고 Cargo 기본 경로에 Release를 빌드했다. Rust 테스트 **88개**, 포맷·Clippy 검사, `--help`·`--version`을 통과했다. Release ELF의 직접 의존성을 확인했고 패킷 처리 라이브러리는 `libpcap`과 `libnetfilter_queue`였다. Rust 실행 파일과 배포 압축 파일의 `miniips` SHA-256이 일치했으며 압축 파일 내 실행 권한은 `0755`다. [빌드·의존성 로그](../build-rust-work/rust-cutover-build.log) · [배포 압축 파일](../build-rust-work/miniips-linux-x86_64.tar.gz)
+
+| 항목 | 결과 |
+| --- | --- |
+| CLI 및 PCAP | 명령 195개, PCAP·룰·JSONL 31개 및 Flow·TCP 재조립 24개 일치. 두 실제 캡처 393,516패킷 포함 |
+| 라이브 IDS | C++·Rust 각각 11개 통과. 패킷 10개, 탐지 2건, 모의 차단 3건, 실제 차단 0건. 시각·IAT·원시 수집 카운터를 정규화한 JSONL 24행 일치 |
+| NFQUEUE | C++·Rust 각각 14개 통과. 기준 패킷 4개 중 3개 전달, 1개 실제 차단. 시각·IAT·임시 포트를 정규화한 JSONL 9행 일치 |
+| TCP 통신 | 양쪽에서 정상·예외 허용·경고, 패킷 차단, 분할 스트림 차단의 3개 시나리오 통과. 일부 TCP 재전송·종료 패킷 수는 실제 실행마다 달랐다. |
+| CI 동등 로컬 검사 | 새 체크아웃용 합성 PCAP에서 로그 프로세스 검사 7개, 격리 가드 12개, Flow 특징 Python 검사 35개 통과. GitHub 원격 실행은 별도 |
+
+라이브·NFQUEUE와 TCP는 실행 파일마다 새 WSL 네트워크 공간에서만 합성 통신으로 검증했다. 분할 TCP 검사는 앞부분이 수신 측에 먼저 도착하고, 이어진 바이트로 룰이 적중했을 때 이후 전달이 실제로 막혔음을 확인했다. [CLI](../build-rust-work/rust-cutover-cli-parity.json) · [PCAP·룰·JSONL](../build-rust-work/rust-cutover-stage5-parity.json) · [Flow·재조립](../build-rust-work/rust-cutover-flow-parity.json) · [라이브](../build-rust-work/rust-cutover-live-comparison.json) · [인라인](../build-rust-work/rust-cutover-inline-comparison.json) · [로컬 TCP](../build-rust-work/rust-cutover-rust-tcp.json)
+
+동일한 합성 PCAP 50,000패킷과 고정 룰을 조건별로 5회 측정했다. 처리량 중앙값은 룰 없음에서 C++ 61,195 / Rust 149,068패킷/초, 고정 룰에서 C++ 44,605 / Rust 115,253패킷/초였다. 고정 룰 최대 RSS는 C++ 8,396 / Rust 4,712 KiB였다. [성능 비교](rust-engine-performance-2026-12-05.md)
+
+닫힌 일반 출력은 C++이 `SIGPIPE`로 끝났고 Rust는 오류를 출력한 뒤 코드 1로 끝났다. JSONL 표준 출력 장애에서는 모두 10패킷의 검사를 끝내고 코드 1을 반환했다. 장애를 감지할 때까지 출력 버퍼가 받아들인 행 수가 달라 `written`·`dropped`가 달랐다. 크기 제한에서 실제로 기록된 1,024바이트는 일치했다. [출력 오류 대조](../build-rust-work/rust-cutover-output-failures.json)
+
+## Rust NFQUEUE 실제 허용·차단 검증 — 2026-12-04
+
+WSL에서 C++과 Rust Release를 각각 새 네트워크 공간에서 실행해 기존 `check_inline_process.py`의 14개 사례를 모두 통과했다. 기준 4패킷 중 실제 허용 3건, 실제 차단 1건을 확인했다. 유효 ID와 판정 시도는 각각 4건으로 일치했다. 리스너 부재·종료 후 차단, 중복 바인딩에서 기존 리스너 보존, 종료 신호, 로그 실패 이후 판정, 접근 권한, 종료 및 규칙 정리 후 통신 복원도 양쪽에서 확인했다. [Rust 인라인 결과](../build-rust-work/rust-stage7-rust-inline.json) · [C++ 인라인 결과](../build-rust-work/rust-stage7-cpp-inline.json)
+
+기준 실행의 JSONL 9행은 시각, 패킷 간격 합계와 임시 출발지 포트를 정규화한 뒤 이벤트 순서, 실제 판정과 큐 카운터가 일치했다. Rust 전체 테스트 88개, 포맷 검사, Clippy, 오프라인 Release 빌드를 통과했다. 단위 테스트는 전송 실패 뒤 재시도 방지, 출력 오류 뒤의 차단 판정, 예상과 다른 수신 데이터그램 및 `ENOBUFS` 집계를 포함했다. PCAP 비교 31개, JSONL 프로세스 검사 7개, 라이브 검사 11개, CLI 대조 195개와 인라인 격리 가드 4개를 다시 통과했다. [JSONL 대조](../build-rust-work/rust-stage7-inline-trace-comparison.json) · [Rust 테스트 로그](../build-rust-work/rust-stage7-final-tests.log) · [오프라인 재검증](../build-rust-work/rust-stage7-stage5-regression.json) · [라이브 재검증](../build-rust-work/rust-stage7-live-regression.json)
+
 ## Rust 라이브 IDS 검증 — 2026-12-04
 
 WSL Ubuntu에서 `cargo test --locked --offline` 79개와 포맷 검사, Clippy, Release 빌드를 통과했다. CLI 대조 195개와 5단계 PCAP·룰·JSONL 대조 31개, 로그 프로세스 검사 7개를 다시 통과했다. `check_live_guard.py`의 4개 사례는 호스트 네트워크 명령 0개로 끝났다. [Rust 검증 로그](../build-rust-work/rust-stage6-tests.log) · [CLI 대조](../build-rust-work/rust-stage6-cli-parity.json) · [오프라인 재검증](../build-rust-work/rust-stage6-stage5-regression.json) · [격리 가드](../build-rust-work/rust-stage6-guard.json)

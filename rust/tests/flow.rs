@@ -270,6 +270,22 @@ fn backward_clock_cannot_delay_expiry_and_late_flow_starts_at_watermark() {
 }
 
 #[test]
+fn renewing_the_oldest_flow_keeps_it_live_when_the_next_flow_expires() {
+    let mut flows = table(3, 10);
+    let first = observe(&mut flows, tcp(0, 0)).flow;
+    let second = observe(&mut flows, udp(1)).flow;
+    observe(&mut flows, reversed(tcp(3, 0)));
+
+    let mut expired = Vec::new();
+    assert_eq!(flows.expire(11, |flow| expired.push(flow.flow_id)), Ok(1));
+    assert_eq!(expired, [second.flow_id]);
+    assert_eq!(flows.find(&first.key).unwrap().bwd.packets, 1);
+    assert_eq!(flows.expire(12, |_| unreachable!()), Ok(0));
+    assert_eq!(flows.expire(13, |flow| expired.push(flow.flow_id)), Ok(1));
+    assert_eq!(expired, [second.flow_id, first.flow_id]);
+}
+
+#[test]
 fn capacity_rejects_new_keys_and_releases_slots_after_expiry() {
     let mut flows = table(1, 10);
     observe(&mut flows, tcp(0, 0));

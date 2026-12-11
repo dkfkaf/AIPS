@@ -17,17 +17,17 @@ fn main() -> ExitCode {
         }
         Ok(Command::Capture(config)) => {
             let mut errors = io::stderr().lock();
-            if !matches!(config.capture, Capture::Inline { .. })
-                && config.log.is_some()
-                && ignore_file_size_signal().is_err()
-            {
+            if config.log.is_some() && ignore_file_size_signal().is_err() {
                 let _ = writeln!(errors, "log_error: Cannot handle log output signals.");
                 return ExitCode::FAILURE;
             }
             let result = (|| {
-                let signals = matches!(config.capture, Capture::Live { .. })
-                    .then(RunSignals::install)
-                    .transpose()?;
+                let signals = matches!(
+                    config.capture,
+                    Capture::Live { .. } | Capture::Inline { .. }
+                )
+                .then(RunSignals::install)
+                .transpose()?;
                 capture_run::run(
                     &config,
                     signals.as_ref(),

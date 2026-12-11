@@ -236,6 +236,18 @@ fn stream_retransmission_suppresses_duplicate_event_but_preserves_drop() {
 }
 
 #[test]
+fn retransmitted_byte_between_matches_does_not_trigger_stream_drop() {
+    let mut h = Harness::new(&[rule(1, "drop", "stream", "ABA")], 8);
+    let first = h.inspect(packet(100, 0x18, b"ABAxABA", false)).unwrap();
+    assert_eq!(first.matches[0].end_offset, 7);
+
+    let middle = h.inspect(packet(103, 0x18, b"x", false)).unwrap();
+    assert_eq!(middle.action, DetectionAction::Allow);
+    assert!(middle.matches.is_empty());
+    assert_eq!(middle.suppressed, 0);
+}
+
+#[test]
 fn stream_reports_last_overlapping_match_in_related_window() {
     let mut h = Harness::new(&[rule(1, "alert", "stream", "ABA")], 8);
     let first = h.inspect(packet(1, 0x18, b"ABABA", false)).unwrap();

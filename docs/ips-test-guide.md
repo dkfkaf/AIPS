@@ -1,97 +1,76 @@
 # IPS 사용자 자체 테스트 가이드
 
-대상: A0~A8 C++ 엔진. AI 모델·추론 서버·UDS는 필요하지 않다. Windows에서는 프로젝트를 WSL Ubuntu의 Linux 경로로 연다. 일반 PCAP 검사에는 root 권한이 필요 없다. 실제 수집/차단 검사는 아래처럼 새 network namespace 안에서만 실행한다.
+Rust `miniips`의 PCAP 분석, 라이브 IDS, 실제 NFQUEUE 판정을 순서대로 확인한다. Windows에서는 WSL Ubuntu의 Linux 셸에서 저장소를 연다. 빌드와 PCAP 검사는 일반 사용자 권한으로 실행한다. 라이브 수집과 실제 차단은 새 Linux 네트워크 네임스페이스에서 검사한다.
 
-## 1. 빌드와 기본 검사
+## 1. 릴리스 전체 검증
 
-Ubuntu 24.04 호환 환경에서 README에 따라 시스템 패키지와 PcapPlusPlus를 준비한 뒤 저장소 루트에서 실행한다. Python3는 프로세스/안전 검증기에 필요하다. 측정에는 별도 GNU time 실행 파일(/usr/bin/time)이 필요하며 없으면 Ubuntu의 time 패키지를 준비한다. [PcapPlusPlus 설치](pcapplusplus-offline.md)
+[README의 Linux 개발 의존성](../README.md#linux-개발-의존성)을 준비한다. 격리 검사에 필요한 도구도 설치한 뒤 저장소 루트에서 검증을 실행한다.
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
-  -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus-work/full-prefix"
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure --no-tests=error
-cmake --build build --target format-check
-./build/miniips --help
-./build/miniips --version
+sudo apt-get install --no-install-recommends iproute2 nftables util-linux
+bash tools/verify-rust-release.sh
 ```
 
-Python3가 있는 전체 기본 CTest 수는 A8 기준262개다. 권한이 필요한 실제 수집·차단 검사는 이 수에 포함하지 않는다. 종료0/실패0/disabled0/skip0을 확인한다. 의존성/커널/권한 실패를 탐지 코드의 성공으로 기록하지 않는다.
+스크립트는 Rust 포맷 검사, 테스트, Clippy, 릴리스 빌드, CLI와 오프라인 JSONL 검사를 실행한다. 그 뒤 라이브 IDS 11건과 인라인 IPS 14건을 각각 새 네트워크 네임스페이스에서 검증한다. 격리 단계에 들어갈 때만 `sudo`를 사용한다. 두 검사에서 `failed=0`과 `isolated=true`를 확인한다.
+
+관리자 권한 없이 빌드와 오프라인 검사만 실행할 때는 `bash tools/verify-rust-release.sh --offline-only`를 사용한다. 기본 실행 파일은 `rust/target/release/miniips`다. `CARGO_TARGET_DIR`을 지정하면 그 위치를 사용한다.
 
 ## 2. 먼저 PCAP으로 확인
 
+저장소의 `tests/fixtures/smoke`에 합성 테스트 PCAP이 들어 있다. 아래 명령은 룰을 적용해 표준 출력에 JSONL을 기록한다.
+
 ```bash
-./build/tests/miniips_fixture_writer ./build/tests/fixtures
-./build/miniips --mode pcap --input build/tests/fixtures/rules_packet.pcap \
-  --rules rules/example.json --log -
-./build/miniips --mode pcap --input build/tests/fixtures/jsonl_pipeline.pcap \
+./rust/target/release/miniips --mode pcap \
+  --input tests/fixtures/smoke/jsonl_pipeline.pcap \
   --rules rules/a5-demo.json --max-flows 1 --tcp-stream-bytes 16 --log -
+python3 tests/check_jsonl_process.py \
+  rust/target/release/miniips tests/fixtures/smoke rules/a5-demo.json
 ```
 
-첫 예제는 BLOCKME의 시뮬레이션 Drop이다. 둘째는 이벤트7종, 탐지2, 시뮬레이션 Drop3을 확인하는 고정 입력이다. **PCAP/live의 Drop은 실제 차단이 아니며 enforced=false, actual_drop_packets=0이다.** 로컬 PCAP 경로로 바꿔 반복할 수 있지만 입력을 검사 가능한 범위로 제한한다.
+첫 실행의 기대 결과는 패킷 10개, 해석 9개, 건너뜀 1개, 탐지 2건, 모의 차단 3건, 실제 차단 0건이다. 표준 오류의 `logger_summary`에서 `log_complete=1`과 종료 코드 `0`을 확인한다. 프로세스 검증기의 결과는 `cases=7`, `failed=0`이다. 정상 로그, 기존 파일 보존, 출력 오류, 잘린 PCAP을 검사한다.
 
-파일 로그는 --log NEW_PATH로 새 파일을 지정한다. 기존 파일은 보존을 위해 거부한다. 줄마다 JSON 객체가 하나인지 확인한다. stdout JSONL 사용 시 사람용 요약은 stderr로 나온다. JSON stats의 log_status_at_emit는 그 행 생성 시점이고, 최종 flush/close 성공은 stderr의 logger_summary log_complete=1 및 종료 코드로 확인한다.
+| 종료 코드 | 해석 |
+| --- | --- |
+| `0` | 요청된 실행이 정상 종료됐다. 건너뜀·추적 거절·재조립 경고는 최종 집계에서 확인한다. |
+| `1` | 설정·입력·수집·판정·출력 중 오류가 발생했다. 표준 오류와 로그를 함께 확인한다. |
+| `2` | 필수 옵션 누락 등 명령 사용법 오류가 발생했다. |
+
+`--log PATH`로 파일을 쓰려면 새 경로를 지정한다. 이미 있는 파일은 보존하며 부모 디렉터리는 미리 만든다. JSONL의 최종 `stats` 행은 집계가 만들어진 시점의 상태다. 로그가 실제로 끝까지 기록됐는지는 `logger_summary`와 종료 코드에서 확인한다. 로컬에 분석 권한이 있는 캡처를 검사하려면 `--input`에 해당 PCAP·PCAPNG 경로를 넣는다.
 
 ## 3. 격리 라이브 IDS
 
-다음 명령은 root 또는 새 namespace/링크를 생성하고 캡처할 수 있는 권한이 필요하다. 호스트 token은 unshare 전에 읽는다. 스크립트는 같은 namespace나 최적화된 Python 실행을 거부한다. 호스트 인터페이스 이름을 넣을 필요가 없다.
+이 검사는 네트워크 네임스페이스를 만들고 가상 Ethernet 장치에서 패킷을 캡처할 권한이 필요하다. Linux에서 `ip`와 `unshare`, `setpriv`를 사용할 수 있도록 준비한다. 검증기는 호스트와 다른 네임스페이스인지 확인한 뒤 가상 Ethernet 장치를 생성한다. 합성 프레임은 그 장치에만 전달한다.
 
 ```bash
-export MINIIPS_A6_HOST_NETNS=$(readlink /proc/self/ns/net)
+export MINIIPS_A6_HOST_NETNS="$(readlink /proc/self/ns/net)"
 sudo --preserve-env=MINIIPS_A6_HOST_NETNS unshare --net -- \
-  python3 tests/check_live_process.py build/miniips build/tests/fixtures rules/a5-demo.json
+  python3 tests/check_live_process.py \
+  rust/target/release/miniips tests/fixtures/smoke rules/a5-demo.json
 ```
 
-root Linux 셸이라면 sudo --preserve-env=... 부분을 생략한다. 예상 결과는 cases11/failed0/isolated=true, 실제 차단0이다. 외부 연결 없이 스크립트 전용 veth에서 검사하고 namespace 종료로 링크가 사라진다.
+root Linux 셸에서는 `sudo --preserve-env=MINIIPS_A6_HOST_NETNS`를 생략한다. 결과에서 `cases=11`, `failed=0`, `isolated=true`와 실제 차단 0건을 확인한다. 패킷 개수 제한, 종료 신호, 출력 오류 이후 처리, 접근 권한을 검사한다. 라이브 로그는 `mode=live`, `enforced=false`로 기록한다.
 
-## 4. 격리 실제 차단
+## 4. 격리 NFQUEUE 실제 차단
 
-커널 NFQUEUE/nft_queue와 nft 실행 파일이 필요하다. nft가 없으면 [README](../README.md)의 패키지 다운로드/추출 예시를 사용한다. 서비스 설치나 호스트 ruleset flush를 하지 않는다. 아래는 A7에서 추출한 도구를 재사용하는 예시다. 시스템 nft를 쓰면 nft 경로를 /usr/sbin/nft로 바꾸고 LD_LIBRARY_PATH를 생략한다.
+Linux 커널의 NFQUEUE 지원, 네트워크 네임스페이스를 관리할 권한, 실행 가능한 `nft`가 필요하다. 아래 `/usr/sbin/nft`는 설치한 `nft`의 실제 경로로 바꿀 수 있다. 검증기는 새 네임스페이스 안에서 시험용 테이블을 하나 만들고 종료 시 그 테이블을 정리한다. 호스트 방화벽에 적용되는 변경은 0건이다.
 
 ```bash
-export LD_LIBRARY_PATH="$PWD/build-a7-work/tools/root/usr/lib/x86_64-linux-gnu"
-export MINIIPS_A7_HOST_NETNS=$(readlink /proc/self/ns/net)
-sudo --preserve-env=MINIIPS_A7_HOST_NETNS,LD_LIBRARY_PATH unshare --net -- \
-  python3 tests/check_inline_process.py build/miniips rules/a7-demo.json \
-  build-a7-work/tools/root/usr/sbin/nft
-sudo --preserve-env=MINIIPS_A7_HOST_NETNS,LD_LIBRARY_PATH unshare --net -- \
-  python3 tests/check_inline_tcp.py build/miniips rules/a8-baseline.json \
-  build-a7-work/tools/root/usr/sbin/nft
+export MINIIPS_A7_HOST_NETNS="$(readlink /proc/self/ns/net)"
+sudo --preserve-env=MINIIPS_A7_HOST_NETNS unshare --net -- \
+  python3 tests/check_inline_process.py \
+  rust/target/release/miniips rules/a7-demo.json /usr/sbin/nft
 ```
 
-sudo 정책이 LD_LIBRARY_PATH 보존을 금지하면 root Linux 셸에서 위 환경 변수를 설정한 뒤 sudo 부분을 생략한다. 검증에 사용한 경로는 root WSL 셸이며 sudo 경로는 환경별 별도 확인이 필요하다.
+root Linux 셸에서는 `sudo --preserve-env=MINIIPS_A7_HOST_NETNS`를 생략한다. 권한이 부족하거나 `nft`를 실행할 수 없는 환경에서는 명령과 오류를 결과에 기록한다.
 
-첫 검사는 cases14/failed0, 표준 UDP4개 중 실제3허용/1차단이다. 두 번째는 TCP 정상·Pass·Alert, packet Drop, HEL 전달 후 LO stream Drop, 제한된 수신 소켓 압박의4시나리오다. TCP 재전송 때문에 실제 Drop 횟수는1보다 클 수 있다. 이미 전달된 HEL을 소급 차단했다고 해석하지 않는다.
+예상 결과는 `cases=14`, `failed=0`, `isolated=true`와 실제 허용 3건·차단 1건이다. 대상은 격리된 루프백의 합성 메시지다. 큐 연결·종료, 중복 연결, 로그 쓰기 실패 이후 판정, 임시 규칙 정리 후 통신 복귀를 함께 확인한다. 인라인 로그의 `actual_accept_packets`와 `actual_drop_packets`는 성공적으로 제출한 판정 수이고, `logical_rule_drop_packets`는 룰의 차단 판단 수다.
 
-압박 시나리오는 reader를 잠시 멈추고 합성 UDP16384개를 보낸다. 의도적인 수신 오류로 자식 miniips는 코드1/불완료를 보고해야 하며, 검증기 전체는 이 기대 동작을 확인한 후 성공한다. 무손실/자동 복구를 입증하는 시험이 아니다. finally에서 자식을 정리하고 전용 table만 삭제한다. 예외나 강제 종료로 프로세스가 남았다면 해당 시험 프로세스만 종료한다. 호스트 방화벽 복구 명령이나 전체 flush는 사용하지 않는다.
+## 5. 결과를 전달할 때
 
-## 5. Release·sanitizer와 기준 성능
+- 소스 커밋과 변경 여부, WSL 또는 Linux 버전, Rust 버전, 사용한 바이너리 경로
+- 실행 명령, 입력 PCAP·룰 파일과 기대 결과
+- 실제 종료 코드, 표준 오류 요약, 필요한 JSONL 행, 미실행 검사의 이유
 
-```bash
-cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_CLANG_TIDY=ON \
-  -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus-work/full-prefix"
-cmake --build build-release --parallel 2
-ctest --test-dir build-release --output-on-failure --no-tests=error
-cmake -S . -B build-sanitize -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-  -DBUILD_TESTING=ON -DMINIIPS_ENABLE_SANITIZERS=ON \
-  -DPcapPlusPlus_ROOT="$PWD/build-pcapplusplus-work/full-prefix"
-cmake --build build-sanitize --parallel 1
-ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
-UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
-  ctest --test-dir build-sanitize --output-on-failure --no-tests=error
-mkdir -p build-user-test
-python3 tools/benchmark_pipeline.py build-release/miniips rules/a8-baseline.json \
-  build-user-test/performance-new.json --packets 50000 --repeats 5
-```
+[전환 검증과 성능 비교](superpowers/plans/2026-12-04-rust-engine-migration.md) · [테스트 결과](test-plan.md) · [알려진 한계](known-limitations.md) · [Flow 관찰 계약](flow-observation.md)
 
-실제 격리 검증기도 binary/fixture 경로를 각 빌드로 바꿔 반복한다. sanitizer의 위 두 환경 변수는 해당 자식 프로세스까지 export한다. 성능 측정은 다른 빌드/테스트 부하가 끝난 후 실행한다. 결과는 합성 PCAP/로그 직렬화/프로세스 시작을 포함한 로컬 기준이다. wall/N 평균 환산 비용은 개별 패킷 지연이나 p99가 아니다. 보고서가 이미 있으면 새 이름을 사용한다.
-
-## 6. 결과를 전달할 때
-
-- 소스 커밋/변경 여부, Linux·커널·CPU·메모리와 빌드 종류
-- 실행 명령, 입력 PCAP/룰 해시, 기대 결과와 실제 결과
-- 종료 코드, stderr 요약, 필요 최소 JSONL 이벤트(민감한 원본 payload는 제외)
-- 재현 빈도, 최초 실패 시점, 성능 보고서 및 미실행 항목
-
-사용자 자체 테스트 결과를 확인하고 AI 단계 착수 지시를 받기 전에는 데이터셋 준비나 모델 학습을 시작하지 않는다. [완료 증거](a8-validation-2026-11-09.json), [알려진 한계](known-limitations.md), [Flow 관찰 계약](flow-observation.md)을 함께 참고한다.
+Rust 엔진의 자체 테스트 결과를 확인한 뒤 Python LightGBM 연동의 첫 단계인 C0 인터페이스 계약으로 넘어간다. [C0 인터페이스 계약](../IMPLEMENTATION_PLAN.md#c0--인터페이스-계약-고정)
