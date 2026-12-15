@@ -7,8 +7,8 @@ use bitvec::{order::Lsb0, view::BitView};
 use enum_map::EnumMap;
 use enumflags2::{BitFlags, bitflags};
 
-use crate::flow::{FlowDirection, FlowEndpoint, FlowKey, FlowObservation, make_flow_key};
-use crate::packet::{ParsedPacket, TcpMetadata, TransportProtocol};
+use crate::flow::{FlowDirection, FlowEndpoint, FlowKey, FlowObservation};
+use crate::packet::{ParsedPacket, TcpMetadata};
 
 const HALF_SPACE: u32 = 1 << 31;
 const FIN: u8 = 0x01;
@@ -191,6 +191,7 @@ struct Stream {
     fin_offset: Option<usize>,
     // The budget counts both the data prefix and the bitmap in this buffer.
     buffer: Vec<u8>,
+    allocated_depth: usize,
     contiguous: usize,
     stored: usize,
     highest_end: usize,
@@ -225,25 +226,42 @@ impl Stream {
 
     fn allocate(
         &mut self,
+        required: usize,
         config: &TcpReassemblyConfig,
         stats: &mut TcpReassemblyStats,
         events: &mut ReassemblyIssues,
     ) -> Result<bool, ReassemblyError> {
-        if !self.buffer.is_empty() {
+        if required <= self.allocated_depth {
             return Ok(true);
         }
-        let bytes = config.stream_bytes + config.stream_bytes.div_ceil(8);
-        if bytes > config.memory_bytes - stats.memory_bytes {
+        let old_len = self.buffer.len();
+        let extra = |depth: usize| depth + depth.div_ceil(8) - old_len;
+        let remaining = config.memory_bytes - stats.memory_bytes;
+        let mut depth = required
+            .max(1024)
+            .next_power_of_two()
+            .min(config.stream_bytes);
+        // Do not reject a segment just because the next growth step would exceed the budget.
+        if extra(depth) > remaining {
+            depth = required;
+        }
+        let additional = extra(depth);
+        if additional > remaining {
             self.note(ReassemblyIssue::MemoryLimit, events);
             self.disabled = true;
             stats.rejected += 1;
             return Ok(false);
         }
         self.buffer
-            .try_reserve_exact(bytes)
+            .try_reserve_exact(additional)
             .map_err(|_| ReassemblyError::AllocationFailed)?;
-        self.buffer.resize(bytes, 0);
-        stats.memory_bytes += bytes;
+        self.buffer.resize(old_len + additional, 0);
+        // Keep the received bitmap behind the prefix, including out-of-order bytes.
+        self.buffer
+            .copy_within(self.allocated_depth..old_len, depth);
+        self.buffer[self.allocated_depth..depth.min(old_len)].fill(0);
+        self.allocated_depth = depth;
+        stats.memory_bytes += additional;
         stats.peak_memory_bytes = stats.peak_memory_bytes.max(stats.memory_bytes);
         Ok(true)
     }
@@ -256,6 +274,7 @@ impl Stream {
         self.disabled = true;
         stats.memory_bytes -= self.buffer.len();
         self.buffer = Vec::new();
+        self.allocated_depth = 0;
         self.contiguous = 0;
         self.stored = 0;
         self.highest_end = 0;
@@ -265,6 +284,7 @@ impl Stream {
         &mut self,
         payload: &[u8],
         tcp: TcpMetadata,
+        grow: bool,
         config: &TcpReassemblyConfig,
         stats: &mut TcpReassemblyStats,
         events: &mut ReassemblyIssues,
@@ -331,10 +351,15 @@ impl Stream {
 
         let start = offset.max(0);
         let mut accepted = None;
-        if allowed_end > start && self.allocate(config, stats, events)? {
+        let required = if grow {
+            allowed_end.max(0) as usize
+        } else {
+            config.stream_bytes
+        };
+        if allowed_end > start && self.allocate(required, config, stats, events)? {
             let segment = &payload[(start - offset) as usize..(allowed_end - offset) as usize];
-            let (data, bitmap) = self.buffer.split_at_mut(config.stream_bytes);
-            let received = &mut bitmap.view_bits_mut::<Lsb0>()[..config.stream_bytes];
+            let (data, bitmap) = self.buffer.split_at_mut(self.allocated_depth);
+            let received = &mut bitmap.view_bits_mut::<Lsb0>()[..self.allocated_depth];
             let start = start as usize;
             let allowed_end = allowed_end as usize;
             let mut conflict = false;
@@ -377,6 +402,7 @@ struct TrackedFlow {
 
 /// Consumes tracked TCP observations in FlowTable order. Each new flow ID must increase.
 pub struct TcpReassembler {
+    grow: bool,
     config: TcpReassemblyConfig,
     flows: HashMap<u64, TrackedFlow>,
     highest_id: u64,
@@ -393,10 +419,17 @@ impl TcpReassembler {
         }
         Ok(Self {
             config,
+            grow: false,
             flows: HashMap::new(),
             highest_id: 0,
             stats: TcpReassemblyStats::default(),
         })
+    }
+
+    /// Keep the same stream depth but reserve storage as data arrives.
+    pub fn with_growing_buffers(mut self) -> Self {
+        self.grow = true;
+        self
     }
 
     pub fn observe(
@@ -404,7 +437,10 @@ impl TcpReassembler {
         observation: &FlowObservation,
         packet: &ParsedPacket<'_>,
     ) -> Result<ReassemblyUpdate<'_>, ReassemblyError> {
-        let tcp = validate_observation(observation, packet)?;
+        let tcp = packet.tcp.ok_or(ReassemblyError::InvalidObservation)?;
+        if packet.validate_shape().is_err() || !observation.matches_packet(packet) {
+            return Err(ReassemblyError::InvalidObservation);
+        }
         let id = observation.flow.flow_id;
         let direction = observation.direction;
         let at_capacity = self.flows.len() >= self.config.max_flows;
@@ -455,6 +491,7 @@ impl TcpReassembler {
             payload_range = stream.process(
                 packet.payload,
                 tcp,
+                self.grow,
                 &self.config,
                 &mut self.stats,
                 &mut events,
@@ -524,39 +561,4 @@ impl TcpReassembler {
             ..self.stats
         }
     }
-}
-
-fn validate_observation(
-    observation: &FlowObservation,
-    packet: &ParsedPacket<'_>,
-) -> Result<TcpMetadata, ReassemblyError> {
-    let flow = &observation.flow;
-    let source = FlowEndpoint {
-        ip: packet.src_ip,
-        port: packet.src_port,
-    };
-    let direction = if source == flow.first_source {
-        FlowDirection::Forward
-    } else {
-        FlowDirection::Backward
-    };
-    let ip_length = usize::from(packet.ip_total_length);
-    if flow.flow_id == 0
-        || packet.protocol != TransportProtocol::Tcp
-        || packet.captured_at_us < 0
-        || !valid_header_length(packet.ip_header_bytes)
-        || !valid_header_length(packet.transport_header_bytes)
-        || ip_length.checked_sub(packet.ip_header_bytes + packet.transport_header_bytes)
-            != Some(packet.payload.len())
-        || flow.key != make_flow_key(packet)
-        || (flow.first_source != flow.key.low && flow.first_source != flow.key.high)
-        || observation.direction != direction
-    {
-        return Err(ReassemblyError::InvalidObservation);
-    }
-    packet.tcp.ok_or(ReassemblyError::InvalidObservation)
-}
-
-fn valid_header_length(bytes: usize) -> bool {
-    (20..=60).contains(&bytes) && bytes.is_multiple_of(4)
 }

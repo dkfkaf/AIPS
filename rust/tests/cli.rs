@@ -35,8 +35,48 @@ fn help_and_version_are_standalone_commands() {
 }
 
 #[test]
+fn review_requires_offline_rules_and_a_log_without_ai() {
+    let review = ["--log-profile", "review", "--rules", "r", "--log", "-"];
+    for mode in [
+        &["--mode", "live", "--interface", "eth0"][..],
+        &["--mode", "inline", "--queue-num", "1", "--enable-inline"],
+        &["--mode", "pcap", "--input", "f", "--ai-mode", "shadow"],
+    ] {
+        assert_usage_error(&[mode, &review].concat());
+    }
+    for missing in [&["--rules", "r"], &["--log", "-"]] {
+        assert_usage_error(
+            &[
+                &[
+                    "--mode",
+                    "pcap",
+                    "--input",
+                    "file",
+                    "--log-profile",
+                    "review",
+                ][..],
+                missing,
+            ]
+            .concat(),
+        );
+    }
+}
+
+#[test]
 fn pcap_mode_keeps_existing_defaults() {
     let config = capture(&["--mode", "pcap", "--input", "한글 trace.pcapng"]);
+    assert!(config.ai_socket.is_none());
+    assert!(!config.tcp_grow);
+    assert_usage_error(&["--mode", "live", "--interface", "eth0", "--tcp-grow"]);
+    assert_usage_error(&[
+        "--mode",
+        "inline",
+        "--queue-num",
+        "1",
+        "--enable-inline",
+        "--tcp-grow",
+    ]);
+    assert_eq!(config.ai_mode, miniips::ai_protocol::Mode::Off);
     assert_eq!(
         config.capture,
         Capture::Pcap(Path::new("한글 trace.pcapng").into())
@@ -48,6 +88,30 @@ fn pcap_mode_keeps_existing_defaults() {
     assert_eq!(config.rule_state_bytes, 33_554_432);
     assert_eq!(config.rules, None);
     assert_eq!(config.log, None);
+}
+
+#[test]
+fn ai_only_accepts_local_nonblocking_modes() {
+    let args = ["--mode", "pcap", "--input", "test.pcap"];
+    for invalid in [
+        &["--ai-mode", "enforce"][..],
+        &["--ai-socket", "/tmp/test"],
+        &["--ai-mode", "alert", "--ai-socket", "relative"],
+    ] {
+        assert_usage_error(&[&args[..], invalid].concat());
+    }
+    let config = capture(
+        &[
+            &args[..],
+            &["--ai-mode", "shadow", "--ai-socket", "/run/user/1/test"],
+        ]
+        .concat(),
+    );
+    assert_eq!(config.log, Some(LogDestination::Stdout));
+    assert_eq!(
+        config.ai_socket.as_deref(),
+        Some(Path::new("/run/user/1/test"))
+    );
 }
 
 #[test]

@@ -1,8 +1,8 @@
 use miniips::flow::{FlowDirection, FlowTable, FlowTableConfig};
 use miniips::packet::{ParsedPacket, TcpMetadata, TransportProtocol};
 use miniips::reassembly::{
-    ByteRange, ReassemblyEnd, ReassemblyError, ReassemblyIssues, ReassemblyUpdate, TcpReassembler,
-    TcpReassemblyConfig,
+    ByteRange, ReassemblyEnd, ReassemblyError, ReassemblyIssue, ReassemblyIssues, ReassemblyUpdate,
+    TcpReassembler, TcpReassemblyConfig,
 };
 
 const SYN: u8 = 0x02;
@@ -70,6 +70,43 @@ impl Harness {
         let flow = self.flows.observe(&packet, |_| {}).unwrap().unwrap();
         self.assembler.observe(&flow, &packet).unwrap()
     }
+}
+
+#[test]
+fn growth_preserves_bitmap_gaps_and_first_seen_bytes() {
+    let mut h = Harness::new(TcpReassemblyConfig::default());
+    h.assembler = h.assembler.with_growing_buffers();
+    h.send(99, b"", SYN);
+    h.send(100, b"A", DATA);
+    assert_eq!(h.assembler.stats().memory_bytes, 1152);
+    h.send(1123, b"XYZ", DATA);
+    let update = h.send(101, &[b'B'; 1024], DATA);
+    assert_eq!(&update.contiguous_prefix[1023..], b"XYZ");
+    assert!(update.issues.contains(ReassemblyIssue::OverlapConflict));
+    assert_eq!(h.assembler.stats().memory_bytes, 2304);
+    h.send(1126, &[b'C'; 4000], DATA);
+    assert_eq!(h.assembler.stats().memory_bytes, 9216);
+    h.send(5126, b"", RST);
+    assert_eq!(h.assembler.stats().memory_bytes, 0);
+}
+
+#[test]
+fn growth_charges_exact_bitmap_at_budget_boundary() {
+    let mut h = Harness::new(TcpReassemblyConfig {
+        memory_bytes: 1154,
+        ..Default::default()
+    });
+    h.assembler = h.assembler.with_growing_buffers();
+    h.send(100, &[1; 1024], DATA);
+    assert_eq!(h.send(1124, b"X", DATA).contiguous_prefix.len(), 1025);
+    assert_eq!(h.assembler.stats().memory_bytes, 1154);
+    let update = h.send(1125, b"Y", DATA);
+    assert!(update.events.contains(ReassemblyIssue::MemoryLimit));
+    assert_eq!(update.contiguous_prefix[1024], b'X');
+    assert_eq!(h.assembler.stats().rejected, 1);
+    h.assembler
+        .finish_flow(1, ReassemblyEnd::CaptureEnd, |_| {});
+    assert_eq!(h.assembler.stats().memory_bytes, 0);
 }
 
 #[test]

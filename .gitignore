@@ -1,6 +1,7 @@
 /build/
 /build-*/
 /rust/target/
+/desktop/target/
 /compile_commands.json
 /CMakeUserPresets.json
 *.o

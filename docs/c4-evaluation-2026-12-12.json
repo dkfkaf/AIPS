@@ -1,0 +1,111 @@
+{
+  "rules_sha256": "09df84f8ff0e4781cfd3a5b8af4656bf323b78fe1ab72a9bda0a3b99c20064b8",
+  "manifest_sha256": "8e64bf5a9e3580d4a1418424d23ac2fafa8748ec380f23a97af786bbef1b45a1",
+  "model": "lightgbm-flow-v1-b5-1",
+  "test": "CICIDS2017-Friday",
+  "captures": {
+    "benign": {
+      "detections": 0,
+      "flows": 3139,
+      "frames": 159651,
+      "incomplete_directions": 865,
+      "rejected": 0,
+      "tracked": 157225,
+      "snapshots": 13406,
+      "positive_snapshots": 12,
+      "rule_flows": 0,
+      "verified_snapshots": 4149,
+      "labeled": 1492,
+      "pcap_sha256": "86a9547bdb1c8a816702663aec44879fada0df8953442fc79c6108adb0361b73",
+      "reference_sha256": "31f8c5c9d8aded0473a6ed6fc2184a8dad0f7ee46f0b65a701049ca1fc1639dd"
+    },
+    "ddos": {
+      "detections": 0,
+      "flows": 21302,
+      "frames": 398286,
+      "incomplete_directions": 33985,
+      "rejected": 44963,
+      "tracked": 352398,
+      "snapshots": 38137,
+      "positive_snapshots": 130,
+      "rule_flows": 0,
+      "verified_snapshots": 2898,
+      "labeled": 2354,
+      "pcap_sha256": "46dacf8faf1d2db791e5bb0474e3555619bf205082f94fd2bcc2188427341a4a",
+      "reference_sha256": "abef4d929e180e8e36d1859086477fdecebdaac253f217c1c835cdf5b6246154"
+    }
+  },
+  "overall": {
+    "flows": 3846,
+    "rule": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 1611,
+      "tn": 2235,
+      "precision": null,
+      "recall": 0.0,
+      "fpr": 0.0
+    },
+    "ai": {
+      "threshold": 0.9758000793033347,
+      "tp": 0,
+      "fp": 1,
+      "fn": 1611,
+      "tn": 2234,
+      "precision": 0.0,
+      "recall": 0.0,
+      "fpr": 0.00044742729306487697,
+      "average_precision": 0.9868788417777034,
+      "pr_auc": 0.9753389276120031,
+      "roc_auc": 0.9934499532714822,
+      "f1": 0.0
+    },
+    "combined": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 1611,
+      "tn": 2234,
+      "precision": 0.0,
+      "recall": 0.0,
+      "fpr": 0.00044742729306487697
+    },
+    "cells": {
+      "attack": {
+        "both": 0,
+        "rule_only": 0,
+        "ai_only": 0,
+        "neither": 1611
+      },
+      "normal": {
+        "both": 0,
+        "rule_only": 0,
+        "ai_only": 1,
+        "neither": 2234
+      }
+    },
+    "additional_tp": 0,
+    "additional_fp": 1,
+    "miss_recovery": 0.0,
+    "delta": {
+      "recall": 0.0,
+      "fpr": 0.00044742729306487697,
+      "precision": null
+    }
+  },
+  "early": {
+    "DDoS": {
+      "opportunities": 0,
+      "no_early_input": 1611,
+      "rule": 0,
+      "ai": 0,
+      "ai_only_at_end": 0
+    },
+    "BENIGN": {
+      "opportunities": 480,
+      "no_early_input": 1755,
+      "rule": 0,
+      "ai": 1,
+      "ai_only_at_end": 0
+    }
+  }
+}

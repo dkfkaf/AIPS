@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tools.b0_pcap_join import Interval, digest, epoch_us, key_and_side
 from tools.b1_extract_features import (
-    FEATURE_NAMES, VERSION, extract, read_pcap, sample_identity, write_results,
+    DEFAULT_SCHEDULE, FEATURE_NAMES, VERSION, extract, read_pcap, sample_identity, write_results,
 )
 from tools.flow_feature_preflight import IDLE_TIMEOUT_US
 
@@ -107,7 +107,7 @@ def format_window(window):
     return [(epoch + timedelta(microseconds=value)).isoformat() for value in window]
 
 
-def classify_snapshots(packets, labels, source_counts, unsupported_counts):
+def classify_snapshots(packets, labels, source_counts, unsupported_counts, *, schedule=DEFAULT_SCHEDULE):
     if not packets:
         raise ValueError("capture contains no packets")
     captured = (min(packet.timestamp_us for packet in packets),
@@ -122,7 +122,7 @@ def classify_snapshots(packets, labels, source_counts, unsupported_counts):
         if (row.forward_ip_bytes, row.backward_ip_bytes) != directional:
             mismatched.add(final["flow_id"])
 
-    snapshots, report = extract(packets, labels, core, captured, on_match=check_bytes)
+    snapshots, report = extract(packets, labels, core, captured, on_match=check_bytes, schedule=schedule)
     snapshots = [snapshot for snapshot in snapshots if snapshot["flow_id"] not in mismatched]
     counts = Counter(snapshot["label"] for snapshot in snapshots if snapshot["final"])
     if mismatched:

@@ -7,39 +7,22 @@ use crate::engine::PacketResult;
 use crate::packet::{PacketEnvelope, PacketLayer};
 use crate::rules::DetectionAction;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum QueueAction {
-    Accept,
-    Drop,
-}
-
-impl QueueAction {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Accept => "allow",
-            Self::Drop => "drop",
-        }
+string_enum! {
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum QueueAction {
+        Accept => "allow",
+        Drop => "drop",
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum VerdictReason {
-    Decision,
-    ParseAccept,
-    ProcessingError,
-    MissingPayload,
-    Shutdown,
-}
-
-impl VerdictReason {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Decision => "rules",
-            Self::ParseAccept => "parse_error_accept",
-            Self::ProcessingError => "processing_error_drop",
-            Self::MissingPayload => "missing_payload_drop",
-            Self::Shutdown => "shutdown_drop",
-        }
+string_enum! {
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum VerdictReason {
+        Decision => "rules",
+        ParseAccept => "parse_error_accept",
+        ProcessingError => "processing_error_drop",
+        MissingPayload => "missing_payload_drop",
+        Shutdown => "shutdown_drop",
     }
 }
 

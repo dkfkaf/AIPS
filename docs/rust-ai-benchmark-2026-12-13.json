@@ -1,0 +1,1096 @@
+{
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "cpu": "Intel(R) Core(TM) i3-10100F CPU @ 3.60GHz",
+  "cpus": 8,
+  "python": "3.12.3",
+  "binary_sha256": "7156907ef999a7c37cdcb76e99506b6da4c952567fa89e5b5ca5423117646ba9",
+  "core_sha256": "8b50981f762dfa76d1f2c7e37b503ed29b060728b1d9549906eeb31ef844fdf2",
+  "c4_sha256": "e29cac22afd19dcc2b362191a657e1063dca93f771e87ae4c98eec048e4e0f5c",
+  "repeats": 3,
+  "warmups_excluded": 1,
+  "captures": {
+    "benign": {
+      "no_rules": {
+        "median_pps": 826303,
+        "runs": [
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 0.196948,
+            "pps": 810627,
+            "rust_cpu_pct": 81.24,
+            "rust_peak_kib": 72792,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 148952,
+            "server_after_kib": 148952,
+            "jsonl_bytes": 0,
+            "peak_flows": 1876
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 0.193211,
+            "pps": 826303,
+            "rust_cpu_pct": 87.99,
+            "rust_peak_kib": 72628,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 149180,
+            "server_after_kib": 149180,
+            "jsonl_bytes": 0,
+            "peak_flows": 1876
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 0.146778,
+            "pps": 1087700,
+            "rust_cpu_pct": 88.57,
+            "rust_peak_kib": 72644,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 149336,
+            "server_after_kib": 149336,
+            "jsonl_bytes": 0,
+            "peak_flows": 1876
+          }
+        ]
+      },
+      "core": {
+        "median_pps": 479735,
+        "runs": [
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 0.33279,
+            "pps": 479735,
+            "rust_cpu_pct": 93.15,
+            "rust_peak_kib": 72796,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 148680,
+            "server_after_kib": 148680,
+            "jsonl_bytes": 0,
+            "peak_flows": 1876
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 0.352773,
+            "pps": 452560,
+            "rust_cpu_pct": 90.71,
+            "rust_peak_kib": 72940,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 149180,
+            "server_after_kib": 149180,
+            "jsonl_bytes": 0,
+            "peak_flows": 1876
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 0.28454,
+            "pps": 561085,
+            "rust_cpu_pct": 91.38,
+            "rust_peak_kib": 72892,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 149336,
+            "server_after_kib": 149336,
+            "jsonl_bytes": 0,
+            "peak_flows": 1876
+          }
+        ]
+      },
+      "off": {
+        "median_pps": 75770,
+        "runs": [
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 2.107042,
+            "pps": 75770,
+            "rust_cpu_pct": 88.28,
+            "rust_peak_kib": 73444,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 148680,
+            "server_after_kib": 148680,
+            "jsonl_bytes": 144068640,
+            "peak_flows": null
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 2.172514,
+            "pps": 73487,
+            "rust_cpu_pct": 97.12,
+            "rust_peak_kib": 73500,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 148952,
+            "server_after_kib": 148952,
+            "jsonl_bytes": 144068640,
+            "peak_flows": null
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 1.798945,
+            "pps": 88747,
+            "rust_cpu_pct": 97.28,
+            "rust_peak_kib": 73596,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 149336,
+            "server_after_kib": 149336,
+            "jsonl_bytes": 144068640,
+            "peak_flows": null
+          }
+        ]
+      },
+      "shadow": {
+        "median_pps": 50421,
+        "runs": [
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 3.166334,
+            "pps": 50421,
+            "rust_cpu_pct": 82.11,
+            "rust_peak_kib": 74600,
+            "server_cpu_pct": 89.69,
+            "server_before_kib": 148680,
+            "server_after_kib": 148808,
+            "jsonl_bytes": 152195179,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 13406,
+              "submitted": 3857,
+              "completed": 3857,
+              "skipped": 9549,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 8440,
+              "backpressure": 1109,
+              "alerts": 4,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 8440,
+                "backpressure": 1109
+              },
+              "complete_flows": 1448,
+              "partial_flows": 686,
+              "missed_flows": 1005,
+              "ipc_us": {
+                "p50": 708,
+                "p95": 1197,
+                "p99": 1900
+              },
+              "client_us": {
+                "p50": 224824,
+                "p95": 742069,
+                "p99": 749104
+              },
+              "outside_ipc_us": {
+                "p50": 224071,
+                "p95": 741362,
+                "p99": 748385
+              },
+              "completed_per_s": 1218.1,
+              "skipped_pct": 71.229
+            }
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 3.093063,
+            "pps": 51616,
+            "rust_cpu_pct": 80.83,
+            "rust_peak_kib": 74464,
+            "server_cpu_pct": 89.56,
+            "server_before_kib": 148952,
+            "server_after_kib": 149080,
+            "jsonl_bytes": 152155036,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 13406,
+              "submitted": 3695,
+              "completed": 3695,
+              "skipped": 9711,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 8551,
+              "backpressure": 1160,
+              "alerts": 4,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 8551,
+                "backpressure": 1160
+              },
+              "complete_flows": 1385,
+              "partial_flows": 699,
+              "missed_flows": 1055,
+              "ipc_us": {
+                "p50": 719,
+                "p95": 1393,
+                "p99": 2047
+              },
+              "client_us": {
+                "p50": 283243,
+                "p95": 708829,
+                "p99": 772617
+              },
+              "outside_ipc_us": {
+                "p50": 282488,
+                "p95": 708085,
+                "p99": 771890
+              },
+              "completed_per_s": 1194.6,
+              "skipped_pct": 72.438
+            }
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 3.39524,
+            "pps": 47022,
+            "rust_cpu_pct": 82.76,
+            "rust_peak_kib": 74608,
+            "server_cpu_pct": 90.72,
+            "server_before_kib": 149180,
+            "server_after_kib": 149236,
+            "jsonl_bytes": 152170424,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 13406,
+              "submitted": 3754,
+              "completed": 3754,
+              "skipped": 9652,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 8508,
+              "backpressure": 1144,
+              "alerts": 4,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 8508,
+                "backpressure": 1144
+              },
+              "complete_flows": 1418,
+              "partial_flows": 695,
+              "missed_flows": 1026,
+              "ipc_us": {
+                "p50": 751,
+                "p95": 1480,
+                "p99": 1958
+              },
+              "client_us": {
+                "p50": 221299,
+                "p95": 916553,
+                "p99": 1017661
+              },
+              "outside_ipc_us": {
+                "p50": 220606,
+                "p95": 915918,
+                "p99": 1017015
+              },
+              "completed_per_s": 1105.7,
+              "skipped_pct": 71.998
+            }
+          }
+        ]
+      },
+      "alert": {
+        "median_pps": 51753,
+        "runs": [
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 2.852793,
+            "pps": 55963,
+            "rust_cpu_pct": 79.57,
+            "rust_peak_kib": 74632,
+            "server_cpu_pct": 89.39,
+            "server_before_kib": 148808,
+            "server_after_kib": 148952,
+            "jsonl_bytes": 152180189,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 13406,
+              "submitted": 3814,
+              "completed": 3814,
+              "skipped": 9592,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 8450,
+              "backpressure": 1142,
+              "alerts": 4,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 8450,
+                "backpressure": 1142
+              },
+              "complete_flows": 1419,
+              "partial_flows": 694,
+              "missed_flows": 1026,
+              "ipc_us": {
+                "p50": 698,
+                "p95": 909,
+                "p99": 1128
+              },
+              "client_us": {
+                "p50": 187693,
+                "p95": 693885,
+                "p99": 755261
+              },
+              "outside_ipc_us": {
+                "p50": 186861,
+                "p95": 693280,
+                "p99": 754554
+              },
+              "completed_per_s": 1336.9,
+              "skipped_pct": 71.55
+            }
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 3.085332,
+            "pps": 51745,
+            "rust_cpu_pct": 78.76,
+            "rust_peak_kib": 74532,
+            "server_cpu_pct": 87.83,
+            "server_before_kib": 149080,
+            "server_after_kib": 149180,
+            "jsonl_bytes": 152178915,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 13406,
+              "submitted": 3808,
+              "completed": 3808,
+              "skipped": 9598,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 8445,
+              "backpressure": 1153,
+              "alerts": 4,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 8445,
+                "backpressure": 1153
+              },
+              "complete_flows": 1402,
+              "partial_flows": 703,
+              "missed_flows": 1034,
+              "ipc_us": {
+                "p50": 730,
+                "p95": 1116,
+                "p99": 1463
+              },
+              "client_us": {
+                "p50": 201645,
+                "p95": 754833,
+                "p99": 801675
+              },
+              "outside_ipc_us": {
+                "p50": 200881,
+                "p95": 753976,
+                "p99": 800947
+              },
+              "completed_per_s": 1234.2,
+              "skipped_pct": 71.595
+            }
+          },
+          {
+            "packets_total": 159651,
+            "packets_parsed": 157225,
+            "flows_created": 3139,
+            "flows_rejected": 0,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 69304320,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 0,
+            "seconds": 3.084864,
+            "pps": 51753,
+            "rust_cpu_pct": 80.39,
+            "rust_peak_kib": 74456,
+            "server_cpu_pct": 89.47,
+            "server_before_kib": 149236,
+            "server_after_kib": 149336,
+            "jsonl_bytes": 152176844,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 13406,
+              "submitted": 3799,
+              "completed": 3799,
+              "skipped": 9607,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 8469,
+              "backpressure": 1138,
+              "alerts": 4,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 8469,
+                "backpressure": 1138
+              },
+              "complete_flows": 1416,
+              "partial_flows": 695,
+              "missed_flows": 1028,
+              "ipc_us": {
+                "p50": 717,
+                "p95": 1175,
+                "p99": 1733
+              },
+              "client_us": {
+                "p50": 205356,
+                "p95": 725156,
+                "p99": 782678
+              },
+              "outside_ipc_us": {
+                "p50": 204749,
+                "p95": 724445,
+                "p99": 781966
+              },
+              "completed_per_s": 1231.5,
+              "skipped_pct": 71.662
+            }
+          }
+        ]
+      }
+    },
+    "ddos": {
+      "no_rules": {
+        "median_pps": 381680,
+        "runs": [
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 0.791226,
+            "pps": 503378,
+            "rust_cpu_pct": 97.32,
+            "rust_peak_kib": 145116,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 149872,
+            "server_after_kib": 149872,
+            "jsonl_bytes": 0,
+            "peak_flows": 10000
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 1.046268,
+            "pps": 380673,
+            "rust_cpu_pct": 96.53,
+            "rust_peak_kib": 145344,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 150068,
+            "server_after_kib": 150068,
+            "jsonl_bytes": 0,
+            "peak_flows": 10000
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 1.043508,
+            "pps": 381680,
+            "rust_cpu_pct": 95.83,
+            "rust_peak_kib": 145536,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 150068,
+            "server_after_kib": 150068,
+            "jsonl_bytes": 0,
+            "peak_flows": 10000
+          }
+        ]
+      },
+      "core": {
+        "median_pps": 392841,
+        "runs": [
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 1.137443,
+            "pps": 350159,
+            "rust_cpu_pct": 97.59,
+            "rust_peak_kib": 146600,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 149632,
+            "server_after_kib": 149632,
+            "jsonl_bytes": 0,
+            "peak_flows": 10000
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 0.987194,
+            "pps": 403453,
+            "rust_cpu_pct": 97.25,
+            "rust_peak_kib": 146984,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 150068,
+            "server_after_kib": 150068,
+            "jsonl_bytes": 0,
+            "peak_flows": 10000
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 1.01386,
+            "pps": 392841,
+            "rust_cpu_pct": 96.66,
+            "rust_peak_kib": 146704,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 150068,
+            "server_after_kib": 150068,
+            "jsonl_bytes": 0,
+            "peak_flows": 10000
+          }
+        ]
+      },
+      "off": {
+        "median_pps": 60952,
+        "runs": [
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 6.53441,
+            "pps": 60952,
+            "rust_cpu_pct": 95.04,
+            "rust_peak_kib": 147228,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 149632,
+            "server_after_kib": 149632,
+            "jsonl_bytes": 385069807,
+            "peak_flows": null
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 6.772743,
+            "pps": 58807,
+            "rust_cpu_pct": 96.56,
+            "rust_peak_kib": 147312,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 149872,
+            "server_after_kib": 149872,
+            "jsonl_bytes": 385069807,
+            "peak_flows": null
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 6.49611,
+            "pps": 61311,
+            "rust_cpu_pct": 97.14,
+            "rust_peak_kib": 147344,
+            "server_cpu_pct": 0.0,
+            "server_before_kib": 150068,
+            "server_after_kib": 150068,
+            "jsonl_bytes": 385069807,
+            "peak_flows": null
+          }
+        ]
+      },
+      "shadow": {
+        "median_pps": 44094,
+        "runs": [
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 8.838806,
+            "pps": 45061,
+            "rust_cpu_pct": 94.7,
+            "rust_peak_kib": 151000,
+            "server_cpu_pct": 92.43,
+            "server_before_kib": 149632,
+            "server_after_kib": 149632,
+            "jsonl_bytes": 407846023,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 38137,
+              "submitted": 9717,
+              "completed": 9717,
+              "skipped": 28420,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 7058,
+              "backpressure": 21362,
+              "alerts": 54,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 7058,
+                "backpressure": 21362
+              },
+              "complete_flows": 2853,
+              "partial_flows": 5097,
+              "missed_flows": 13352,
+              "ipc_us": {
+                "p50": 728,
+                "p95": 1608,
+                "p99": 2335
+              },
+              "client_us": {
+                "p50": 801211,
+                "p95": 1155052,
+                "p99": 1226118
+              },
+              "outside_ipc_us": {
+                "p50": 800236,
+                "p95": 1154271,
+                "p99": 1225134
+              },
+              "completed_per_s": 1099.4,
+              "skipped_pct": 74.521
+            }
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 9.032626,
+            "pps": 44094,
+            "rust_cpu_pct": 94.99,
+            "rust_peak_kib": 150924,
+            "server_cpu_pct": 92.0,
+            "server_before_kib": 149872,
+            "server_after_kib": 149920,
+            "jsonl_bytes": 407956576,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 38137,
+              "submitted": 10156,
+              "completed": 10156,
+              "skipped": 27981,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 7160,
+              "backpressure": 20821,
+              "alerts": 57,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 7160,
+                "backpressure": 20821
+              },
+              "complete_flows": 3053,
+              "partial_flows": 5242,
+              "missed_flows": 13007,
+              "ipc_us": {
+                "p50": 718,
+                "p95": 1465,
+                "p99": 2660
+              },
+              "client_us": {
+                "p50": 752602,
+                "p95": 1388510,
+                "p99": 1420800
+              },
+              "outside_ipc_us": {
+                "p50": 751939,
+                "p95": 1387486,
+                "p99": 1419982
+              },
+              "completed_per_s": 1124.4,
+              "skipped_pct": 73.37
+            }
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 9.828301,
+            "pps": 40524,
+            "rust_cpu_pct": 95.85,
+            "rust_peak_kib": 150948,
+            "server_cpu_pct": 91.78,
+            "server_before_kib": 150068,
+            "server_after_kib": 150068,
+            "jsonl_bytes": 408034825,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 38137,
+              "submitted": 10478,
+              "completed": 10478,
+              "skipped": 27659,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 7315,
+              "backpressure": 20344,
+              "alerts": 55,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 7315,
+                "backpressure": 20344
+              },
+              "complete_flows": 3079,
+              "partial_flows": 5370,
+              "missed_flows": 12853,
+              "ipc_us": {
+                "p50": 750,
+                "p95": 1682,
+                "p99": 2453
+              },
+              "client_us": {
+                "p50": 800080,
+                "p95": 1441784,
+                "p99": 1588580
+              },
+              "outside_ipc_us": {
+                "p50": 799300,
+                "p95": 1440835,
+                "p99": 1587472
+              },
+              "completed_per_s": 1066.1,
+              "skipped_pct": 72.525
+            }
+          }
+        ]
+      },
+      "alert": {
+        "median_pps": 42273,
+        "runs": [
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 12.053914,
+            "pps": 33042,
+            "rust_cpu_pct": 65.95,
+            "rust_peak_kib": 150868,
+            "server_cpu_pct": 62.97,
+            "server_before_kib": 149632,
+            "server_after_kib": 149872,
+            "jsonl_bytes": 407832596,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 38137,
+              "submitted": 10527,
+              "completed": 9780,
+              "skipped": 27610,
+              "failed": 0,
+              "unfinished": 747,
+              "busy": 7104,
+              "backpressure": 20506,
+              "alerts": 53,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 7104,
+                "backpressure": 20506,
+                "unfinished": 747
+              },
+              "complete_flows": 2997,
+              "partial_flows": 4898,
+              "missed_flows": 13407,
+              "ipc_us": {
+                "p50": 688,
+                "p95": 1166,
+                "p99": 1760
+              },
+              "client_us": {
+                "p50": 717449,
+                "p95": 1003156,
+                "p99": 1032716
+              },
+              "outside_ipc_us": {
+                "p50": 716808,
+                "p95": 1002497,
+                "p99": 1032076
+              },
+              "completed_per_s": 811.4,
+              "skipped_pct": 72.397
+            }
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 9.010625,
+            "pps": 44202,
+            "rust_cpu_pct": 96.0,
+            "rust_peak_kib": 150716,
+            "server_cpu_pct": 91.78,
+            "server_before_kib": 149920,
+            "server_after_kib": 150068,
+            "jsonl_bytes": 407906157,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 38137,
+              "submitted": 9989,
+              "completed": 9989,
+              "skipped": 28148,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 7048,
+              "backpressure": 21100,
+              "alerts": 59,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 7048,
+                "backpressure": 21100
+              },
+              "complete_flows": 2947,
+              "partial_flows": 5140,
+              "missed_flows": 13215,
+              "ipc_us": {
+                "p50": 722,
+                "p95": 1580,
+                "p99": 2471
+              },
+              "client_us": {
+                "p50": 745030,
+                "p95": 1065510,
+                "p99": 1153892
+              },
+              "outside_ipc_us": {
+                "p50": 744279,
+                "p95": 1064450,
+                "p99": 1153021
+              },
+              "completed_per_s": 1108.6,
+              "skipped_pct": 73.808
+            }
+          },
+          {
+            "packets_total": 398286,
+            "packets_parsed": 397361,
+            "flows_created": 21302,
+            "flows_rejected": 44963,
+            "detections": 0,
+            "tcp_peak_memory_bytes": 134184960,
+            "rule_peak_state_bytes": 0,
+            "reassembly_rejected": 4453,
+            "seconds": 9.421728,
+            "pps": 42273,
+            "rust_cpu_pct": 96.48,
+            "rust_peak_kib": 150932,
+            "server_cpu_pct": 91.92,
+            "server_before_kib": 150068,
+            "server_after_kib": 150068,
+            "jsonl_bytes": 407761902,
+            "peak_flows": null,
+            "ai": {
+              "eligible": 38137,
+              "submitted": 9440,
+              "completed": 9440,
+              "skipped": 28697,
+              "failed": 0,
+              "unfinished": 0,
+              "busy": 6822,
+              "backpressure": 21875,
+              "alerts": 46,
+              "duplicates": 0,
+              "reasons": {
+                "flow_pending": 6822,
+                "backpressure": 21875
+              },
+              "complete_flows": 2898,
+              "partial_flows": 4964,
+              "missed_flows": 13440,
+              "ipc_us": {
+                "p50": 755,
+                "p95": 1907,
+                "p99": 3319
+              },
+              "client_us": {
+                "p50": 795269,
+                "p95": 1903065,
+                "p99": 2034469
+              },
+              "outside_ipc_us": {
+                "p50": 794592,
+                "p95": 1901160,
+                "p99": 2033160
+              },
+              "completed_per_s": 1001.9,
+              "skipped_pct": 75.247
+            }
+          }
+        ]
+      }
+    }
+  },
+  "service_probe_us": {
+    "request": {
+      "p50": 238.26,
+      "p95": 314.55,
+      "p99": 439.71,
+      "share_pct": 52.01
+    },
+    "predict": {
+      "p50": 88.15,
+      "p95": 144.19,
+      "p99": 235.09,
+      "share_pct": 20.27
+    },
+    "reply_and_conversion": {
+      "p50": 125.98,
+      "p95": 178.3,
+      "p99": 234.4,
+      "share_pct": 27.72
+    },
+    "total": {
+      "p50": 459.04,
+      "p95": 613.55,
+      "p99": 850.38,
+      "share_pct": 100.0
+    }
+  }
+}

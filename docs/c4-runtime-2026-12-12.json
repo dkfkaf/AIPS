@@ -1,0 +1,202 @@
+{
+  "initial": {
+    "benign": {
+      "off": {
+        "seconds": 6.465391383999986,
+        "rule_digest": "5a11ef693d8b041acb692883637d37c5b7a0f04d7a5cc5ecc2be02ef6c52fb28",
+        "frames": 159651,
+        "detections": 0
+      },
+      "shadow": {
+        "seconds": 7.08725522200001,
+        "rule_digest": "5a11ef693d8b041acb692883637d37c5b7a0f04d7a5cc5ecc2be02ef6c52fb28",
+        "frames": 159651,
+        "detections": 0,
+        "eligible": 13406,
+        "submitted": 6307,
+        "completed": 6307,
+        "failed": 0,
+        "skipped": 7099,
+        "unfinished": 0,
+        "alerts": 4,
+        "duplicates": 0,
+        "backpressure": 763,
+        "busy": 6336,
+        "ipc_us": {
+          "p50": 911,
+          "p95": 1376,
+          "p99": 1662
+        },
+        "connected_flows": 3139,
+        "partial": 651,
+        "not_evaluated": 663,
+        "complete": 1825
+      },
+      "labeled": {
+        "BENIGN": {
+          "total": 1492,
+          "complete": 620,
+          "not_evaluated": 563,
+          "partial": 309,
+          "observed_alerts": 0
+        },
+        "DDoS": {
+          "total": 0,
+          "complete": 0,
+          "not_evaluated": 0,
+          "partial": 0,
+          "observed_alerts": 0
+        }
+      }
+    },
+    "ddos": {
+      "off": {
+        "seconds": 13.863065301999995,
+        "rule_digest": "87e36d9fa1b52dd266366cf50ba54354892a13f3e8716bc1593bb0c19884268f",
+        "frames": 398286,
+        "detections": 0
+      },
+      "shadow": {
+        "seconds": 18.478658639999992,
+        "rule_digest": "87e36d9fa1b52dd266366cf50ba54354892a13f3e8716bc1593bb0c19884268f",
+        "frames": 398286,
+        "detections": 0,
+        "eligible": 38137,
+        "submitted": 17288,
+        "completed": 17288,
+        "failed": 0,
+        "skipped": 20849,
+        "unfinished": 0,
+        "alerts": 92,
+        "duplicates": 0,
+        "backpressure": 12639,
+        "busy": 8210,
+        "ipc_us": {
+          "p50": 926,
+          "p95": 1678,
+          "p99": 2564
+        },
+        "connected_flows": 21302,
+        "partial": 6166,
+        "not_evaluated": 8787,
+        "complete": 6349
+      },
+      "labeled": {
+        "BENIGN": {
+          "total": 743,
+          "complete": 191,
+          "not_evaluated": 484,
+          "partial": 68,
+          "observed_alerts": 0
+        },
+        "DDoS": {
+          "total": 1611,
+          "complete": 837,
+          "not_evaluated": 774,
+          "partial": 0,
+          "observed_alerts": 0
+        }
+      }
+    }
+  },
+  "repeat": {
+    "benign": {
+      "off": {
+        "seconds": 6.095542995000017,
+        "rule_digest": "5a11ef693d8b041acb692883637d37c5b7a0f04d7a5cc5ecc2be02ef6c52fb28",
+        "frames": 159651,
+        "detections": 0
+      },
+      "shadow": {
+        "seconds": 6.627410037999994,
+        "rule_digest": "5a11ef693d8b041acb692883637d37c5b7a0f04d7a5cc5ecc2be02ef6c52fb28",
+        "frames": 159651,
+        "detections": 0,
+        "eligible": 13406,
+        "submitted": 6647,
+        "completed": 6647,
+        "failed": 0,
+        "skipped": 6759,
+        "unfinished": 0,
+        "alerts": 4,
+        "duplicates": 0,
+        "backpressure": 671,
+        "busy": 6088,
+        "ipc_us": {
+          "p50": 695,
+          "p95": 1472,
+          "p99": 2136
+        },
+        "connected_flows": 3139,
+        "partial": 628,
+        "not_evaluated": 585,
+        "complete": 1926
+      },
+      "labeled": {
+        "BENIGN": {
+          "total": 1492,
+          "complete": 665,
+          "not_evaluated": 527,
+          "partial": 300,
+          "observed_alerts": 0
+        },
+        "DDoS": {
+          "total": 0,
+          "complete": 0,
+          "not_evaluated": 0,
+          "partial": 0,
+          "observed_alerts": 0
+        }
+      }
+    },
+    "ddos": {
+      "off": {
+        "seconds": 14.629121886999997,
+        "rule_digest": "87e36d9fa1b52dd266366cf50ba54354892a13f3e8716bc1593bb0c19884268f",
+        "frames": 398286,
+        "detections": 0
+      },
+      "shadow": {
+        "seconds": 17.581699277999974,
+        "rule_digest": "87e36d9fa1b52dd266366cf50ba54354892a13f3e8716bc1593bb0c19884268f",
+        "frames": 398286,
+        "detections": 0,
+        "eligible": 38137,
+        "submitted": 17288,
+        "completed": 17288,
+        "failed": 0,
+        "skipped": 20849,
+        "unfinished": 0,
+        "alerts": 94,
+        "duplicates": 0,
+        "backpressure": 12454,
+        "busy": 8395,
+        "ipc_us": {
+          "p50": 932,
+          "p95": 1438,
+          "p99": 1842
+        },
+        "connected_flows": 21302,
+        "partial": 6206,
+        "not_evaluated": 8614,
+        "complete": 6482
+      },
+      "labeled": {
+        "BENIGN": {
+          "total": 743,
+          "complete": 249,
+          "not_evaluated": 425,
+          "partial": 69,
+          "observed_alerts": 0
+        },
+        "DDoS": {
+          "total": 1611,
+          "complete": 854,
+          "not_evaluated": 757,
+          "partial": 0,
+          "observed_alerts": 0
+        }
+      }
+    }
+  }
+}

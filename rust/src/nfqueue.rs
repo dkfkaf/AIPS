@@ -80,7 +80,7 @@ unsafe extern "C" {
     ) -> c_int;
 }
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize)]
 pub struct QueueStats {
     pub callbacks: u64,
     pub valid_ids: u64,
@@ -88,6 +88,8 @@ pub struct QueueStats {
     pub accepted: u64,
     pub dropped: u64,
     pub failed: u64,
+    // Reported separately as fallback_drop_packets in the run summary.
+    #[serde(skip)]
     pub fallback_drops: u64,
     pub missing_ids: u64,
     pub processing_errors: u64,
@@ -356,6 +358,17 @@ impl NfqueueSource {
         mut stop: impl FnMut() -> Option<LiveStopReason>,
         limit: Option<u64>,
     ) -> Fallible<LiveStopReason> {
+        self.run_with_tick(state, inspect, after, |_| stop(), limit)
+    }
+
+    pub fn run_with_tick<T>(
+        &mut self,
+        state: &mut T,
+        inspect: impl FnMut(&mut T, PacketEnvelope<'_>) -> Fallible<PacketResult>,
+        after: impl FnMut(&mut T, Option<&PacketResult>, &InlineReceipt) -> Fallible<()>,
+        mut stop: impl FnMut(&mut T) -> Option<LiveStopReason>,
+        limit: Option<u64>,
+    ) -> Fallible<LiveStopReason> {
         let handle = self
             .handle
             .filter(|_| !self.ran && limit != Some(0))
@@ -374,7 +387,7 @@ impl NfqueueSource {
             if self.state.fatal {
                 return Err(NfqueueError::VerdictFailed.into());
             }
-            if let Some(reason) = stop() {
+            if let Some(reason) = stop(callbacks.state) {
                 return Ok(reason);
             }
             if limit.is_some_and(|limit| self.state.counters.valid_ids >= limit) {

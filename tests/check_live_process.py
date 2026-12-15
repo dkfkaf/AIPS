@@ -28,6 +28,9 @@ def main():
     if not parent_ns or parent_ns == os.readlink("/proc/self/ns/net"):
         raise RuntimeError("Run in a fresh netns; host changes forbidden")
     binary = str(pathlib.Path(sys.argv[1]).resolve())
+    check_ai = sys.argv[-1] == "--check-ai"
+    if check_ai:
+        sys.argv.pop()
     fixtures = pathlib.Path(sys.argv[2]).resolve()
     rules = str(pathlib.Path(sys.argv[3]).resolve())
     subprocess.run(["ip", "link", "add", "a6cap", "type", "veth", "peer", "name", "a6send"], check=True)
@@ -119,6 +122,26 @@ def main():
         with pathlib.Path(sys.argv[4]).open("xb") as trace:
             trace.write(output)
     cases.append("packet_limit_full_pipeline")
+
+    if check_ai:
+        for slow in (False, True):
+            with tempfile.TemporaryDirectory() as tmp, socket.socket(socket.AF_UNIX) as peer:
+                address = os.path.join(tmp, "ai.sock")
+                if slow:
+                    peer.bind(address)
+                    os.chmod(address, 0o600)
+                    peer.listen()
+                process = start(["--packet-count", "10", "--log", "-", "--ai-mode", "shadow",
+                                 "--ai-socket", address])
+                ready(process)
+                send()
+                output, diagnostic = finish(process)
+                assert process.returncode == 0, diagnostic
+                rows, stats = check_stats(output, "packet_limit")
+                assert stats["simulated_drop_packets"] == 3 and stats["detections"] == 2
+                assert any(r["event_type"] == "ai_error" and
+                           r["reason"] == ("timeout" if slow else "unavailable") for r in rows)
+                cases.append("live_ai_timeout" if slow else "live_ai_absent")
 
     for number, reason in ((signal.SIGINT, "sigint"), (signal.SIGTERM, "sigterm")):
         process = start(["--log", "-"])

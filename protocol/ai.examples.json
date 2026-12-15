@@ -1,0 +1,50 @@
+{
+  "request": {
+    "schema_version": "1.0",
+    "request_id": "req-00000000000000010000000000000001",
+    "flow_id": "flow-42",
+    "snapshot_id": 3,
+    "feature_schema": "flow-v1",
+    "captured_at_ms": 1793000000123,
+    "protocol": "tcp",
+    "features": {
+      "duration_ms": 2100,
+      "fwd_packets": 10,
+      "bwd_packets": 6,
+      "fwd_bytes": 5420,
+      "bwd_bytes": 3100,
+      "fwd_pkt_len_mean": 542,
+      "bwd_pkt_len_mean": 516.6667,
+      "fwd_iat_mean_ms": 210,
+      "bwd_iat_mean_ms": 350,
+      "syn_count": 1,
+      "ack_count": 12,
+      "fin_count": 0,
+      "rst_count": 0,
+      "psh_count": 5,
+      "packets_per_second": 7.619,
+      "bytes_per_second": 4057.143
+    }
+  },
+  "ok": {
+    "schema_version": "1.0",
+    "request_id": "req-00000000000000010000000000000001",
+    "flow_id": "flow-42",
+    "snapshot_id": 3,
+    "feature_schema": "flow-v1",
+    "status": "ok",
+    "model_version": "lightgbm-flow-v1-b5-1",
+    "score": 0.9758000793033347,
+    "threshold": 0.9758000793033347,
+    "suspicious": true
+  },
+  "error": {
+    "schema_version": "1.0",
+    "request_id": "req-00000000000000010000000000000001",
+    "flow_id": "flow-42",
+    "snapshot_id": 3,
+    "feature_schema": "flow-v1",
+    "status": "error",
+    "error_code": "unavailable"
+  }
+}

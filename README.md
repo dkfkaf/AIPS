@@ -2,9 +2,19 @@
 
 Rust로 작성한 경량 IDS·IPS 엔진과 Python 보조 탐지기로 구성한 교육·연구용 프로젝트다. Suricata에서 영감을 얻은 독립 구현이다.
 
+**[E2·E3 · 검토용 로그와 TCP 메모리](docs/e23-review.md)** · GUI에서 PCAP을 새로 열 때 적용한다.
+
+**[E1 · Suricata 로그 처리와 Flow 관리](docs/e1-logging-flow.md)** · 출력 종류별 용량과 연결 추적·TCP 메모리 한도의 영향을 금요일 캡처 2개로 검증했다.
+
+**[E0 · Suricata 오프라인 비교](docs/e0-comparison.md)** · 기존 6개 구간의 동일 룰 경고, ET Open 경고, 상세 출력 제외 처리량과 메모리를 비교했다.
+
+**경고 검토 GUI** · Windows에서 [AIPS.cmd](AIPS.cmd)를 더블클릭한다. 이 PC에서는 WSLg를 통해 Rust 데스크톱 창이 열린다. 로컬 웹 서버와 Python 없이 기존 JSONL, PCAP·PCAPNG, 준비한 구간별 결과를 열고 원본 경고와 판정을 확인하며 검토 결과를 저장한다. D0~D4는 AI 없이 동작한다. [사용법과 검증 결과](docs/d4-review.md) · [구조와 평가 방법](docs/alert-triage.md) · [작업 계획](IMPLEMENTATION_PLAN.md#d단계)
+
 기본 실행 파일은 Rust로 빌드하는 `miniips`다. PCAP·PCAPNG 파일 분석, 라이브 IDS, 격리 네트워크의 NFQUEUE 인라인 IPS를 지원한다. C++ 소스와 CMake 빌드는 이전 동작과 성능을 재현하는 비교 기준으로 보관한다. [Rust 전환 계획](docs/superpowers/plans/2026-12-04-rust-engine-migration.md) · [IPS 검증 가이드](docs/ips-test-guide.md)
 
-AI 작업에서는 LightGBM으로 독립 경고 추론을 검증했다. Rust 엔진 자체 테스트 결과를 확인한 뒤 C0에서 Rust와 Python 사이의 인터페이스 계약을 정한다. [LightGBM 검증 결과](docs/b5-standalone-inference.md) · [C0 인터페이스 계약](IMPLEMENTATION_PLAN.md#c0--인터페이스-계약-고정)
+Rust 릴리스는 WSL에서 오프라인, 격리 라이브 IDS, 실제 NFQUEUE 판정을 검증했다. 선택적으로 연결 통계 16개를 [Python 추론 서버](docs/c1-ai-server.md)에 보내 LightGBM의 점수와 경고를 기록한다. 기본값은 `--ai-mode off`이며 패킷 허용·차단은 룰이 결정한다. [C2~C4 실행법과 평가 결과](docs/c2-c4-integration.md) · [Rust 검증 기록](docs/test-plan.md) · [독립 추론](docs/b5-standalone-inference.md) · [DDoS 추가 실험](docs/ddos-timing.md) · [통신 규격](docs/c0-ai-protocol.md)
+
+[Rust·AI 성능 벤치마크](docs/rust-ai-benchmark.md)에서 출력 없는 엔진, JSONL 기록, AI 연동의 처리량과 응답 시간을 비교할 수 있다.
 
 ## Linux 개발 의존성
 
@@ -80,6 +90,6 @@ bash tools/verify-rust-release.sh
 - [기능 명세](PROJECT_SPEC.md), [구현 계획](IMPLEMENTATION_PLAN.md), [작업 규칙](AGENTS.md), [코드 규칙](CODING_STYLE.md)
 - [Rust 전환과 C++ 대조 기록](docs/superpowers/plans/2026-12-04-rust-engine-migration.md), [전체 검증 기록](docs/test-plan.md), [알려진 한계](docs/known-limitations.md)
 - [Rust·C++ Release 처리량과 메모리 비교](docs/rust-engine-performance-2026-12-05.md)
-- [Flow 관찰 계약](docs/flow-observation.md), [테스트 입력 설명](tests/fixtures/README.md), [설계 결정](docs/design-decisions.md)
+- [Flow 관찰 계약](docs/flow-observation.md), [Rust 엔진 오류별 점검](docs/rust-engine-troubleshooting.md), [테스트 입력 설명](tests/fixtures/README.md), [설계 결정](docs/design-decisions.md)
 - [C++ A8 검증](docs/a8-validation-2026-11-09.json), [당시 자체 테스트 결과](docs/user-tests-2026-11-09.md), [WSL 복구 후 실행 기록](docs/a0-validation-2026-11-05-linux.json)
 - [데이터 검증](docs/b0-real-validation-2026-11-26.md), [16개 Flow 특징](docs/b1-offline-features.md), [후보 모델 비교](docs/b4-model-selection.md), [LightGBM 독립 추론](docs/b5-standalone-inference.md)

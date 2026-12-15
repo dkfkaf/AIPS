@@ -118,8 +118,8 @@ in_netns=("${privileged[@]}" env -u PYTHONOPTIMIZE
 
 printf '\n== Live IDS in a fresh network namespace ==\n'
 "${in_netns[@]}" tests/check_live_process.py \
-    "$network_inputs/miniips" "$fixtures" "$network_inputs/a5-demo.json"
+    "$network_inputs/miniips" "$fixtures" "$network_inputs/a5-demo.json" --check-ai
 
 printf '\n== Inline NFQUEUE in a fresh network namespace ==\n'
 "${in_netns[@]}" tests/check_inline_process.py \
-    "$network_inputs/miniips" "$network_inputs/a7-demo.json" "$nft_path"
+    "$network_inputs/miniips" "$network_inputs/a7-demo.json" "$nft_path" --check-ai

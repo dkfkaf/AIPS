@@ -46,22 +46,16 @@ fn source_endpoint(packet: &ParsedPacket<'_>) -> FlowEndpoint {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, enum_map::Enum)]
-pub enum FlowDirection {
-    Forward,
-    Backward,
-}
-
-impl FlowDirection {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Forward => "fwd",
-            Self::Backward => "bwd",
-        }
+string_enum! {
+    #[derive(Clone, Copy, Debug, Eq, PartialEq, enum_map::Enum)]
+    pub enum FlowDirection {
+        Forward => "fwd",
+        Backward => "bwd",
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum TcpFlowState {
     Observed,
     SynSeen,
@@ -71,17 +65,23 @@ pub enum TcpFlowState {
     Reset,
 }
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Serialize)]
 pub struct FlowDirectionStats {
     pub packets: u64,
     pub bytes: u64,
     pub iat_sum_us: u64,
     pub iat_samples: u64,
+    #[serde(skip)]
     pub last_seen_us: Option<i64>,
+    #[serde(rename = "syn")]
     pub syn_count: u64,
+    #[serde(rename = "ack")]
     pub ack_count: u64,
+    #[serde(rename = "fin")]
     pub fin_count: u64,
+    #[serde(rename = "rst")]
     pub rst_count: u64,
+    #[serde(rename = "psh")]
     pub psh_count: u64,
 }
 
@@ -98,11 +98,31 @@ pub struct FlowSnapshot {
     pub tcp_state: Option<TcpFlowState>,
 }
 
+impl FlowSnapshot {
+    fn direction_for(&self, source: FlowEndpoint) -> FlowDirection {
+        if source == self.first_source {
+            FlowDirection::Forward
+        } else {
+            FlowDirection::Backward
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FlowObservation {
     pub flow: FlowSnapshot,
     pub direction: FlowDirection,
     pub created: bool,
+}
+
+impl FlowObservation {
+    pub(crate) fn matches_packet(&self, packet: &ParsedPacket<'_>) -> bool {
+        let flow = &self.flow;
+        flow.flow_id != 0
+            && flow.key == make_flow_key(packet)
+            && [flow.key.low, flow.key.high].contains(&flow.first_source)
+            && self.direction == flow.direction_for(source_endpoint(packet))
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
@@ -132,7 +152,7 @@ impl Default for FlowTableConfig {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct FlowTableStats {
     pub created: u64,
     pub expired: u64,
@@ -208,11 +228,7 @@ impl FlowTable {
         let slot = match self.flows.entry(key) {
             MapEntry::Occupied(mut slot) => {
                 let mut updated = *slot.get();
-                let direction = if source == updated.snapshot.first_source {
-                    FlowDirection::Forward
-                } else {
-                    FlowDirection::Backward
-                };
+                let direction = updated.snapshot.direction_for(source);
                 // Replacing via the occupied entry moves it to the back after validation.
                 updated.update(packet, direction)?;
                 updated.last_activity_us = self.watermark_us;

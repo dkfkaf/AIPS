@@ -12,32 +12,24 @@ use crate::live::CaptureStats;
 use crate::nfqueue::{InlineReceipt, QueueStats, VerdictReason};
 use crate::packet::TransportProtocol;
 use crate::reassembly::ReassemblyIssue;
-use crate::rules::{DetectionAction, RuleAction};
+use crate::rules::DetectionAction;
 
 mod fields;
 mod writer;
 
-use fields::{FlowFields, ReassemblyWarningFields, issue_names};
+use fields::{FlowFields, ReassemblyWarningFields};
 pub use writer::{EventLogger, LogOpenError, LoggerStats, ignore_file_size_signal};
 
 const MAX_MESSAGE_BYTES: usize = 4_096;
 const FIRST_MICROS_OF_YEAR_10000: i64 = 253_402_300_800_000_000;
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum CaptureMode {
-    #[default]
-    Pcap,
-    Live,
-    Inline,
-}
-
-impl CaptureMode {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Pcap => "pcap",
-            Self::Live => "live",
-            Self::Inline => "inline",
-        }
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+    pub enum CaptureMode {
+        #[default]
+        Pcap => "pcap",
+        Live => "live",
+        Inline => "inline",
     }
 }
 
@@ -69,6 +61,34 @@ struct Context {
     enforced: bool,
 }
 
+impl Context {
+    fn new(mode: CaptureMode, captured_at_us: Option<i64>) -> Self {
+        Self {
+            mode,
+            captured_at_us,
+            ..Self::default()
+        }
+    }
+}
+
+impl EventLogger<'_> {
+    pub(crate) fn ai_event(
+        &mut self,
+        mode: CaptureMode,
+        now: Option<i64>,
+        flow_id: Option<u64>,
+        kind: &'static str,
+        action: &'static str,
+        fields: Value,
+    ) {
+        self.emit(|| {
+            let mut context = Context::new(mode, now);
+            context.flow_id = flow_id;
+            Event::new(kind, action, context, fields)
+        });
+    }
+}
+
 struct Event<'a> {
     kind: &'static str,
     action: &'static str,
@@ -88,6 +108,19 @@ impl Event<'_> {
             message: "",
             fields,
         }
+    }
+
+    fn with_verdict_fields(mut self, result: Option<&PacketResult>) -> Self {
+        let decision = result.and_then(|result| result.decision.as_ref());
+        self.fields["rules_enabled"] = json!(result.map(|result| result.rules_enabled));
+        self.fields["rule_matches_emitted"] =
+            json!(decision.map_or(0, |decision| decision.matches.len()));
+        self.fields["rule_matches_suppressed"] =
+            json!(decision.map_or(0, |decision| decision.suppressed));
+        self.fields["stream_window_available"] =
+            json!(decision.is_some_and(|decision| decision.stream_evaluated));
+        self.sid = decision.and_then(|decision| decision.terminal_sid);
+        self
     }
 }
 
@@ -155,22 +188,26 @@ fn line_for(event: Event<'_>, id: u64) -> Option<String> {
         }
     }
 
-    let mut encoded = serde_json::to_string(&row).ok()?;
-    if encoded.as_bytes().iter().any(|&byte| byte >= 0x7f) {
-        let mut ascii = String::with_capacity(encoded.len() + 1);
-        for ch in encoded.chars() {
-            if ch < '\u{7f}' {
-                ascii.push(ch);
-            } else {
-                for unit in ch.encode_utf16(&mut [0; 2]) {
-                    write!(ascii, "\\u{unit:04x}").ok()?;
-                }
-            }
-        }
-        encoded = ascii;
-    }
+    let mut encoded = to_ascii_json(&row).ok()?;
     encoded.push('\n');
     Some(encoded)
+}
+
+/// JSONL records and console rule messages use the same ASCII escapes, including DEL.
+pub fn to_ascii_json(value: &impl serde::Serialize) -> serde_json::Result<String> {
+    let encoded = serde_json::to_string(value)?;
+    if encoded.bytes().all(|byte| byte < 0x7f) {
+        return Ok(encoded);
+    }
+    let mut ascii = String::with_capacity(encoded.len() + 1);
+    for unit in encoded.encode_utf16() {
+        if unit < 0x7f {
+            ascii.push(char::from(unit as u8));
+        } else {
+            write!(ascii, "\\u{unit:04x}").expect("formatting a String cannot fail");
+        }
+    }
+    Ok(ascii)
 }
 
 fn flow_context(flow: &FlowSnapshot, captured_at_us: Option<i64>, mode: CaptureMode) -> Context {
@@ -180,22 +217,18 @@ fn flow_context(flow: &FlowSnapshot, captured_at_us: Option<i64>, mode: CaptureM
         flow.key.low
     };
     Context {
-        mode,
-        captured_at_us,
         flow_id: Some(flow.flow_id),
         source: Some(flow.first_source),
         destination: Some(destination),
         protocol: Some(flow.key.protocol),
-        ..Context::default()
+        ..Context::new(mode, captured_at_us)
     }
 }
 
 fn packet_context(result: &PacketResult, mode: CaptureMode) -> Context {
     let mut context = Context {
-        mode,
-        captured_at_us: Some(result.captured_at_us),
         packet_number: Some(result.packet_number),
-        ..Context::default()
+        ..Context::new(mode, Some(result.captured_at_us))
     };
     if let Some(packet) = &result.packet {
         context.source = Some(FlowEndpoint {
@@ -219,9 +252,12 @@ fn warning(
     logger: &mut EventLogger<'_>,
     context: Context,
     stream: &StreamSummary,
-    reason: &str,
+    reason: &'static str,
     resolved: bool,
 ) {
+    if !logger.sample(reason) {
+        return;
+    }
     logger.emit(|| {
         Event::new(
             "reassembly_warning",
@@ -248,6 +284,9 @@ fn end_flow(
             }
             warning(logger, oriented, stream, "final_incomplete", false);
         }
+    }
+    if logger.omit_for_review() {
+        return;
     }
     logger.emit(|| {
         let reason = match ended.reason {
@@ -300,11 +339,7 @@ pub fn publish_capture_error_in_mode(
 ) {
     publish_error(
         logger,
-        Context {
-            mode,
-            captured_at_us: watermark_us,
-            ..Context::default()
-        },
+        Context::new(mode, watermark_us),
         "capture",
         "read_or_processing_failed",
         message,
@@ -314,11 +349,7 @@ pub fn publish_capture_error_in_mode(
 pub fn publish_queue_close_error(logger: &mut EventLogger<'_>, watermark_us: Option<i64>) {
     publish_error(
         logger,
-        Context {
-            mode: CaptureMode::Inline,
-            captured_at_us: watermark_us,
-            ..Context::default()
-        },
+        Context::new(CaptureMode::Inline, watermark_us),
         "nfqueue",
         "close_failed",
         "NFQUEUE close failed.",
@@ -339,6 +370,9 @@ pub fn publish_packet_in_mode(
     }
     let context = packet_context(result, mode);
     if let Some(error) = result.parse_error {
+        if !logger.sample(error.as_str()) {
+            return;
+        }
         logger.emit(|| {
             Event::new(
                 "parse_error",
@@ -354,7 +388,7 @@ pub fn publish_packet_in_mode(
         return;
     }
     if let Some(flow) = &result.flow {
-        if flow.created {
+        if flow.created && !logger.omit_for_review() {
             logger.emit(|| {
                 Event::new(
                     "flow",
@@ -364,7 +398,7 @@ pub fn publish_packet_in_mode(
                 )
             });
         }
-    } else if result.packet.is_some() {
+    } else if result.packet.is_some() && logger.sample("capacity_exceeded") {
         publish_error(
             logger,
             context,
@@ -392,11 +426,10 @@ pub fn publish_packet_in_mode(
         return;
     };
     let decision = result.decision.as_ref();
+    let mut alerted = false;
     if let Some(decision) = decision {
-        for matched in &decision.matches {
-            if matched.action == RuleAction::Pass {
-                continue;
-            }
+        for matched in decision.detections() {
+            alerted = true;
             logger.emit(|| {
                 let mut event = Event::new(
                     "alert",
@@ -410,34 +443,29 @@ pub fn publish_packet_in_mode(
             });
         }
     }
-    if mode == CaptureMode::Inline {
+    let drop = decision.is_some_and(|decision| decision.action == DetectionAction::Drop);
+    if mode == CaptureMode::Inline || (!alerted && !drop && logger.omit_for_review()) {
         return;
     }
     logger.emit(|| {
-        let drop = decision.is_some_and(|decision| decision.action == DetectionAction::Drop);
         let sid = decision.and_then(|decision| decision.terminal_sid);
         let stream_scope = match (&result.reassembly, packet.protocol) {
             (Some(_), _) => "bounded_prefix",
             (None, TransportProtocol::Tcp) => "untracked",
             (None, TransportProtocol::Udp) => "not_tcp",
         };
-        let mut event = Event::new(
+        Event::new(
             "verdict",
             if drop { "drop" } else { "allow" },
             context,
             json!({
                 "reason": if result.rules_enabled { "rules" } else { "no_rules" },
-                "rules_enabled": result.rules_enabled,
                 "matched_action": sid.map(|_| if drop { "drop" } else { "pass" }),
-                "rule_matches_emitted": decision.map_or(0, |decision| decision.matches.len()),
-                "rule_matches_suppressed": decision.map_or(0, |decision| decision.suppressed),
-                "stream_window_available": decision.is_some_and(|decision| decision.stream_evaluated),
                 "stream_scope": stream_scope,
-                "stream_issues": result.reassembly.as_ref().map_or_else(Vec::new, |stream| issue_names(stream.issues)),
+                "stream_issues": result.reassembly.as_ref().map(|stream| stream.issues).unwrap_or_default(),
             }),
-        );
-        event.sid = sid;
-        event
+        )
+        .with_verdict_fields(Some(result))
     });
 }
 
@@ -449,35 +477,27 @@ pub fn publish_inline_verdict(
     queue_num: u32,
 ) {
     logger.emit(|| {
-        let context = Context {
-            mode: CaptureMode::Inline,
-            captured_at_us: Some(receipt.received_at_us),
-            enforced: receipt.attempted && receipt.sent,
-            ..result.map_or_else(Context::default, |result| {
-                packet_context(result, CaptureMode::Inline)
-            })
+        let mut context = match result {
+            Some(result) => packet_context(result, CaptureMode::Inline),
+            None => Context::new(CaptureMode::Inline, None),
         };
-        let decision = result.and_then(|result| result.decision.as_ref());
+        context.captured_at_us = Some(receipt.received_at_us);
+        context.enforced = receipt.attempted && receipt.sent;
+        let stream = result.and_then(|result| result.reassembly.as_ref());
         let status = match result {
             _ if receipt.fallback => "error",
             Some(result) if result.parse_error.is_some() => "unsupported",
-            None => "unknown",
-            Some(result)
-                if (result.packet.is_some() && result.flow.is_none())
-                    || result.reassembly.as_ref().is_some_and(|stream| !stream.issues.is_empty()) =>
-            {
-                "limited"
-            }
+            Some(result) if result.packet.is_some() && result.flow.is_none() => "limited",
+            Some(_) if stream.is_some_and(|stream| !stream.issues.is_empty()) => "limited",
             Some(_) => "parsed",
+            None => "unknown",
         };
-        let reason = if !receipt.sent {
-            "verdict_send_failed"
-        } else if receipt.reason == VerdictReason::Decision
-            && result.is_some_and(|result| !result.rules_enabled)
-        {
-            "no_rules"
-        } else {
-            receipt.reason.as_str()
+        let reason = match receipt.reason {
+            _ if !receipt.sent => "verdict_send_failed",
+            VerdictReason::Decision if result.is_some_and(|result| !result.rules_enabled) => {
+                "no_rules"
+            }
+            reason => reason.as_str(),
         };
         let mut event = Event::new(
             "verdict",
@@ -492,21 +512,18 @@ pub fn publish_inline_verdict(
                 "fallback": receipt.fallback,
                 "reason": reason,
                 "inspection_status": status,
-                "rules_enabled": result.map(|result| result.rules_enabled),
-                "rule_matches_emitted": decision.map_or(0, |decision| decision.matches.len()),
-                "rule_matches_suppressed": decision.map_or(0, |decision| decision.suppressed),
-                "stream_window_available": decision.is_some_and(|decision| decision.stream_evaluated),
             }),
-        );
-        if !receipt.fallback {
-            event.sid = decision.and_then(|decision| decision.terminal_sid);
+        )
+        .with_verdict_fields(result);
+        if receipt.fallback {
+            event.sid = None;
         }
         event
     });
 }
 
 pub fn publish_finish(logger: &mut EventLogger<'_>, result: &FinishResult) {
-    publish_run_finish(logger, result, RunPublication::Pcap);
+    publish_run_finish(logger, result, CaptureMode::Pcap, |_| {});
 }
 
 pub fn publish_live_finish(
@@ -514,7 +531,12 @@ pub fn publish_live_finish(
     result: &FinishResult,
     run: &LivePublication<'_>,
 ) {
-    publish_run_finish(logger, result, RunPublication::Live(run));
+    publish_run_finish(logger, result, CaptureMode::Live, |fields| {
+        fields["interface"] = json!(run.interface);
+        fields["run_complete"] = json!(run.run_complete);
+        fields["stop_reason"] = json!(run.stop_reason);
+        fields["capture_stats"] = capture_fields(run.capture);
+    });
 }
 
 pub fn publish_inline_finish(
@@ -522,30 +544,32 @@ pub fn publish_inline_finish(
     result: &FinishResult,
     run: &InlinePublication<'_>,
 ) {
-    publish_run_finish(logger, result, RunPublication::Inline(run));
-}
-
-enum RunPublication<'a> {
-    Pcap,
-    Live(&'a LivePublication<'a>),
-    Inline(&'a InlinePublication<'a>),
+    publish_run_finish(logger, result, CaptureMode::Inline, |fields| {
+        let queue = run.queue.copied().unwrap_or_default();
+        fields["queue_num"] = json!(run.queue_num);
+        fields["run_complete"] = json!(run.run_complete);
+        fields["stop_reason"] = json!(run.stop_reason);
+        fields["simulated_drop_packets"] = json!(0);
+        fields["logical_rule_drop_packets"] = json!(result.stats.rules.drops);
+        fields["actual_drop_packets"] = json!(queue.dropped);
+        fields["actual_accept_packets"] = json!(queue.accepted);
+        fields["fallback_drop_packets"] = json!(queue.fallback_drops);
+        fields["queue_stats"] = json!(queue);
+    });
 }
 
 fn publish_run_finish(
     logger: &mut EventLogger<'_>,
     result: &FinishResult,
-    run: RunPublication<'_>,
+    mode: CaptureMode,
+    add_mode_fields: impl FnOnce(&mut Value),
 ) {
-    let mode = match run {
-        RunPublication::Pcap => CaptureMode::Pcap,
-        RunPublication::Live(_) => CaptureMode::Live,
-        RunPublication::Inline(_) => CaptureMode::Inline,
-    };
     let stats = &result.stats;
     for flow in &result.flows {
         end_flow(logger, flow, stats.watermark_us, mode);
     }
     let logs = logger.stats();
+    let review = logger.is_review();
     logger.emit(|| {
         let mut fields = json!({
             "packets_total": stats.packets,
@@ -570,8 +594,6 @@ fn publish_run_finish(
             "rule_matches_suppressed": stats.rules.suppressed,
             "rule_matches_total": stats.rules.events_emitted + stats.rules.suppressed,
             "detections": stats.detections,
-            "simulated_drop_packets": stats.rules.drops,
-            "actual_drop_packets": 0,
             "capture_complete": stats.capture_complete,
             "log_status_at_emit": "ok",
             "log_events_attempted": logs.attempted + 1,
@@ -581,47 +603,18 @@ fn publish_run_finish(
             "log_io_errors": logs.io_errors,
             "alert_events_written": logs.alert_written,
         });
-        match run {
-            RunPublication::Pcap => {}
-            RunPublication::Live(run) => {
-                fields["interface"] = json!(run.interface);
-                fields["run_complete"] = json!(run.run_complete);
-                fields["stop_reason"] = json!(run.stop_reason);
-                fields["capture_stats"] = capture_fields(run.capture);
-            }
-            RunPublication::Inline(run) => {
-                let queue = run.queue.copied().unwrap_or_default();
-                fields["queue_num"] = json!(run.queue_num);
-                fields["run_complete"] = json!(run.run_complete);
-                fields["stop_reason"] = json!(run.stop_reason);
-                fields["simulated_drop_packets"] = json!(0);
-                fields["logical_rule_drop_packets"] = json!(stats.rules.drops);
-                fields["actual_drop_packets"] = json!(queue.dropped);
-                fields["actual_accept_packets"] = json!(queue.accepted);
-                fields["fallback_drop_packets"] = json!(queue.fallback_drops);
-                fields["queue_stats"] = json!({
-                    "callbacks": queue.callbacks,
-                    "valid_ids": queue.valid_ids,
-                    "attempts": queue.attempts,
-                    "accepted": queue.accepted,
-                    "dropped": queue.dropped,
-                    "failed": queue.failed,
-                    "missing_ids": queue.missing_ids,
-                    "processing_errors": queue.processing_errors,
-                    "receive_errors": queue.receive_errors,
-                    "overflow_errors": queue.overflow_errors,
-                    "close_errors": queue.close_errors,
-                });
-            }
+        if mode != CaptureMode::Inline {
+            fields["simulated_drop_packets"] = json!(stats.rules.drops);
+            fields["actual_drop_packets"] = json!(0);
         }
+        if review {
+            fields["flows_peak_active"] = json!(stats.flows_peak_active);
+        }
+        add_mode_fields(&mut fields);
         Event::new(
             "stats",
             "none",
-            Context {
-                mode,
-                captured_at_us: stats.watermark_us,
-                ..Context::default()
-            },
+            Context::new(mode, stats.watermark_us),
             fields,
         )
     });

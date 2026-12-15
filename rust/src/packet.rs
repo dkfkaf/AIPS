@@ -14,19 +14,12 @@ pub enum PacketLayer {
     Unsupported,
 }
 
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-#[repr(u8)]
-pub enum TransportProtocol {
-    Tcp = 6,
-    Udp = 17,
-}
-
-impl TransportProtocol {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Tcp => "tcp",
-            Self::Udp => "udp",
-        }
+string_enum! {
+    #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+    #[repr(u8)]
+    pub enum TransportProtocol {
+        Tcp = 6 => "tcp",
+        Udp = 17 => "udp",
     }
 }
 
@@ -62,48 +55,58 @@ pub struct ParsedPacket<'a> {
     pub payload: &'a [u8],
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ParseError {
-    UnsupportedLinkLayer,
-    InvalidCaptureLength,
-    TruncatedCapture,
-    TruncatedEthernet,
-    UnsupportedEtherType,
-    TruncatedIpv4Header,
-    InvalidIpv4Version,
-    InvalidIpv4HeaderLength,
-    InvalidIpv4TotalLength,
-    TruncatedIpv4Packet,
-    InvalidIpv4Flags,
-    Ipv4Fragment,
-    UnsupportedProtocol,
-    TruncatedTcpHeader,
-    InvalidTcpHeaderLength,
-    TruncatedUdpHeader,
-    InvalidUdpLength,
+pub(crate) enum PacketShapeError {
+    Metadata,
+    PayloadLength,
 }
 
-impl ParseError {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::UnsupportedLinkLayer => "unsupported_link_layer",
-            Self::InvalidCaptureLength => "invalid_capture_length",
-            Self::TruncatedCapture => "truncated_capture",
-            Self::TruncatedEthernet => "truncated_ethernet",
-            Self::UnsupportedEtherType => "unsupported_ether_type",
-            Self::TruncatedIpv4Header => "truncated_ipv4_header",
-            Self::InvalidIpv4Version => "invalid_ipv4_version",
-            Self::InvalidIpv4HeaderLength => "invalid_ipv4_header_length",
-            Self::InvalidIpv4TotalLength => "invalid_ipv4_total_length",
-            Self::TruncatedIpv4Packet => "truncated_ipv4_packet",
-            Self::InvalidIpv4Flags => "invalid_ipv4_flags",
-            Self::Ipv4Fragment => "ipv4_fragment",
-            Self::UnsupportedProtocol => "unsupported_protocol",
-            Self::TruncatedTcpHeader => "truncated_tcp_header",
-            Self::InvalidTcpHeaderLength => "invalid_tcp_header_length",
-            Self::TruncatedUdpHeader => "truncated_udp_header",
-            Self::InvalidUdpLength => "invalid_udp_length",
+impl ParsedPacket<'_> {
+    pub(crate) fn validate_shape(&self) -> Result<(), PacketShapeError> {
+        let valid_transport = match self.protocol {
+            TransportProtocol::Tcp => {
+                self.tcp.is_some() && valid_ipv4_or_tcp_header_length(self.transport_header_bytes)
+            }
+            TransportProtocol::Udp => self.tcp.is_none() && self.transport_header_bytes == 8,
+        };
+        if self.captured_at_us < 0
+            || !valid_ipv4_or_tcp_header_length(self.ip_header_bytes)
+            || !valid_transport
+        {
+            return Err(PacketShapeError::Metadata);
         }
+
+        let headers = self.ip_header_bytes + self.transport_header_bytes;
+        if usize::from(self.ip_total_length).checked_sub(headers) != Some(self.payload.len()) {
+            return Err(PacketShapeError::PayloadLength);
+        }
+        Ok(())
+    }
+}
+
+fn valid_ipv4_or_tcp_header_length(bytes: usize) -> bool {
+    (20..=60).contains(&bytes) && bytes.is_multiple_of(4)
+}
+
+string_enum! {
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum ParseError {
+        UnsupportedLinkLayer => "unsupported_link_layer",
+        InvalidCaptureLength => "invalid_capture_length",
+        TruncatedCapture => "truncated_capture",
+        TruncatedEthernet => "truncated_ethernet",
+        UnsupportedEtherType => "unsupported_ether_type",
+        TruncatedIpv4Header => "truncated_ipv4_header",
+        InvalidIpv4Version => "invalid_ipv4_version",
+        InvalidIpv4HeaderLength => "invalid_ipv4_header_length",
+        InvalidIpv4TotalLength => "invalid_ipv4_total_length",
+        TruncatedIpv4Packet => "truncated_ipv4_packet",
+        InvalidIpv4Flags => "invalid_ipv4_flags",
+        Ipv4Fragment => "ipv4_fragment",
+        UnsupportedProtocol => "unsupported_protocol",
+        TruncatedTcpHeader => "truncated_tcp_header",
+        InvalidTcpHeaderLength => "invalid_tcp_header_length",
+        TruncatedUdpHeader => "truncated_udp_header",
+        InvalidUdpLength => "invalid_udp_length",
     }
 }
 

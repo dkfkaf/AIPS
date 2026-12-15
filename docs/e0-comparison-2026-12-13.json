@@ -1,0 +1,1541 @@
+{
+  "setup": {
+    "version": "This is Suricata version 7.0.3 RELEASE",
+    "sha256": {
+      "suricata": "5adbb1e2cabdb8ac8fe45776489f785ce72daa5ca238442e577bcaba3982437e",
+      "suricata.rules": "1c36031c912b0b6908f5487aeb32f5bb8f1a2821bdac8b313ff238d4afe1e77a",
+      "classification.config": "fc9dced0ac8533fd83d8bb044c5142fb6a7c2d38a60bcc1ee97bfbffcb709d31",
+      "offline.yaml": "d9f173550e8d1bd9ff57a401ef4718d72929c94730d98d9173b4d94a3b489195",
+      "d1.rules": "5be395458e4327e18cb6af79cef23f6dad2b2d2e8c09f21199bae0feb48e034e",
+      "miniips": "0ac00204594afea732be0f59583be5b93a4750c3347da8a94aa48f248bbd68c5",
+      "bench_engine": "8b50981f762dfa76d1f2c7e37b503ed29b060728b1d9549906eeb31ef844fdf2",
+      "d1-review.json": "4c07ee5d234b3ce01bd94ed57cf0c7ab088195f81816c4595d48c420e384c549"
+    },
+    "trials": 1
+  },
+  "captures": {
+    "train-benign": {
+      "frames": 1240437,
+      "skipped": 1212,
+      "sha256": "8bfe5fb9450bc43faca1cadb86df47113d89dff7a79846aad25c90f0b09ca2bb",
+      "scores": {
+        "aips9": {
+          "raw": 776,
+          "tp": 0,
+          "fp": 50,
+          "fn": 0,
+          "tn": 1419,
+          "unknown_label_alerts": 725,
+          "by_sid": {
+            "9103": {
+              "alerts": 4,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 4,
+              "category": "D1"
+            },
+            "9105": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "D1"
+            },
+            "9106": {
+              "alerts": 372,
+              "attack": 0,
+              "benign": 50,
+              "unknown": 321,
+              "category": "D1"
+            },
+            "9107": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": "D1"
+            },
+            "9108": {
+              "alerts": 327,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 327,
+              "category": "D1"
+            },
+            "9109": {
+              "alerts": 70,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 70,
+              "category": "D1"
+            }
+          }
+        },
+        "suri9": {
+          "raw": 776,
+          "tp": 0,
+          "fp": 50,
+          "fn": 0,
+          "tn": 1419,
+          "unknown_label_alerts": 725,
+          "by_sid": {
+            "9103": {
+              "alerts": 4,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 4,
+              "category": ""
+            },
+            "9105": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": ""
+            },
+            "9106": {
+              "alerts": 372,
+              "attack": 0,
+              "benign": 50,
+              "unknown": 321,
+              "category": ""
+            },
+            "9107": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": ""
+            },
+            "9108": {
+              "alerts": 327,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 327,
+              "category": ""
+            },
+            "9109": {
+              "alerts": 70,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 70,
+              "category": ""
+            }
+          }
+        },
+        "etopen": {
+          "raw": 49,
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 1467,
+          "unknown_label_alerts": 47,
+          "by_sid": {
+            "2019401": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 2,
+              "unknown": 0,
+              "category": "Potentially Bad Traffic"
+            },
+            "2025275": {
+              "alerts": 3,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 3,
+              "category": "Misc activity"
+            },
+            "2027390": {
+              "alerts": 44,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 44,
+              "category": "Misc activity"
+            }
+          }
+        }
+      },
+      "mapping_gaps": {
+        "suri9": {
+          "no_reference_label": 725
+        },
+        "etopen": {
+          "no_reference_label": 47
+        }
+      },
+      "process": {
+        "aips9": {
+          "seconds": 43.951999,
+          "cpu_seconds": 32.7,
+          "cpu_percent": 74.4,
+          "peak_rss_kib": 112080,
+          "alerts": 776,
+          "rejected": 0,
+          "log_bytes": 1184407118,
+          "fps": 28223
+        },
+        "suri9": {
+          "seconds": 2.279502,
+          "cpu_seconds": 2.31,
+          "cpu_percent": 101.34,
+          "peak_rss_kib": 79036,
+          "rules_loaded": 9,
+          "play_seconds": 1.956,
+          "alerts": 776,
+          "queue_overflow": 0,
+          "log_bytes": 491841,
+          "fps": 544170
+        },
+        "etopen": {
+          "seconds": 78.73727,
+          "cpu_seconds": 66.86,
+          "cpu_percent": 84.92,
+          "peak_rss_kib": 564784,
+          "rules_loaded": 53356,
+          "play_seconds": 17.231,
+          "alerts": 49,
+          "queue_overflow": 0,
+          "log_bytes": 90948,
+          "fps": 15754
+        }
+      },
+      "same_packet_sid": 776,
+      "aips_only": 0,
+      "suri_only": 0
+    },
+    "train-goldeneye": {
+      "frames": 249681,
+      "skipped": 900,
+      "sha256": "ef3ba0cc2d3ce4244740a93270d62d57cdaca8319c327a348f23619bdb584758",
+      "scores": {
+        "aips9": {
+          "raw": 4863,
+          "tp": 521,
+          "fp": 8,
+          "fn": 0,
+          "tn": 253,
+          "unknown_label_alerts": 3919,
+          "by_sid": {
+            "9106": {
+              "alerts": 418,
+              "attack": 0,
+              "benign": 8,
+              "unknown": 410,
+              "category": "D1"
+            },
+            "9107": {
+              "alerts": 4445,
+              "attack": 521,
+              "benign": 0,
+              "unknown": 3509,
+              "category": "D1"
+            }
+          }
+        },
+        "suri9": {
+          "raw": 4863,
+          "tp": 521,
+          "fp": 8,
+          "fn": 0,
+          "tn": 253,
+          "unknown_label_alerts": 3919,
+          "by_sid": {
+            "9106": {
+              "alerts": 418,
+              "attack": 0,
+              "benign": 8,
+              "unknown": 410,
+              "category": ""
+            },
+            "9107": {
+              "alerts": 4445,
+              "attack": 521,
+              "benign": 0,
+              "unknown": 3509,
+              "category": ""
+            }
+          }
+        },
+        "etopen": {
+          "raw": 19,
+          "tp": 0,
+          "fp": 0,
+          "fn": 521,
+          "tn": 261,
+          "unknown_label_alerts": 19,
+          "by_sid": {
+            "2027863": {
+              "alerts": 14,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 14,
+              "category": "Potentially Bad Traffic"
+            },
+            "2029340": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": "Potentially Bad Traffic"
+            },
+            "2067085": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "Misc activity"
+            },
+            "2067086": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "Misc activity"
+            },
+            "2067087": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "Misc activity"
+            }
+          }
+        }
+      },
+      "mapping_gaps": {
+        "suri9": {
+          "no_reference_label": 3919
+        },
+        "etopen": {
+          "no_reference_label": 19
+        }
+      },
+      "process": {
+        "aips9": {
+          "seconds": 4.552619,
+          "cpu_seconds": 4.36,
+          "cpu_percent": 95.77,
+          "peak_rss_kib": 140660,
+          "alerts": 4863,
+          "rejected": 0,
+          "log_bytes": 227887842,
+          "fps": 54843
+        },
+        "suri9": {
+          "seconds": 0.770309,
+          "cpu_seconds": 0.7,
+          "cpu_percent": 90.87,
+          "peak_rss_kib": 120688,
+          "rules_loaded": 9,
+          "play_seconds": 0.604,
+          "alerts": 4863,
+          "queue_overflow": 0,
+          "log_bytes": 2830763,
+          "fps": 324131
+        },
+        "etopen": {
+          "seconds": 35.825616,
+          "cpu_seconds": 35.31,
+          "cpu_percent": 98.56,
+          "peak_rss_kib": 605100,
+          "rules_loaded": 53356,
+          "play_seconds": 4.245,
+          "alerts": 19,
+          "queue_overflow": 0,
+          "log_bytes": 28387,
+          "fps": 6969
+        }
+      },
+      "same_packet_sid": 4863,
+      "aips_only": 0,
+      "suri_only": 0
+    },
+    "validation-benign": {
+      "frames": 108250,
+      "skipped": 2320,
+      "sha256": "4470d076cd251b40f32c7380f15ebca63f480e599a1490af98a457d054a8d02e",
+      "scores": {
+        "aips9": {
+          "raw": 320,
+          "tp": 0,
+          "fp": 12,
+          "fn": 0,
+          "tn": 374,
+          "unknown_label_alerts": 286,
+          "by_sid": {
+            "9105": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "D1"
+            },
+            "9106": {
+              "alerts": 269,
+              "attack": 0,
+              "benign": 11,
+              "unknown": 251,
+              "category": "D1"
+            },
+            "9107": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": "D1"
+            },
+            "9108": {
+              "alerts": 35,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 20,
+              "category": "D1"
+            },
+            "9109": {
+              "alerts": 13,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 12,
+              "category": "D1"
+            }
+          }
+        },
+        "suri9": {
+          "raw": 320,
+          "tp": 0,
+          "fp": 12,
+          "fn": 0,
+          "tn": 374,
+          "unknown_label_alerts": 286,
+          "by_sid": {
+            "9105": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": ""
+            },
+            "9106": {
+              "alerts": 269,
+              "attack": 0,
+              "benign": 11,
+              "unknown": 251,
+              "category": ""
+            },
+            "9107": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": ""
+            },
+            "9108": {
+              "alerts": 35,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 20,
+              "category": ""
+            },
+            "9109": {
+              "alerts": 13,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 12,
+              "category": ""
+            }
+          }
+        },
+        "etopen": {
+          "raw": 29,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 386,
+          "unknown_label_alerts": 29,
+          "by_sid": {
+            "2016360": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "Misc activity"
+            },
+            "2019401": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": "Potentially Bad Traffic"
+            },
+            "2025275": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": "Misc activity"
+            },
+            "2027390": {
+              "alerts": 16,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 16,
+              "category": "Misc activity"
+            },
+            "2027863": {
+              "alerts": 8,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 8,
+              "category": "Potentially Bad Traffic"
+            }
+          }
+        }
+      },
+      "mapping_gaps": {
+        "suri9": {
+          "no_reference_label": 286
+        },
+        "etopen": {
+          "no_reference_label": 29
+        }
+      },
+      "process": {
+        "aips9": {
+          "seconds": 1.351195,
+          "cpu_seconds": 1.23,
+          "cpu_percent": 91.03,
+          "peak_rss_kib": 87824,
+          "alerts": 320,
+          "rejected": 0,
+          "log_bytes": 92693049,
+          "fps": 80114
+        },
+        "suri9": {
+          "seconds": 0.36648,
+          "cpu_seconds": 0.31,
+          "cpu_percent": 84.59,
+          "peak_rss_kib": 77168,
+          "rules_loaded": 9,
+          "play_seconds": 0.227,
+          "alerts": 320,
+          "queue_overflow": 0,
+          "log_bytes": 209629,
+          "fps": 295378
+        },
+        "etopen": {
+          "seconds": 37.138478,
+          "cpu_seconds": 35.25,
+          "cpu_percent": 94.92,
+          "peak_rss_kib": 570500,
+          "rules_loaded": 53356,
+          "play_seconds": 0.907,
+          "alerts": 29,
+          "queue_overflow": 0,
+          "log_bytes": 44896,
+          "fps": 2915
+        }
+      },
+      "same_packet_sid": 320,
+      "aips_only": 0,
+      "suri_only": 0
+    },
+    "validation-web-brute-force": {
+      "frames": 196054,
+      "skipped": 3017,
+      "sha256": "4cfc7bbcf1899a4b172d45a7f241cff265d35a76cdbce93abe2a53baa0067271",
+      "scores": {
+        "aips9": {
+          "raw": 1249,
+          "tp": 19,
+          "fp": 136,
+          "fn": 0,
+          "tn": 7175,
+          "unknown_label_alerts": 593,
+          "by_sid": {
+            "9103": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 0,
+              "category": "D1"
+            },
+            "9105": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 0,
+              "category": "D1"
+            },
+            "9106": {
+              "alerts": 1239,
+              "attack": 19,
+              "benign": 128,
+              "unknown": 591,
+              "category": "D1"
+            },
+            "9107": {
+              "alerts": 6,
+              "attack": 0,
+              "benign": 4,
+              "unknown": 2,
+              "category": "D1"
+            },
+            "9108": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 2,
+              "unknown": 0,
+              "category": "D1"
+            }
+          }
+        },
+        "suri9": {
+          "raw": 1249,
+          "tp": 19,
+          "fp": 136,
+          "fn": 0,
+          "tn": 7175,
+          "unknown_label_alerts": 593,
+          "by_sid": {
+            "9103": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 0,
+              "category": ""
+            },
+            "9105": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 0,
+              "category": ""
+            },
+            "9106": {
+              "alerts": 1239,
+              "attack": 19,
+              "benign": 128,
+              "unknown": 591,
+              "category": ""
+            },
+            "9107": {
+              "alerts": 6,
+              "attack": 0,
+              "benign": 4,
+              "unknown": 2,
+              "category": ""
+            },
+            "9108": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 2,
+              "unknown": 0,
+              "category": ""
+            }
+          }
+        },
+        "etopen": {
+          "raw": 229,
+          "tp": 0,
+          "fp": 41,
+          "fn": 19,
+          "tn": 7270,
+          "unknown_label_alerts": 21,
+          "by_sid": {
+            "2013504": {
+              "alerts": 151,
+              "attack": 0,
+              "benign": 8,
+              "unknown": 0,
+              "category": "Not Suspicious Traffic"
+            },
+            "2025275": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 0,
+              "category": "Misc activity"
+            },
+            "2027390": {
+              "alerts": 4,
+              "attack": 0,
+              "benign": 3,
+              "unknown": 0,
+              "category": "Misc activity"
+            },
+            "2027757": {
+              "alerts": 17,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 17,
+              "category": "Potentially Bad Traffic"
+            },
+            "2027863": {
+              "alerts": 24,
+              "attack": 0,
+              "benign": 11,
+              "unknown": 0,
+              "category": "Potentially Bad Traffic"
+            },
+            "2029340": {
+              "alerts": 10,
+              "attack": 0,
+              "benign": 8,
+              "unknown": 2,
+              "category": "Potentially Bad Traffic"
+            },
+            "2033077": {
+              "alerts": 12,
+              "attack": 0,
+              "benign": 6,
+              "unknown": 0,
+              "category": "Misc activity"
+            },
+            "2033078": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "Misc activity"
+            },
+            "2063117": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 2,
+              "unknown": 0,
+              "category": "Misc activity"
+            },
+            "2067085": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 0,
+              "category": "Misc activity"
+            },
+            "2067086": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 0,
+              "category": "Misc activity"
+            },
+            "2067087": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 0,
+              "category": "Misc activity"
+            },
+            "2071571": {
+              "alerts": 3,
+              "attack": 0,
+              "benign": 2,
+              "unknown": 0,
+              "category": "Misc activity"
+            },
+            "2403400": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "Misc Attack"
+            }
+          }
+        }
+      },
+      "mapping_gaps": {
+        "suri9": {
+          "no_reference_label": 593
+        },
+        "etopen": {
+          "no_reference_label": 21
+        }
+      },
+      "process": {
+        "aips9": {
+          "seconds": 3.107658,
+          "cpu_seconds": 2.84,
+          "cpu_percent": 91.39,
+          "peak_rss_kib": 113076,
+          "alerts": 1249,
+          "rejected": 0,
+          "log_bytes": 159754268,
+          "fps": 63087
+        },
+        "suri9": {
+          "seconds": 0.767958,
+          "cpu_seconds": 0.74,
+          "cpu_percent": 96.36,
+          "peak_rss_kib": 99820,
+          "rules_loaded": 9,
+          "play_seconds": 0.633,
+          "alerts": 1249,
+          "queue_overflow": 0,
+          "log_bytes": 783895,
+          "fps": 255293
+        },
+        "etopen": {
+          "seconds": 35.921103,
+          "cpu_seconds": 35.55,
+          "cpu_percent": 98.97,
+          "peak_rss_kib": 577760,
+          "rules_loaded": 53356,
+          "play_seconds": 3.027,
+          "alerts": 229,
+          "queue_overflow": 0,
+          "log_bytes": 259322,
+          "fps": 5458
+        }
+      },
+      "same_packet_sid": 1249,
+      "aips_only": 0,
+      "suri_only": 0
+    },
+    "test-benign": {
+      "frames": 159651,
+      "skipped": 2426,
+      "sha256": "86a9547bdb1c8a816702663aec44879fada0df8953442fc79c6108adb0361b73",
+      "scores": {
+        "aips9": {
+          "raw": 306,
+          "tp": 0,
+          "fp": 66,
+          "fn": 0,
+          "tn": 1426,
+          "unknown_label_alerts": 222,
+          "by_sid": {
+            "9103": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "D1"
+            },
+            "9105": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "D1"
+            },
+            "9106": {
+              "alerts": 260,
+              "attack": 0,
+              "benign": 64,
+              "unknown": 178,
+              "category": "D1"
+            },
+            "9107": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 1,
+              "category": "D1"
+            },
+            "9108": {
+              "alerts": 25,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 25,
+              "category": "D1"
+            },
+            "9109": {
+              "alerts": 17,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 16,
+              "category": "D1"
+            }
+          }
+        },
+        "suri9": {
+          "raw": 306,
+          "tp": 0,
+          "fp": 66,
+          "fn": 0,
+          "tn": 1426,
+          "unknown_label_alerts": 222,
+          "by_sid": {
+            "9103": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": ""
+            },
+            "9105": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": ""
+            },
+            "9106": {
+              "alerts": 260,
+              "attack": 0,
+              "benign": 64,
+              "unknown": 178,
+              "category": ""
+            },
+            "9107": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 1,
+              "category": ""
+            },
+            "9108": {
+              "alerts": 25,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 25,
+              "category": ""
+            },
+            "9109": {
+              "alerts": 17,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 16,
+              "category": ""
+            }
+          }
+        },
+        "etopen": {
+          "raw": 72,
+          "tp": 0,
+          "fp": 5,
+          "fn": 0,
+          "tn": 1487,
+          "unknown_label_alerts": 63,
+          "by_sid": {
+            "2013504": {
+              "alerts": 48,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 48,
+              "category": "Not Suspicious Traffic"
+            },
+            "2019401": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": "Potentially Bad Traffic"
+            },
+            "2025275": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 1,
+              "unknown": 1,
+              "category": "Misc activity"
+            },
+            "2027390": {
+              "alerts": 12,
+              "attack": 0,
+              "benign": 5,
+              "unknown": 4,
+              "category": "Misc activity"
+            },
+            "2027757": {
+              "alerts": 6,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 6,
+              "category": "Potentially Bad Traffic"
+            },
+            "2029340": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": "Potentially Bad Traffic"
+            }
+          }
+        }
+      },
+      "mapping_gaps": {
+        "suri9": {
+          "no_reference_label": 222
+        },
+        "etopen": {
+          "no_reference_label": 63
+        }
+      },
+      "process": {
+        "aips9": {
+          "seconds": 2.400182,
+          "cpu_seconds": 2.22,
+          "cpu_percent": 92.49,
+          "peak_rss_kib": 73356,
+          "alerts": 306,
+          "rejected": 0,
+          "log_bytes": 144233914,
+          "fps": 66516
+        },
+        "suri9": {
+          "seconds": 0.436442,
+          "cpu_seconds": 0.35,
+          "cpu_percent": 80.19,
+          "peak_rss_kib": 72888,
+          "rules_loaded": 9,
+          "play_seconds": 0.253,
+          "alerts": 306,
+          "queue_overflow": 0,
+          "log_bytes": 201319,
+          "fps": 365801
+        },
+        "etopen": {
+          "seconds": 32.002032,
+          "cpu_seconds": 30.95,
+          "cpu_percent": 96.71,
+          "peak_rss_kib": 561984,
+          "rules_loaded": 53356,
+          "play_seconds": 1.178,
+          "alerts": 72,
+          "queue_overflow": 0,
+          "log_bytes": 92804,
+          "fps": 4989
+        }
+      },
+      "same_packet_sid": 306,
+      "aips_only": 0,
+      "suri_only": 0
+    },
+    "test-ddos": {
+      "frames": 398286,
+      "skipped": 925,
+      "sha256": "46dacf8faf1d2db791e5bb0474e3555619bf205082f94fd2bcc2188427341a4a",
+      "scores": {
+        "aips9": {
+          "raw": 294,
+          "tp": 0,
+          "fp": 7,
+          "fn": 1611,
+          "tn": 736,
+          "unknown_label_alerts": 285,
+          "by_sid": {
+            "9106": {
+              "alerts": 283,
+              "attack": 0,
+              "benign": 7,
+              "unknown": 274,
+              "category": "D1"
+            },
+            "9107": {
+              "alerts": 9,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 9,
+              "category": "D1"
+            },
+            "9108": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": "D1"
+            }
+          }
+        },
+        "suri9": {
+          "raw": 294,
+          "tp": 0,
+          "fp": 7,
+          "fn": 1611,
+          "tn": 736,
+          "unknown_label_alerts": 285,
+          "by_sid": {
+            "9106": {
+              "alerts": 283,
+              "attack": 0,
+              "benign": 7,
+              "unknown": 274,
+              "category": ""
+            },
+            "9107": {
+              "alerts": 9,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 9,
+              "category": ""
+            },
+            "9108": {
+              "alerts": 2,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 2,
+              "category": ""
+            }
+          }
+        },
+        "etopen": {
+          "raw": 1,
+          "tp": 0,
+          "fp": 0,
+          "fn": 1611,
+          "tn": 743,
+          "unknown_label_alerts": 1,
+          "by_sid": {
+            "2403400": {
+              "alerts": 1,
+              "attack": 0,
+              "benign": 0,
+              "unknown": 1,
+              "category": "Misc Attack"
+            }
+          }
+        }
+      },
+      "mapping_gaps": {
+        "suri9": {
+          "no_reference_label": 187,
+          "no_aips_flow": 98
+        },
+        "etopen": {
+          "no_aips_flow": 1
+        }
+      },
+      "process": {
+        "aips9": {
+          "seconds": 6.761056,
+          "cpu_seconds": 6.34,
+          "cpu_percent": 93.77,
+          "peak_rss_kib": 147064,
+          "alerts": 294,
+          "rejected": 44963,
+          "log_bytes": 385282160,
+          "fps": 58909
+        },
+        "suri9": {
+          "seconds": 3.390248,
+          "cpu_seconds": 3.39,
+          "cpu_percent": 99.99,
+          "peak_rss_kib": 584528,
+          "rules_loaded": 9,
+          "play_seconds": 2.953,
+          "alerts": 294,
+          "queue_overflow": 0,
+          "log_bytes": 198870,
+          "fps": 117480
+        },
+        "etopen": {
+          "seconds": 33.813929,
+          "cpu_seconds": 33.63,
+          "cpu_percent": 99.46,
+          "peak_rss_kib": 897052,
+          "rules_loaded": 53356,
+          "play_seconds": 5.26,
+          "alerts": 1,
+          "queue_overflow": 0,
+          "log_bytes": 8644,
+          "fps": 11779
+        }
+      },
+      "same_packet_sid": 294,
+      "aips_only": 0,
+      "suri_only": 0
+    }
+  },
+  "totals": {
+    "aips9": {
+      "raw": 7808,
+      "tp": 540,
+      "fp": 279,
+      "fn": 1611,
+      "tn": 11383,
+      "unknown_label_alerts": 6030
+    },
+    "suri9": {
+      "raw": 7808,
+      "tp": 540,
+      "fp": 279,
+      "fn": 1611,
+      "tn": 11383,
+      "unknown_label_alerts": 6030
+    },
+    "etopen": {
+      "raw": 399,
+      "tp": 0,
+      "fp": 48,
+      "fn": 2151,
+      "tn": 11614,
+      "unknown_label_alerts": 180
+    }
+  },
+  "without_detail": {
+    "repeat": 3,
+    "captures": {
+      "test-ddos": {
+        "frames": 398286,
+        "trials": {
+          "aips9": [
+            {
+              "seconds": 2.062386,
+              "cpu_seconds": 1.94,
+              "cpu_percent": 94.07,
+              "peak_rss_kib": 145464
+            },
+            {
+              "seconds": 1.637678,
+              "cpu_seconds": 1.55,
+              "cpu_percent": 94.65,
+              "peak_rss_kib": 146436
+            },
+            {
+              "seconds": 1.983211,
+              "cpu_seconds": 1.86,
+              "cpu_percent": 93.79,
+              "peak_rss_kib": 145364
+            }
+          ],
+          "suri9": [
+            {
+              "seconds": 2.798773,
+              "cpu_seconds": 3.08,
+              "cpu_percent": 110.05,
+              "peak_rss_kib": 351428
+            },
+            {
+              "seconds": 3.149418,
+              "cpu_seconds": 3.48,
+              "cpu_percent": 110.5,
+              "peak_rss_kib": 526680
+            },
+            {
+              "seconds": 3.505812,
+              "cpu_seconds": 3.76,
+              "cpu_percent": 107.25,
+              "peak_rss_kib": 594968
+            }
+          ]
+        },
+        "medians": {
+          "aips9": {
+            "seconds": 1.983211,
+            "cpu_seconds": 1.86,
+            "cpu_percent": 94.07,
+            "peak_rss_kib": 145464
+          },
+          "suri9": {
+            "seconds": 3.149418,
+            "cpu_seconds": 3.48,
+            "cpu_percent": 110.05,
+            "peak_rss_kib": 526680
+          }
+        }
+      },
+      "test-benign": {
+        "frames": 159651,
+        "trials": {
+          "aips9": [
+            {
+              "seconds": 0.319298,
+              "cpu_seconds": 0.27,
+              "cpu_percent": 84.56,
+              "peak_rss_kib": 72884
+            },
+            {
+              "seconds": 0.265576,
+              "cpu_seconds": 0.22,
+              "cpu_percent": 82.84,
+              "peak_rss_kib": 72844
+            },
+            {
+              "seconds": 0.267981,
+              "cpu_seconds": 0.23,
+              "cpu_percent": 85.83,
+              "peak_rss_kib": 72796
+            }
+          ],
+          "suri9": [
+            {
+              "seconds": 0.426335,
+              "cpu_seconds": 0.41,
+              "cpu_percent": 96.17,
+              "peak_rss_kib": 72228
+            },
+            {
+              "seconds": 0.417952,
+              "cpu_seconds": 0.36,
+              "cpu_percent": 86.13,
+              "peak_rss_kib": 72468
+            },
+            {
+              "seconds": 0.369019,
+              "cpu_seconds": 0.34,
+              "cpu_percent": 92.14,
+              "peak_rss_kib": 72464
+            }
+          ]
+        },
+        "medians": {
+          "aips9": {
+            "seconds": 0.267981,
+            "cpu_seconds": 0.23,
+            "cpu_percent": 84.56,
+            "peak_rss_kib": 72844
+          },
+          "suri9": {
+            "seconds": 0.417952,
+            "cpu_seconds": 0.36,
+            "cpu_percent": 92.14,
+            "peak_rss_kib": 72464
+          }
+        }
+      },
+      "train-goldeneye": {
+        "frames": 249681,
+        "trials": {
+          "aips9": [
+            {
+              "seconds": 0.477347,
+              "cpu_seconds": 0.42,
+              "cpu_percent": 87.99,
+              "peak_rss_kib": 140108
+            },
+            {
+              "seconds": 0.524801,
+              "cpu_seconds": 0.45,
+              "cpu_percent": 85.75,
+              "peak_rss_kib": 139876
+            },
+            {
+              "seconds": 0.478261,
+              "cpu_seconds": 0.41,
+              "cpu_percent": 85.73,
+              "peak_rss_kib": 139972
+            }
+          ],
+          "suri9": [
+            {
+              "seconds": 0.680129,
+              "cpu_seconds": 0.63,
+              "cpu_percent": 92.63,
+              "peak_rss_kib": 120532
+            },
+            {
+              "seconds": 0.869066,
+              "cpu_seconds": 0.85,
+              "cpu_percent": 97.81,
+              "peak_rss_kib": 120384
+            },
+            {
+              "seconds": 1.03678,
+              "cpu_seconds": 1.04,
+              "cpu_percent": 100.31,
+              "peak_rss_kib": 120680
+            }
+          ]
+        },
+        "medians": {
+          "aips9": {
+            "seconds": 0.478261,
+            "cpu_seconds": 0.42,
+            "cpu_percent": 85.75,
+            "peak_rss_kib": 139972
+          },
+          "suri9": {
+            "seconds": 0.869066,
+            "cpu_seconds": 0.85,
+            "cpu_percent": 97.81,
+            "peak_rss_kib": 120532
+          }
+        }
+      },
+      "train-benign": {
+        "frames": 1240437,
+        "trials": {
+          "aips9": [
+            {
+              "seconds": 2.356337,
+              "cpu_seconds": 2.23,
+              "cpu_percent": 94.64,
+              "peak_rss_kib": 111504
+            },
+            {
+              "seconds": 2.527957,
+              "cpu_seconds": 2.41,
+              "cpu_percent": 95.33,
+              "peak_rss_kib": 111336
+            },
+            {
+              "seconds": 2.065658,
+              "cpu_seconds": 1.97,
+              "cpu_percent": 95.37,
+              "peak_rss_kib": 111508
+            }
+          ],
+          "suri9": [
+            {
+              "seconds": 2.186063,
+              "cpu_seconds": 2.29,
+              "cpu_percent": 104.75,
+              "peak_rss_kib": 79000
+            },
+            {
+              "seconds": 1.672969,
+              "cpu_seconds": 1.71,
+              "cpu_percent": 102.21,
+              "peak_rss_kib": 79952
+            },
+            {
+              "seconds": 1.725377,
+              "cpu_seconds": 1.9,
+              "cpu_percent": 110.12,
+              "peak_rss_kib": 77580
+            }
+          ]
+        },
+        "medians": {
+          "aips9": {
+            "seconds": 2.356337,
+            "cpu_seconds": 2.23,
+            "cpu_percent": 95.33,
+            "peak_rss_kib": 111504
+          },
+          "suri9": {
+            "seconds": 1.725377,
+            "cpu_seconds": 1.9,
+            "cpu_percent": 104.75,
+            "peak_rss_kib": 79000
+          }
+        }
+      },
+      "validation-web-brute-force": {
+        "frames": 196054,
+        "trials": {
+          "aips9": [
+            {
+              "seconds": 0.422793,
+              "cpu_seconds": 0.36,
+              "cpu_percent": 85.15,
+              "peak_rss_kib": 112544
+            },
+            {
+              "seconds": 0.42536,
+              "cpu_seconds": 0.36,
+              "cpu_percent": 84.63,
+              "peak_rss_kib": 112420
+            },
+            {
+              "seconds": 0.321633,
+              "cpu_seconds": 0.27,
+              "cpu_percent": 83.95,
+              "peak_rss_kib": 112516
+            }
+          ],
+          "suri9": [
+            {
+              "seconds": 0.718201,
+              "cpu_seconds": 0.68,
+              "cpu_percent": 94.68,
+              "peak_rss_kib": 99844
+            },
+            {
+              "seconds": 0.667365,
+              "cpu_seconds": 0.65,
+              "cpu_percent": 97.4,
+              "peak_rss_kib": 99612
+            },
+            {
+              "seconds": 0.667333,
+              "cpu_seconds": 0.66,
+              "cpu_percent": 98.9,
+              "peak_rss_kib": 99872
+            }
+          ]
+        },
+        "medians": {
+          "aips9": {
+            "seconds": 0.422793,
+            "cpu_seconds": 0.36,
+            "cpu_percent": 84.63,
+            "peak_rss_kib": 112516
+          },
+          "suri9": {
+            "seconds": 0.667365,
+            "cpu_seconds": 0.66,
+            "cpu_percent": 97.4,
+            "peak_rss_kib": 99844
+          }
+        }
+      },
+      "validation-benign": {
+        "frames": 108250,
+        "trials": {
+          "aips9": [
+            {
+              "seconds": 0.216398,
+              "cpu_seconds": 0.17,
+              "cpu_percent": 78.56,
+              "peak_rss_kib": 87272
+            },
+            {
+              "seconds": 0.2205,
+              "cpu_seconds": 0.16,
+              "cpu_percent": 72.56,
+              "peak_rss_kib": 87220
+            },
+            {
+              "seconds": 0.216629,
+              "cpu_seconds": 0.15,
+              "cpu_percent": 69.24,
+              "peak_rss_kib": 87332
+            }
+          ],
+          "suri9": [
+            {
+              "seconds": 0.316612,
+              "cpu_seconds": 0.29,
+              "cpu_percent": 91.59,
+              "peak_rss_kib": 77044
+            },
+            {
+              "seconds": 0.31576,
+              "cpu_seconds": 0.29,
+              "cpu_percent": 91.84,
+              "peak_rss_kib": 77044
+            },
+            {
+              "seconds": 0.366492,
+              "cpu_seconds": 0.31,
+              "cpu_percent": 84.59,
+              "peak_rss_kib": 77340
+            }
+          ]
+        },
+        "medians": {
+          "aips9": {
+            "seconds": 0.216629,
+            "cpu_seconds": 0.16,
+            "cpu_percent": 72.56,
+            "peak_rss_kib": 87272
+          },
+          "suri9": {
+            "seconds": 0.316612,
+            "cpu_seconds": 0.29,
+            "cpu_percent": 91.59,
+            "peak_rss_kib": 77044
+          }
+        }
+      }
+    },
+    "frames": 2352359,
+    "summary": {
+      "aips9": {
+        "fps": 410877,
+        "seconds": 5.725212,
+        "cpu_seconds": 5.26,
+        "cpu_percent": 91.87,
+        "peak_rss_kib": 145464
+      },
+      "suri9": {
+        "fps": 329195,
+        "seconds": 7.14579,
+        "cpu_seconds": 7.54,
+        "cpu_percent": 105.52,
+        "peak_rss_kib": 526680
+      }
+    }
+  }
+}

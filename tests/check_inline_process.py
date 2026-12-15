@@ -27,6 +27,9 @@ def main():
     if not host or host == os.readlink("/proc/self/ns/net"):
         raise RuntimeError("Inline test requires a fresh netns; host changes forbidden")
     binary, rules, nft = (str(pathlib.Path(value).resolve()) for value in sys.argv[1:4])
+    check_ai = sys.argv[-1] == "--check-ai"
+    if check_ai:
+        sys.argv.pop()
     subprocess.run(["ip", "link", "set", "lo", "up"], check=True)
     queue_num, port = 42420, 58427
     table = "miniips_a7"
@@ -150,6 +153,28 @@ def main():
         exchange(b"AFTER_STOP", False)
         cases.append("stopped_listener_fails_closed")
 
+        if check_ai:
+            for slow in (False, True):
+                with tempfile.TemporaryDirectory() as tmp, socket.socket(socket.AF_UNIX) as peer:
+                    address = os.path.join(tmp, "ai.sock")
+                    if slow:
+                        peer.bind(address)
+                        os.chmod(address, 0o600)
+                        peer.listen()
+                    process = Process(["--packet-count", "24", "--log", "-", "--ai-mode", "shadow",
+                                       "--ai-socket", address])
+                    process.wait_ready()
+                    for _ in range(20):
+                        exchange(b"NORMAL", True)
+                    four_packets()
+                    code, output, errors = process.finish()
+                    assert code == 0, errors
+                    rows, stats = stats_of(output, 24, 23, 1)
+                    assert stats["detections"] == 2
+                    assert any(r["event_type"] == "ai_error" and
+                               r["reason"] == ("timeout" if slow else "unavailable") for r in rows)
+                    cases.append("inline_ai_timeout" if slow else "inline_ai_absent")
+
         for number, reason in ((signal.SIGINT, "sigint"), (signal.SIGTERM, "sigterm")):
             process = Process(["--log", "-"], flag_first=number == signal.SIGINT)
             process.wait_ready()
@@ -263,6 +288,11 @@ def main():
             rows = parse(failure_log.read_bytes())
             counter = rows[-1]["queue_stats"]
             assert not rows[-1]["run_complete"]
+            assert counter["close_errors"] == 0, counter
+            close_errors = [row for row in rows if row.get("error_domain") == "nfqueue"
+                            and row.get("reason") == "close_failed"]
+            assert not close_errors, close_errors
+            assert b"NFQUEUE close failed" not in errors, errors
             assert counter["callbacks"] == counter["valid_ids"] == counter["attempts"] == counter["accepted"] + counter["dropped"], {
                 "counter": counter, "delivered": delivered, "stderr": errors.decode(errors="replace")}
             assert counter["accepted"] == delivered and counter["failed"] == 0

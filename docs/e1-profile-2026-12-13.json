@@ -1,0 +1,396 @@
+{
+  "e0_sha256": "32b7ad03a4d4e376666ad50c1c52e1d43109ecb57da4fd82346dbb1aa1c8a1e7",
+  "captures": {
+    "test-ddos": {
+      "aips-10000-120-128": {
+        "counts": {
+          "flow": 42604,
+          "reassembly_warning": 142209,
+          "verdict": 397361,
+          "parse_error": 925,
+          "alert": 294,
+          "engine_error": 44963,
+          "stats": 1
+        },
+        "bytes": {
+          "flow": 35812287,
+          "reassembly_warning": 83136836,
+          "verdict": 243590345,
+          "parse_error": 434225,
+          "alert": 145085,
+          "engine_error": 22162173,
+          "stats": 1209
+        },
+        "total_bytes": 385282160,
+        "linked_verdicts": 294,
+        "linked_verdict_bytes": 179920,
+        "alert_receipt_stats_bytes": 326214,
+        "excluded_tuple_count": 4440,
+        "excluded_once": 37,
+        "peak_active": 10000,
+        "untracked_alerts": 98,
+        "warnings": {
+          "midstream": 1526,
+          "reset": 92250,
+          "gap_pending": 78,
+          "gap_filled": 26,
+          "overlap_conflict": 1636,
+          "depth_limit": 8254,
+          "memory_limit": 4453,
+          "final_incomplete": 33985,
+          "before_anchor": 1
+        },
+        "packet_sid_sha256": "876ac95516a4ef73220dc0c08692698a0046635d48db7255acd620b835f0c388",
+        "packets_total": 398286,
+        "flows_created": 21302,
+        "flows_expired": 11302,
+        "flows_active_at_finish": 10000,
+        "flows_rejected": 44963,
+        "reassembly_rejected": 4453,
+        "tcp_peak_memory_bytes": 134184960,
+        "rule_packets_evaluated": 397361,
+        "incomplete_directions": 33985,
+        "settings": {
+          "max_flows": 10000,
+          "idle_seconds": 120,
+          "tcp_mib": 128
+        },
+        "peak_rss_kib": 146096
+      },
+      "aips-20000-120-128": {
+        "counts": {
+          "flow": 46428,
+          "reassembly_warning": 153064,
+          "verdict": 397361,
+          "parse_error": 925,
+          "alert": 294,
+          "stats": 1
+        },
+        "bytes": {
+          "flow": 38973687,
+          "reassembly_warning": 89628529,
+          "verdict": 244258971,
+          "parse_error": 434225,
+          "alert": 145281,
+          "stats": 1205
+        },
+        "total_bytes": 373441898,
+        "linked_verdicts": 294,
+        "linked_verdict_bytes": 180789,
+        "alert_receipt_stats_bytes": 327275,
+        "excluded_tuple_count": 0,
+        "excluded_once": 0,
+        "peak_active": 11936,
+        "untracked_alerts": 0,
+        "warnings": {
+          "midstream": 57,
+          "reset": 98951,
+          "gap_pending": 94,
+          "gap_filled": 26,
+          "overlap_conflict": 1415,
+          "depth_limit": 8573,
+          "memory_limit": 7937,
+          "final_incomplete": 36011
+        },
+        "packet_sid_sha256": "876ac95516a4ef73220dc0c08692698a0046635d48db7255acd620b835f0c388",
+        "packets_total": 398286,
+        "flows_created": 23214,
+        "flows_expired": 12334,
+        "flows_active_at_finish": 10880,
+        "flows_rejected": 0,
+        "reassembly_rejected": 7937,
+        "tcp_peak_memory_bytes": 134184960,
+        "rule_packets_evaluated": 397361,
+        "incomplete_directions": 36011,
+        "settings": {
+          "max_flows": 20000,
+          "idle_seconds": 120,
+          "tcp_mib": 128
+        },
+        "peak_rss_kib": 147864
+      },
+      "aips-20000-120-256": {
+        "counts": {
+          "flow": 46428,
+          "reassembly_warning": 145642,
+          "verdict": 397361,
+          "parse_error": 925,
+          "alert": 294,
+          "stats": 1
+        },
+        "bytes": {
+          "flow": 38846201,
+          "reassembly_warning": 84832473,
+          "verdict": 243416198,
+          "parse_error": 434225,
+          "alert": 145281,
+          "stats": 1202
+        },
+        "total_bytes": 367675580,
+        "linked_verdicts": 294,
+        "linked_verdict_bytes": 180047,
+        "alert_receipt_stats_bytes": 326530,
+        "excluded_tuple_count": 0,
+        "excluded_once": 0,
+        "peak_active": 11936,
+        "untracked_alerts": 0,
+        "warnings": {
+          "midstream": 57,
+          "reset": 98951,
+          "gap_pending": 86,
+          "gap_filled": 30,
+          "overlap_conflict": 1749,
+          "depth_limit": 9189,
+          "final_incomplete": 35580
+        },
+        "packet_sid_sha256": "876ac95516a4ef73220dc0c08692698a0046635d48db7255acd620b835f0c388",
+        "packets_total": 398286,
+        "flows_created": 23214,
+        "flows_expired": 12334,
+        "flows_active_at_finish": 10880,
+        "flows_rejected": 0,
+        "reassembly_rejected": 0,
+        "tcp_peak_memory_bytes": 201129984,
+        "rule_packets_evaluated": 397361,
+        "incomplete_directions": 35580,
+        "settings": {
+          "max_flows": 20000,
+          "idle_seconds": 120,
+          "tcp_mib": 256
+        },
+        "peak_rss_kib": 208484
+      },
+      "aips-10000-60-128": {
+        "counts": {
+          "flow": 58024,
+          "reassembly_warning": 97180,
+          "verdict": 397361,
+          "parse_error": 925,
+          "alert": 294,
+          "stats": 1
+        },
+        "bytes": {
+          "flow": 48958838,
+          "reassembly_warning": 57640179,
+          "verdict": 243729277,
+          "parse_error": 434246,
+          "alert": 145282,
+          "stats": 1205
+        },
+        "total_bytes": 350909027,
+        "linked_verdicts": 294,
+        "linked_verdict_bytes": 180566,
+        "alert_receipt_stats_bytes": 327053,
+        "excluded_tuple_count": 0,
+        "excluded_once": 0,
+        "peak_active": 7613,
+        "untracked_alerts": 0,
+        "warnings": {
+          "midstream": 61,
+          "reset": 29708,
+          "gap_pending": 90,
+          "gap_filled": 21,
+          "overlap_conflict": 1536,
+          "final_incomplete": 47165,
+          "depth_limit": 8508,
+          "memory_limit": 10091
+        },
+        "packet_sid_sha256": "876ac95516a4ef73220dc0c08692698a0046635d48db7255acd620b835f0c388",
+        "packets_total": 398286,
+        "flows_created": 29012,
+        "flows_expired": 22483,
+        "flows_active_at_finish": 6529,
+        "flows_rejected": 0,
+        "reassembly_rejected": 10091,
+        "tcp_peak_memory_bytes": 134184960,
+        "rule_packets_evaluated": 397361,
+        "incomplete_directions": 47165,
+        "settings": {
+          "max_flows": 10000,
+          "idle_seconds": 60,
+          "tcp_mib": 128
+        },
+        "peak_rss_kib": 145300
+      },
+      "suri": {
+        "counts": {
+          "alert": 294,
+          "stats": 1
+        },
+        "bytes": {
+          "alert": 191074,
+          "stats": 7796
+        },
+        "total_bytes": 198870,
+        "flow_end_reason": {},
+        "packet_sid_sha256": "876ac95516a4ef73220dc0c08692698a0046635d48db7255acd620b835f0c388",
+        "packets_total": 398286,
+        "flow": {
+          "total": 29673,
+          "active": 0,
+          "tcp_reuse": 947,
+          "memcap": 0,
+          "get_used": 0,
+          "get_used_failed": 0,
+          "emerg_mode_entered": 0,
+          "memuse": 10211392
+        },
+        "tcp": {
+          "ssn_memcap_drop": 0,
+          "segment_memcap_drop": 0
+        },
+        "peak_rss_kib": 553396
+      },
+      "suri-flow": {
+        "counts": {
+          "alert": 294,
+          "flow": 29673,
+          "stats": 1
+        },
+        "bytes": {
+          "alert": 191074,
+          "flow": 17486707,
+          "stats": 7795
+        },
+        "total_bytes": 17685576,
+        "flow_end_reason": {
+          "timeout": 20050,
+          "shutdown": 9623
+        },
+        "packet_sid_sha256": "876ac95516a4ef73220dc0c08692698a0046635d48db7255acd620b835f0c388",
+        "packets_total": 398286,
+        "flow": {
+          "total": 29673,
+          "active": 0,
+          "tcp_reuse": 947,
+          "memcap": 0,
+          "get_used": 0,
+          "get_used_failed": 0,
+          "emerg_mode_entered": 0,
+          "memuse": 10331272
+        },
+        "tcp": {
+          "ssn_memcap_drop": 0,
+          "segment_memcap_drop": 0
+        },
+        "peak_rss_kib": 719748
+      }
+    },
+    "test-benign": {
+      "aips-10000-120-128": {
+        "counts": {
+          "flow": 6278,
+          "reassembly_warning": 69562,
+          "verdict": 157225,
+          "parse_error": 2426,
+          "alert": 306,
+          "stats": 1
+        },
+        "bytes": {
+          "flow": 4784185,
+          "reassembly_warning": 41218930,
+          "verdict": 96938190,
+          "parse_error": 1141087,
+          "alert": 150328,
+          "stats": 1194
+        },
+        "total_bytes": 144233914,
+        "linked_verdicts": 306,
+        "linked_verdict_bytes": 186729,
+        "alert_receipt_stats_bytes": 338251,
+        "excluded_tuple_count": 0,
+        "excluded_once": 0,
+        "peak_active": 1876,
+        "untracked_alerts": 0,
+        "warnings": {
+          "midstream": 58,
+          "reset": 539,
+          "depth_limit": 67282,
+          "gap_pending": 37,
+          "overlap_conflict": 779,
+          "final_incomplete": 865,
+          "gap_filled": 2
+        },
+        "packet_sid_sha256": "b3435de3c4c9d05b26727902b8d45a33994babd9652d8faca679c235ec75f5f7",
+        "packets_total": 159651,
+        "flows_created": 3139,
+        "flows_expired": 2343,
+        "flows_active_at_finish": 796,
+        "flows_rejected": 0,
+        "reassembly_rejected": 0,
+        "tcp_peak_memory_bytes": 69304320,
+        "rule_packets_evaluated": 157225,
+        "incomplete_directions": 865,
+        "settings": {
+          "max_flows": 10000,
+          "idle_seconds": 120,
+          "tcp_mib": 128
+        },
+        "peak_rss_kib": 73552
+      },
+      "suri": {
+        "counts": {
+          "alert": 306,
+          "stats": 1
+        },
+        "bytes": {
+          "alert": 193569,
+          "stats": 7750
+        },
+        "total_bytes": 201319,
+        "flow_end_reason": {},
+        "packet_sid_sha256": "b3435de3c4c9d05b26727902b8d45a33994babd9652d8faca679c235ec75f5f7",
+        "packets_total": 159651,
+        "flow": {
+          "total": 3154,
+          "active": 0,
+          "tcp_reuse": 0,
+          "memcap": 0,
+          "get_used": 0,
+          "get_used_failed": 0,
+          "emerg_mode_entered": 0,
+          "memuse": 7154304
+        },
+        "tcp": {
+          "ssn_memcap_drop": 0,
+          "segment_memcap_drop": 0
+        },
+        "peak_rss_kib": 73152
+      },
+      "suri-flow": {
+        "counts": {
+          "alert": 306,
+          "flow": 3154,
+          "stats": 1
+        },
+        "bytes": {
+          "alert": 193569,
+          "flow": 1548705,
+          "stats": 7750
+        },
+        "total_bytes": 1750024,
+        "flow_end_reason": {
+          "timeout": 53,
+          "shutdown": 3101
+        },
+        "packet_sid_sha256": "b3435de3c4c9d05b26727902b8d45a33994babd9652d8faca679c235ec75f5f7",
+        "packets_total": 159651,
+        "flow": {
+          "total": 3154,
+          "active": 0,
+          "tcp_reuse": 0,
+          "memcap": 0,
+          "get_used": 0,
+          "get_used_failed": 0,
+          "emerg_mode_entered": 0,
+          "memuse": 7154304
+        },
+        "tcp": {
+          "ssn_memcap_drop": 0,
+          "segment_memcap_drop": 0
+        },
+        "peak_rss_kib": 73036
+      }
+    }
+  }
+}

@@ -33,12 +33,31 @@ class Packet:
     status: str = "supported"
 
 
+@dataclass(frozen=True)
+class SnapshotSchedule:
+    interval_us: int = INTERVAL_US
+    packet_interval: int = PACKET_INTERVAL
+    extra_packet: int | None = None
+
+    def __post_init__(self):
+        limits = [self.interval_us, self.packet_interval]
+        if self.extra_packet is not None:
+            limits.append(self.extra_packet)
+        if any(type(limit) is not int or limit <= 0 for limit in limits):
+            raise ValueError("snapshot intervals must be positive integers")
+
+
+DEFAULT_SCHEDULE = SnapshotSchedule()
+
+
 class Flow:
-    def __init__(self, flow_id, packet, track_snapshots):
+    def __init__(self, flow_id, packet, track_snapshots, schedule=DEFAULT_SCHEDULE):
         self.id = flow_id
         self.side = packet.side
         self.stats = FeatureAccumulator(packet.timestamp_us)
         self.anchor = packet.timestamp_us
+        self.schedule = schedule
+        self.last_regular_count = 0
         self.last_emit_count = 0
         self.activity = 0
         self.snapshots = [] if track_snapshots else None
@@ -48,11 +67,17 @@ class Flow:
         self.activity = watermark
         if self.snapshots is None:
             return False
-        count_due = self.stats.packets - self.last_emit_count >= PACKET_INTERVAL
-        time_due = self.stats.last_us - self.anchor >= INTERVAL_US
+        count_due = self.stats.packets - self.last_regular_count >= self.schedule.packet_interval
+        time_due = self.stats.last_us - self.anchor >= self.schedule.interval_us
         if count_due or time_due:
             trigger = "time_and_packets" if count_due and time_due else "time" if time_due else "packets"
+            self.anchor = self.stats.last_us
+            self.last_regular_count = self.stats.packets
             self.append_snapshot(trigger, watermark)
+            return True
+        if self.stats.packets == self.schedule.extra_packet:
+            # The extra snapshot never postpones the next periodic one.
+            self.append_snapshot("extra_packet", watermark)
             return True
         return False
 
@@ -60,7 +85,6 @@ class Flow:
         self.snapshots.append({"trigger": trigger, "final": False,
                                "observed_at_us": self.stats.last_us, "emitted_at_us": emitted_at_us,
                                "features": self.stats.values()})
-        self.anchor = self.stats.last_us
         self.last_emit_count = self.stats.packets
 
     def matches(self, row):
@@ -79,7 +103,7 @@ class Flow:
 
 
 def extract(packets, labels, core, captured, *, max_flows=10000, max_snapshots=250000,
-            on_match=None):
+            on_match=None, schedule=DEFAULT_SCHEDULE):
     """Track full capture-order flows; retain only exact and uncensored label matches."""
     if not captured[0] + IDLE_TIMEOUT_US <= core[0] < core[1] <= captured[1]:
         raise ValueError("core must have 120 seconds of capture context on the left")
@@ -147,7 +171,7 @@ def extract(packets, labels, core, captured, *, max_flows=10000, max_snapshots=2
                 packet_counts["flow_capacity_rejected"] += 1
                 continue
             flow_ids += 1
-            flow = Flow(flow_ids, packet, packet.key in candidates)
+            flow = Flow(flow_ids, packet, packet.key in candidates, schedule)
             active[packet.key] = flow
         generated_snapshots += flow.observe(packet, watermark)
         if generated_snapshots > max_snapshots:

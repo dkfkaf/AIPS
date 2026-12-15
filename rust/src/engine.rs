@@ -12,9 +12,7 @@ use crate::reassembly::{
     ReassemblyEnd, ReassemblyIssues, ReassemblyUpdate, TcpReassembler, TcpReassemblyConfig,
     TcpReassemblyStats,
 };
-use crate::rules::{
-    DetectionDecision, RuleAction, RuleEngine, RuleEngineConfig, RuleEngineStats, RuleSet,
-};
+use crate::rules::{DetectionDecision, RuleEngine, RuleEngineConfig, RuleEngineStats, RuleSet};
 
 #[derive(Clone, Copy, Debug)]
 pub struct PacketMetadata {
@@ -49,17 +47,22 @@ impl From<&ParsedPacket<'_>> for PacketMetadata {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+/// Shared JSONL stream fields. The enclosing event supplies its own flow and direction.
+#[derive(Clone, Copy, Debug, serde::Serialize)]
 pub struct StreamSummary {
+    #[serde(skip)]
     pub flow_id: u64,
+    #[serde(skip)]
     pub direction: FlowDirection,
     pub bytes: usize,
     pub new_bytes: usize,
     pub pending_bytes: usize,
     pub issues: ReassemblyIssues,
+    #[serde(skip)]
     pub events: ReassemblyIssues,
     pub fin_seen: bool,
     pub closed: bool,
+    #[serde(skip)]
     pub end: Option<ReassemblyEnd>,
 }
 
@@ -124,9 +127,10 @@ pub enum EngineEnd {
     Stopped,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct EngineStats {
     pub packets: u64,
+    pub flows_peak_active: usize,
     pub parsed: u64,
     pub skipped: u64,
     pub processing_errors: u64,
@@ -183,27 +187,18 @@ impl Engine {
                 )
             })
             .transpose()?;
-        let counters = EngineStats {
-            packets: 0,
-            parsed: 0,
-            skipped: 0,
-            processing_errors: 0,
-            detections: 0,
-            incomplete_directions: 0,
-            flow: flows.stats(),
-            tcp: reassembler.stats(),
-            rules: RuleEngineStats::default(),
-            watermark_us: None,
-            rules_enabled: detector.is_some(),
-            capture_complete: false,
-        };
         Ok(Self {
             flows,
             reassembler,
+            counters: EngineStats::default(),
             detector,
-            counters,
             end: None,
         })
+    }
+
+    pub fn with_growing_tcp(mut self) -> Self {
+        self.reassembler = self.reassembler.with_growing_buffers();
+        self
     }
 
     pub fn inspect(
@@ -252,6 +247,12 @@ impl Engine {
                 self.counters.parsed += 1;
                 result.packet = Some(PacketMetadata::from(&packet));
                 result.flow = self.flows.observe(&packet, expire)?;
+                if result.flow.as_ref().is_some_and(|flow| flow.created) {
+                    self.counters.flows_peak_active = self
+                        .counters
+                        .flows_peak_active
+                        .max(self.flows.stats().active);
+                }
                 let stream = match (&result.flow, packet.protocol) {
                     (Some(flow), TransportProtocol::Tcp) => {
                         Some(self.reassembler.observe(flow, &packet)?)
@@ -262,12 +263,7 @@ impl Engine {
                 if let Some(detector) = &mut self.detector {
                     match detector.evaluate(&packet, result.flow.as_ref(), stream.as_ref()) {
                         Ok(decision) => {
-                            self.counters.detections += decision
-                                .matches
-                                .iter()
-                                .filter(|item| item.action != RuleAction::Pass)
-                                .count()
-                                as u64;
+                            self.counters.detections += decision.detections().count() as u64;
                             result.decision = Some(decision);
                         }
                         Err(error) if error.is_state_limit() => {
@@ -319,7 +315,6 @@ impl Engine {
             }
             records.sort_unstable_by_key(|end| end.flow.flow_id);
             self.end = Some(reason);
-            self.counters.capture_complete = reason == EngineEnd::Eof;
         }
         FinishResult {
             reason: self.end.unwrap_or(reason),
@@ -330,6 +325,8 @@ impl Engine {
 
     pub fn stats(&self) -> EngineStats {
         EngineStats {
+            rules_enabled: self.detector.is_some(),
+            capture_complete: self.end == Some(EngineEnd::Eof),
             flow: self.flows.stats(),
             tcp: self.reassembler.stats(),
             rules: self

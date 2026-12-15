@@ -1,11 +1,11 @@
 # PROJECT_SPEC.md — MiniSuricata-AI 기능·아키텍처 명세
 
-> **버전:** 2.8 · 2026-12-05 · Rust 기본 엔진 반영
-> **개발 목표:** Suricata에서 착안한 **독립 Rust 경량 IDS/IPS 6기능** + 기존 룰의 미탐을 보완하는 **Python AI** + **UDS 연동**\
-> **확정 요구:** **엔진 검증 → AI 학습 → 연동** 순서 · AI는 첫 단계에서 경고만 출력 · 자동 차단은 성능 검증 후 선택\
+> **버전** 2.11 · 2026-12-13 · D4 오프라인 경고 검토 GUI\
+> **개발 목표** · Rust IDS/IPS가 패킷을 판정하고 Rust 데스크톱 앱이 반복 경고를 묶어 관리자 검토를 돕는다.\
+> **확정 방향** · 원본 경고를 보존하고 AI는 검토 순서만 제안한다. C5는 보류한다.\
 > **AI 코딩 작업 규칙:** [`AGENTS.md`](AGENTS.md)  
 > **코딩 컨벤션·안전 코딩:** [`CODING_STYLE.md`](CODING_STYLE.md)  
-> **단계별 구현 순서/검증/프롬프트:** [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md)
+> **단계별 구현 순서와 검증:** [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md)
 
 **명세의 경계:** 기능 계약과 시스템 설계는 이 문서가 정의하며, 개발 작업 순서 및 진행 허가는 `IMPLEMENTATION_PLAN.md`가 정의한다. 실제 구현 가능성이 검증되지 않은 데이터셋 매칭/AI 탐지 성능/실시간 차단은 **미확정**이다.
 
@@ -28,7 +28,17 @@
 | F-05 | Inline 패킷 차단 및 허용 | Linux NFQUEUE에서 룰 결과에 따라 `ACCEPT`/`DROP` verdict를 내려 실제 패킷 처리에 반영한다. |
 | F-06 | 탐지 이벤트·로그 생성 | 탐지, 허용/차단, 오류, 통계 이벤트를 JSON Lines 파일로 기록한다. |
 
-### 1.2 프로젝트 최종 목표: 규칙 탐지 + AI 추가 탐지
+### 1.2 현재 목표 · 룰 탐지와 관리자 검토 지원
+
+**E2·E3 추가 계약** · [검토용 로그와 메모리](docs/e23-review.md)는 GUI의 신규 PCAP 분석에 적용한다. CLI 기본값과 기존 전체 로그 계약은 유지한다.
+
+**D4 구현 범위** · [Rust 데스크톱 GUI](docs/d4-review.md)는 egui와 eframe을 사용하며 HTTP 서버를 열지 않는다. Windows에서 AIPS.cmd로 실행한다. 단일 사용자가 기존 Rust JSONL 또는 오프라인 PCAP을 열어 원본 판정과 묶음, 검토 결과를 관리한다. 현재는 사전 지정 중요도와 시간·반복순만 제공한다. AI, 상시 수집과 외부 접속은 분리한다.
+
+2026-12-13부터 새 목표는 [D단계 경고 선별 설계](docs/alert-triage.md)를 따른다. Rust가 룰로 패킷을 판정하고 데스크톱 앱이 해당 룰 경고만 모아 사건별로 정리한다. 원본 조회, 기본 정렬과 중요 경고 보존을 먼저 검증한다. AI는 검토 우선순위를 추천하며 경고 삭제, 자동 종결과 패킷 차단에 관여하지 않는다.
+
+성과는 같은 검토량에서 확인한 중요 사건 수와 같은 중요 사건 보존율에서 절약한 검토량으로 평가한다. 룰 경고가 없는 공격은 따로 집계한다. 아래 기존 B·C 목표와 7~10장의 Flow 모델·통신 계약은 기존 실험의 재현과 비교에 사용한다. D단계의 입력과 목표는 [새 계획](IMPLEMENTATION_PLAN.md#d단계)에 따라 검증한다.
+
+#### 기존 B·C 목표 · 룰 미탐 보완
 
 - **룰 엔진:** 사람이 작성한 룰과 정확히 일치하는 패턴을 탐지하고, 테스트 환경에서 패킷을 차단한다.
 - **AI 엔진:** 룰만으로 탐지하지 못한 *추가적인 악성 Flow/행동*을 확률 또는 이상점수로 탐지한다.
@@ -53,7 +63,7 @@
 - QUIC, HTTP/2, SSH 등의 응용계층 복호·파싱
 - Suricata `.rules` 전체 문법, PCRE, 다중 패턴 매칭 엔진(Hyperscan 등)
 - 커널 eBPF/XDP/DPDK/AF_XDP, GPU·멀티프로세스 최적화
-- 분산 수집, 웹 대시보드, 데이터베이스, 사용자 계정·권한 관리
+- 분산 수집, 외부 공개·다중 사용자 웹 대시보드, 데이터베이스, 사용자 계정·권한 관리
 - 고가용성, 무손실 처리, 기업·상용망 수준의 우회 방지·성능 보장
 - AI를 통한 악성코드 파일 분석, 자동 룰 생성, LLM 판정, 실서비스 자동 차단 보장
 
@@ -66,7 +76,7 @@
 | 계층 | 선택 기술 | 용도 |
 |---|---|---|
 | 언어 | **Rust** | 패킷 처리·Flow·재조립·룰 엔진·로그 전반 |
-| AI 모델 학습·추론 | **Python 3**, LightGBM | 선택한 모델의 독립 추론과 향후 연동 |
+| AI 모델 학습·추론 | **Python 3**, XGBoost 및 LightGBM 검증 묶음 | 독립 경고 추론과 후속 연동 |
 | AI 데이터 처리 | pandas, NumPy, scikit-learn | 데이터 전처리·스케일러·지표 계산 |
 | 통신 연동 | Unix Domain Socket + 버전형 JSONL 프로토콜 | Rust 프로세스와 Python 추론 서버 분리 |
 | 운영체제 | Ubuntu 24.04 LTS 또는 호환 Linux | 개발/테스트 |
@@ -93,6 +103,8 @@
 ---
 
 ## 3. 전체 처리 아키텍처
+
+이 장은 현재 구현된 A~C 경로다. 후속 D단계의 [처리 흐름](docs/alert-triage.md#처리-흐름)은 룰 경고에서 시작하며 기존 전체 Flow 추론을 동시에 실행하지 않는다.
 
 ```text
                      [입력 어댑터]
@@ -558,7 +570,7 @@ sudo ./miniips --mode inline \
 | 후속 교차 검증(옵션) | [UNSW-NB15](https://research.unsw.edu.au/projects/unsw-nb15-dataset) | 첫 모델 안정화 이후 별도 실험. 라벨/특징·캡처 환경이 달라 **재검증 없이 합쳐 학습 금지** |
 | 대규모 확장(후순위) | [CSE-CIC-IDS2018](https://www.unb.ca/cic/datasets/ids-2018.html) | 데이터 규모와 환경 복잡성 때문에 첫 버전에서는 제외 |
 
-**데이터 출처 선택 근거:** UNB 원본은 PCAP과 라벨 Flow CSV를 모두 제공한다. 하지만 기존 CICIDS2017/2018에는 라벨링·특징 추출·시나리오 관련 알려진 문제가 있어, 2022년 연구에서 공개한 개선 자료를 우선 참고한다. 이 개선 자료가 **우리의 C++ Flow 기준과 자동으로 1:1로 호환된다는 뜻은 아니다.** PCAP/수정 라벨 결합이 재현 가능하지 않으면 품질 기준을 낮추지 말고 매칭 실패 현황을 보고한다.
+**데이터 출처 선택 근거:** UNB 원본은 PCAP과 라벨 Flow CSV를 모두 제공한다. 하지만 기존 CICIDS2017/2018에는 라벨링·특징 추출·시나리오 관련 알려진 문제가 있어, 2022년 연구에서 공개한 개선 자료를 우선 참고한다. 개선 라벨의 Flow 구간과 AIPS의 Flow 구간은 실제 캡처에서 대조해야 한다. PCAP/수정 라벨 결합이 재현 가능하지 않으면 품질 기준을 낮추지 말고 매칭 실패 현황을 보고한다.
 
 **특별 주의 — `Attempted` 라벨:** 개선 데이터에는 공격을 시도했더라도 실제 악성 행위가 관측되지 않은 Flow를 가리키는 `Attempted` 라벨이 존재할 수 있다. 최초 **이진 분류의 주 평가셋에서는 `Attempted`를 제외하고 건수를 기록**한다. 이후 민감도 분석에서는 원 저자 문서의 권고를 참고해 `Benign`으로 다시 매핑한 결과도 별도로 기록할 수 있다. `Attempted`를 별도 정답 클래스나 확정적인 공격(1)로 취급하지 않는다.
 
@@ -618,14 +630,14 @@ sudo ./miniips --mode inline \
 
 ### 9.1 연결 방식
 
-**초안 기본 기술:** 로컬 **Unix Domain Socket(UDS)**을 사용하는 별도 Python 추론 프로세스.
+**C0 계약:** 로컬 Unix Domain Socket(UDS)을 사용하는 별도 Python 추론 프로세스. [상세 규격과 실패 처리](docs/c0-ai-protocol.md) · [JSON Schema](protocol/ai.schema.json) · [요청·정상·오류 예제](protocol/ai.examples.json)
 
 - **Rust 프로세스**가 PCAP·Live·NFQUEUE 수집, 파싱, Flow 상태, 룰 판단, AI용 특징 생성과 최종 패킷 판정을 담당한다.
 - **Python 프로세스:** 선택한 학습 모델과 스케일러 로드, 특징 검증, 추론, 점수와 이상 판단 반환. **직접 NFQUEUE 패킷을 차단할 권한은 없다.**
 - 엔진과 Python 추론 서버를 별도 프로세스로 실행해 장애를 격리하고 각각 검증한다.
 - **비교 대안:** gRPC, C API 임베딩/pybind11, TorchScript/LibTorch, ONNX Runtime은 향후 성능 측정이 필요할 때 검토. 최초 단계에서는 복잡한 다중 프레임워크를 섞지 않는다.
-- **접근 제어:** UDS는 `0600` 또는 별도 서비스 그룹 권한, 허용된 로컬 경로만 사용. 외부 TCP 포트로 API를 노출하지 않는다.
-- **입력 상한:** 메시지 최대 16 KiB(초안), 큐에 대기 가능한 요청 개수 제한, 최대 특징 개수·범위·JSON 깊이 검증.
+- **접근 제어:** 사용자 전용 디렉터리의 UDS `0600`만 허용한다. 외부 TCP 포트로 API를 노출하지 않는다.
+- **입력 상한:** LF 포함 최대 16 KiB, 요청은 최상위와 특징 객체 두 단계, 응답은 최상위 한 단계다.
 - **IPC 연결 실패:** 엔진은 AI 비가용성 로그/카운터를 남기고 **룰 기반 탐지/차단을 계속**한다.
 
 ### 9.2 요청·응답 프로토콜(예시)
@@ -635,7 +647,7 @@ sudo ./miniips --mode inline \
 ```json
 {
   "schema_version": "1.0",
-  "request_id": "req-000123",
+  "request_id": "req-00000000000000010000000000000001",
   "flow_id": "flow-42",
   "snapshot_id": 3,
   "captured_at_ms": 1793000000123,
@@ -667,13 +679,13 @@ sudo ./miniips --mode inline \
 ```json
 {
   "schema_version": "1.0",
-  "request_id": "req-000123",
+  "request_id": "req-00000000000000010000000000000001",
   "flow_id": "flow-42",
   "snapshot_id": 3,
-  "model_version": "mlp-flow-v1",
+  "model_version": "lightgbm-flow-v1-b5-1",
   "feature_schema": "flow-v1",
-  "score": 0.973,
-  "threshold": 0.95,
+  "score": 0.9758000793033347,
+  "threshold": 0.9758000793033347,
   "suspicious": true,
   "status": "ok"
 }
@@ -690,7 +702,7 @@ sudo ./miniips --mode inline \
 
 - **패킷마다 Python을 동기 호출하지 않는다.** FlowFeatureExtractor가 확정된 중간 스냅샷 단위로 유한 큐에 제출한다.
 - Rust 패킷 처리 경로에서는 대기 중인 소켓 응답으로 인해 무제한 블로킹되지 않도록 한다. 네트워크 verdict를 발행하는 스레드는 **AI 응답을 기다리지 않는다**(shadow 및 초기 alert 동작).
-- 초안 한도: 대기 큐 1,024건, 같은 Flow 최대 1개 미완료 요청(추가 스냅샷은 최신 값으로 교체 가능), 응답 타임아웃 100ms(테스트에서 조정).
+- 대기 큐 1,024건, 같은 Flow 최대 1개 미완료 요청, 전송 시작부터 응답까지 100ms를 허용한다. 추가 요청은 건너뛰고 수를 기록한다.
 - 큐가 가득 차면 `ai_backpressure`/`ai_skipped`를 기록하고 **룰 탐지를 계속**한다. 새로운 Flow를 무한하게 메모리에 쌓지 않는다.
 - 느린 응답, 소켓 접속 끊김, AI 프로세스 종료, 스키마 오류, out-of-order 응답을 반복 검증한다.
 - 추론 지연이 100ms를 넘는 것만으로 네트워크가 DROP 되지 않는다. AI 정책이 `shadow`라면 메인 데이터 경로에 영향을 주지 않는다.
@@ -720,7 +732,7 @@ sudo ./miniips --mode inline \
 
 ### 9.5 CLI·설정 예시
 
-**C단계에만 다음 옵션을 추가:**
+[C2~C4 실행 방법과 검증 기록](docs/c2-c4-integration.md)
 
 ```bash
 # 터미널 A: 모델 추론 서비스(비특권 사용자)
@@ -728,21 +740,23 @@ python -m miniips_ai.server \
   --model-dir PATH_TO_LIGHTGBM_BUNDLE \
   --socket /run/user/$(id -u)/miniips-ai.sock
 
-# 터미널 B: C단계에서 Rust 엔진에 추가할 AI 경고 옵션 예시
+# 터미널 B에서 Rust 엔진 실행
 ./rust/target/release/miniips --mode pcap \
-  --input tests/fixtures/smoke/rules_packet.pcap \
-  --rules rules/example.json \
+  --input tests/fixtures/smoke/jsonl_pipeline.pcap \
+  --rules rules/a8-baseline.json \
   --log events.jsonl \
   --ai-mode shadow \
   --ai-socket /run/user/$(id -u)/miniips-ai.sock
 ```
 
-- 기본값은 `--ai-mode off`이다. `shadow`는 점수만 로그에 기록한다.
-- `alert` 모드는 AI 탐지 경고를 별도 출력하되 실제 차단은 하지 않는다.
+- 기본값은 `--ai-mode off`이다. `shadow`와 `alert` 모두 정상 응답을 `ai_verdict`에 기록하고 첫 의심 판정만 `ai_alert`로 한 번 더 기록한다.
+- `ai_alert`의 동작은 `shadow`에서 `observe`, `alert`에서 `alert`다. 두 모드 모두 실제 차단은 하지 않는다.
 - `enforce`는 검증/사용자 승인 이후 별도 구현하는 격리 실험 기능이다.
 - PCAP 재생 실행이 종료되기 전에 미완료 AI 응답을 합리적 상한 내에서 정리/집계하고, 처리되지 못한 건수를 보고해야 한다. 결과를 무작정 기다리며 멈추지 않는다.
 
 ### 9.6 로그 이벤트 예시
+
+아래는 예시 점수를 사용한 발췌다. A5 로그의 `flow_id`는 숫자이고 소켓에서는 `flow-42`처럼 전송한다.
 
 ```json
 {
@@ -751,14 +765,16 @@ python -m miniips_ai.server \
   "mode": "pcap",
   "enforced": false,
   "detected_by": "ai_only",
-  "flow_id": "flow-42",
+  "ai_mode": "shadow",
+  "action": "observe",
+  "flow_id": 42,
   "snapshot_id": 3,
-  "model_version": "mlp-flow-v1",
+  "model_version": "lightgbm-flow-v1-b5-1",
   "feature_schema": "flow-v1",
-  "ai_score": 0.973,
-  "ai_threshold": 0.95,
-  "rule_detections_for_flow": 0,
-  "message": "AI flagged a flow not flagged by enabled detection rules"
+  "ai_score": 0.98,
+  "ai_threshold": 0.9758000793033347,
+  "suspicious": true,
+  "rule_detections_for_flow": 0
 }
 ```
 
@@ -814,13 +830,13 @@ python -m miniips_ai.server \
 
 | 결정 | 확정 내용 | 개발에 미치는 영향 |
 |---|---|---|
-| **Q1. AI 목표** | **A: 기존 룰이 놓친 공격 추가 탐지** | 이진 분류 후보 4종을 비교해 B4에서 선택. 미지 공격 탐지 성능 주장 금지 |
-| **Q2. 학습 데이터** | **추천 기본안: 원본 CIC-IDS2017 PCAP + 2022 개선 라벨 우선 검증** | 수정 라벨 매칭 실측 필수; `Attempted`는 주요 평가에서 제외; UNSW-NB15은 후속 외부 검증 후보 |
-| **Q3. AI 행동** | **C: 경고(shadow) 먼저, 충분한 성능 검증 뒤 자동 차단 선택** | C단계 MVP에서 AI는 verdict를 바꾸지 않음; AI 차단은 격리 테스트/명시적 활성화가 필요한 C5 옵션 |
-| 구현 순서 | **A(IDS/IPS) → B(Python 모델) → C(Rust·Python 연동)** | 선행 단계 통과 전 후속 구현 금지 |
+| **Q1. AI 목표** | 관리자 검토 우선순위 제안 | 중복 묶기와 AI의 기여를 분리 측정한다. |
+| **Q2. 학습 데이터** | 사건별 검토 필요성에 대한 정답이 필요하다. | 기존 공격 라벨을 그대로 쓰지 않고 D0~D5에서 자료와 기준을 검증한다. |
+| **Q3. AI 행동** | 경고 원문 보존과 검토 순서 제안 | 룰 판정에 개입하지 않는다. C5는 보류한다. |
+| 구현 순서 | 기존 A~C4 검증 후 D0~D7 | AI 없는 검토 목록부터 검증한다. |
 | 설계 참고 | **Precision AI의 시그니처+딥러닝 결합 원칙을 참고** | 비공개 모델 모방/동일 성능 주장 금지; 필수 구현 범위 증가 없음 |
 
-### 11.2 구현 중 측정하여 정할 파라미터 — 질문 없이 기본안으로 시작
+### 11.2 기존 B·C 실험의 초기 파라미터
 
 | 항목 | 첫 구현 기본안 | 확정 시점 |
 |---|---|---|
@@ -833,7 +849,7 @@ python -m miniips_ai.server \
 | AI 후보 선별 | `all_eligible` (shadow에서 공정한 기준 실험) | C4 비교 평가 후 선택적 최적화 |
 | 순차 모델 | 비필수·도입하지 않음 | MVP 완료 뒤 근거가 있을 경우 별도 승인 |
 
-**핵심 결과 판정:** 목표는 모델 Accuracy가 아니다. **동일 테스트셋에서 `룰-only FN` 가운데 AI가 추가로 잡은 `TP`가 있고, 늘어난 정상 Flow의 오탐 비용이 수용 가능한지**가 성패 기준이다. 지금 정한 데이터셋이 실서비스의 실제 네트워크 공격 전체를 대표한다고 주장하지 않는다.
+기존 C4는 룰 미탐 중 AI가 추가로 탐지한 공격과 늘어난 오탐을 비교했다. [D단계의 성과 지표](docs/alert-triage.md#성과를-검증하는-방법)는 중요 사건 보존과 검토 부담을 함께 다룬다.
 
 ---
 
@@ -866,4 +882,4 @@ python -m miniips_ai.server \
 - CSE-CIC-IDS2018 원본 등록: https://registry.opendata.aws/cse-cic-ids2018/
 - CSE-CIC-IDS2018 분석 및 라벨/추출 문제 참고: https://fkie-cad.github.io/COMIDDS/content/datasets/cse_cic_ids2018/
 
-> **범위 고지:** 이 문서는 C++20의 전체 Suricata 재구현 명세가 아닌 **6기능 경량 엔진 + Flow 기반 Python 보조 탐지 + 프로세스 연동**의 개발 실행 명세다. AI 탐지 목표와 초기 경고 정책은 확정됐으며, **CIC-IDS2017의 개선 라벨 우선**은 검증 전 기본 추천안이다. 사용자가 2번 데이터셋을 승인한 것으로 간주하지 않는다. 실제 사용할 수정 데이터셋/PCAP 매칭 가능성, 학습 임계값, AI 자동 차단 허용 여부는 **실측 검증 전까지 결정된 것으로 간주하지 않는다.**
+> **범위:** Rust 경량 IDS/IPS, Flow 특징 기반 Python 보조 탐지, 프로세스 연동이다. 현재 데이터 검증 범위와 제외 정책은 [데이터 카드](docs/ai-data-card.md)에 있다. 운용 경고선과 AI 자동 차단은 독립 평가와 사용자 결정이 필요한 항목이다.

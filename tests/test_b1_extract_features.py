@@ -6,7 +6,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from tools.b0_pcap_join import Interval
-from tools.b1_extract_features import FEATURE_NAMES, VERSION, Packet, extract, sample_identity, write_results
+from tools.b1_extract_features import (
+    FEATURE_NAMES, VERSION, Packet, SnapshotSchedule, extract, sample_identity, write_results,
+)
 
 
 KEY = (6, (1, 80), (2, 100))
@@ -46,6 +48,32 @@ class OfflineFeatureTest(unittest.TestCase):
         self.assertEqual([value["trigger"] for value in snapshots], ["packets", "final"])
         self.assertEqual([value["features"][1] for value in snapshots], [20, 21])
         self.assertEqual(snapshots[0]["features"][3], sum(range(40, 60)))
+
+    def test_extra_packet_keeps_periodic_count_and_time_anchors(self):
+        schedule = SnapshotSchedule(extra_packet=3)
+        for offsets in (list(range(20)), [0, 1, 2, 2_000_000]):
+            packets = [packet(t) for t in offsets] + [packet(125_000_000, key=OTHER)]
+            rows, _ = extract(packets, [row(offsets[-1], len(offsets))], CORE, WINDOW, schedule=schedule)
+            self.assertEqual([r["features"][1] for r in rows], [3, len(offsets)])
+            self.assertEqual(rows[0]["trigger"], "extra_packet")
+            self.assertEqual(rows[-1]["emitted_at_us"], START + offsets[-1])
+
+    def test_extra_packet_coinciding_with_regular_or_final_emits_once(self):
+        for end, trigger in [(2, "extra_packet"), (2_000_000, "time")]:
+            rows, _ = extract([packet(0), packet(1), packet(end), packet(125_000_000, key=OTHER)],
+                              [row(end, 3)], CORE, WINDOW, schedule=SnapshotSchedule(extra_packet=3))
+            self.assertEqual([(r["trigger"], r["final"]) for r in rows], [(trigger, True)])
+
+    def test_shorter_intervals_and_invalid_limits(self):
+        for interval, count in [(500_000, 5), (1_000_000, 10)]:
+            packets = [packet(i) for i in range(count)]
+            end = count - 1 + interval
+            rows, _ = extract([*packets, packet(end), packet(125_000_000, key=OTHER)],
+                              [row(end, count + 1)], CORE, WINDOW, schedule=SnapshotSchedule(interval, count))
+            self.assertEqual([r["trigger"] for r in rows], ["packets", "time"])
+        for args in [(0, 5), (1, -1), (1, 5, 0), (True, 5)]:
+            with self.assertRaises(ValueError):
+                SnapshotSchedule(*args)
 
     def test_time_trigger_and_same_packet_final_are_deduplicated(self):
         snapshots, _ = self.joined([packet(0), packet(2_000_000)], [row(2_000_000, 2)])

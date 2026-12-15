@@ -2,11 +2,12 @@ use std::io::{self, Write};
 use std::process::ExitCode;
 
 use miniips::cli::{Capture, Command, HELP_TEXT, USAGE_ERROR, parse};
-use miniips::events::{LogOpenError, ignore_file_size_signal};
+use miniips::events::ignore_file_size_signal;
 use miniips::live::RunSignals;
-use miniips::rules::RuleLoadError;
 
 mod capture_run;
+
+use capture_run::RunError;
 
 fn main() -> ExitCode {
     let arguments = std::env::args_os().skip(1).collect();
@@ -27,7 +28,8 @@ fn main() -> ExitCode {
                     Capture::Live { .. } | Capture::Inline { .. }
                 )
                 .then(RunSignals::install)
-                .transpose()?;
+                .transpose()
+                .map_err(RunError::capture)?;
                 capture_run::run(
                     &config,
                     signals.as_ref(),
@@ -38,17 +40,15 @@ fn main() -> ExitCode {
             return match result {
                 Ok(true) => ExitCode::SUCCESS,
                 Ok(false) => ExitCode::FAILURE,
-                Err(error) if error.is::<io::Error>() => {
+                Err(RunError::Output(_)) => {
                     let _ = writeln!(errors, "capture_error: Output stream failed.");
                     ExitCode::FAILURE
                 }
                 Err(error) => {
-                    let domain = if error.is::<RuleLoadError>() {
-                        "rule_error"
-                    } else if error.is::<LogOpenError>() {
-                        "log_error"
-                    } else {
-                        "capture_error"
+                    let domain = match error {
+                        RunError::Rules(_) => "rule_error",
+                        RunError::Log(_) => "log_error",
+                        _ => "capture_error",
                     };
                     let _ = writeln!(errors, "{domain}: {error}");
                     ExitCode::FAILURE

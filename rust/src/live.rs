@@ -83,22 +83,13 @@ pub enum LiveCaptureError {
     TerminationHandler,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum LiveStopReason {
-    Requested,
-    Sigint,
-    Sigterm,
-    PacketLimit,
-}
-
-impl LiveStopReason {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Requested => "requested",
-            Self::Sigint => "sigint",
-            Self::Sigterm => "sigterm",
-            Self::PacketLimit => "packet_limit",
-        }
+string_enum! {
+    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+    pub enum LiveStopReason {
+        Requested => "requested",
+        Sigint => "sigint",
+        Sigterm => "sigterm",
+        PacketLimit => "packet_limit",
     }
 }
 
@@ -175,6 +166,14 @@ impl LiveCapture {
     pub fn run(
         &mut self,
         mut handler: impl FnMut(PacketEnvelope<'_>) -> Result<(), Box<dyn Error>>,
+        stop: impl FnMut() -> Option<LiveStopReason>,
+    ) -> Result<LiveCaptureResult, Box<dyn Error>> {
+        self.run_with_idle(|event| event.map_or(Ok(()), &mut handler), stop)
+    }
+
+    pub fn run_with_idle(
+        &mut self,
+        mut handler: impl FnMut(Option<PacketEnvelope<'_>>) -> Result<(), Box<dyn Error>>,
         mut stop: impl FnMut() -> Option<LiveStopReason>,
     ) -> Result<LiveCaptureResult, Box<dyn Error>> {
         if self.ran {
@@ -202,10 +201,13 @@ impl LiveCapture {
                             CaptureError::RecordLength => LiveCaptureError::InvalidRecord,
                             other => LiveCaptureError::Timestamp(other),
                         })?;
-                    handler(packet)?;
+                    handler(Some(packet))?;
                     packets += 1;
                 }
-                Err(pcap::Error::TimeoutExpired) => self.wait()?,
+                Err(pcap::Error::TimeoutExpired) => {
+                    self.wait()?;
+                    handler(None)?;
+                }
                 Err(_) => {
                     // SAFETY: the capture remains open after a failed read.
                     let message = unsafe { capture_error_message(self.handle.as_ptr().cast()) };

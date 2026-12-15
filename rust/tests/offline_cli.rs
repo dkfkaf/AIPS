@@ -52,6 +52,74 @@ impl Drop for Fixture {
 }
 
 #[test]
+fn review_keeps_multiple_alerts_one_receipt_and_diagnostic_counts() {
+    let mut quiet = ETHERNET_UDP;
+    quiet[42] = 0;
+    let mut untracked = ETHERNET_UDP;
+    untracked[35] = 54;
+    let input = Fixture::new(&[&quiet, &untracked, &untracked, &[0], &[0]]);
+    let rules = Fixture(input.0.with_extension("json"));
+    fs::write(&rules.0, br#"{"rules":[
+      {"sid":1,"priority":1,"enabled":true,"action":"alert","protocol":"udp","scope":"packet","content":"*","message":"A"},
+      {"sid":2,"priority":2,"enabled":true,"action":"drop","protocol":"udp","scope":"packet","content":"*","message":"B"}
+    ]}"#).unwrap();
+    let replay = |args: &[&str]| {
+        let result = Command::new(env!("CARGO_BIN_EXE_miniips"))
+            .args(["--mode", "pcap", "--input"])
+            .arg(&input.0)
+            .arg("--rules")
+            .arg(&rules.0)
+            .args(["--max-flows", "1", "--log", "-"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(result.status.success(), "{:?}", result.stderr);
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .collect::<Vec<_>>()
+    };
+    let full = replay(&[]);
+    assert_eq!(full, replay(&["--log-profile", "full"]));
+    let review = replay(&["--log-profile", "review"]);
+    let kinds: Vec<_> = review
+        .iter()
+        .map(|row| row["event_type"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            "engine_error",
+            "alert",
+            "alert",
+            "verdict",
+            "alert",
+            "alert",
+            "verdict",
+            "parse_error",
+            "stats"
+        ]
+    );
+    for (i, row) in review.iter().enumerate() {
+        assert_eq!(row["event_id"], i + 1);
+        assert_eq!(row["log_profile"], "review-v1");
+        let source = &full[row["source_event_id"].as_u64().unwrap() as usize - 1];
+        assert_eq!(source["event_type"], row["event_type"]);
+        assert_eq!(source["packet_number"], row["packet_number"]);
+    }
+    assert!(review[1]["flow_id"].is_null());
+    assert_eq!(review[3]["enforced"], false);
+    let stats = review.last().unwrap();
+    assert_eq!(stats["diagnostics_by_reason"]["capacity_exceeded"], 2);
+    assert_eq!(stats["diagnostics_by_reason"]["truncated_ethernet"], 2);
+    assert_eq!(stats["log_events_filtered"], full.len() - review.len());
+    assert_eq!(stats["log_events_written"], review.len());
+    assert_eq!(stats["simulated_drop_packets"], 2);
+    assert_eq!(stats["log_events_dropped"], 0);
+}
+
+#[test]
 fn pcap_cli_reports_packet_metadata_and_continues_after_parse_errors() {
     let fixture = Fixture::new(&[&ETHERNET_UDP, &[0, 0]]);
     let result = Command::new(env!("CARGO_BIN_EXE_miniips"))
@@ -117,6 +185,41 @@ fn pcap_cli_rule_drop_is_simulated_and_logged() {
             .contains("\"simulated_drop_packets\":1")
     );
     assert!(rows.last().unwrap().contains("\"actual_drop_packets\":0"));
+}
+
+#[test]
+fn pcap_console_and_jsonl_agree_on_escaping_and_exclude_pass_from_detections() {
+    let fixture = Fixture::new(&[&ETHERNET_UDP]);
+    let rules = Fixture(fixture.0.with_extension("json"));
+    let log = Fixture(fixture.0.with_extension("jsonl"));
+    fs::write(
+        &rules.0,
+        r#"{"rules":[
+          {"sid":1,"priority":1,"enabled":true,"action":"alert","protocol":"udp","scope":"packet","content":"*","message":"한\n\u007f🚀"},
+          {"sid":2,"priority":2,"enabled":true,"action":"pass","protocol":"udp","scope":"packet","content":"*","message":"Pass"}
+        ]}"#,
+    )
+    .unwrap();
+    let run = Command::new(env!("CARGO_BIN_EXE_miniips"))
+        .args(["--mode", "pcap", "--input"])
+        .arg(&fixture.0)
+        .arg("--rules")
+        .arg(&rules.0)
+        .arg("--log")
+        .arg(&log.0)
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "{:?}", run.stderr);
+    let console = String::from_utf8(run.stdout).unwrap();
+    let jsonl = fs::read_to_string(&log.0).unwrap();
+    let escaped = r#""\ud55c\n\u007f\ud83d\ude80""#;
+    assert!(console.contains(&format!("message={escaped}")));
+    assert!(jsonl.contains(&format!(r#""message":{escaped}"#)));
+    assert_eq!(console.matches("rule_match ").count(), 2);
+    assert_eq!(jsonl.matches(r#""event_type":"alert""#).count(), 1);
+    let stats: serde_json::Value = serde_json::from_str(jsonl.lines().last().unwrap()).unwrap();
+    assert_eq!(stats["detections"], 1);
+    assert_eq!(stats["rule_matches_emitted"], 2);
 }
 
 #[test]

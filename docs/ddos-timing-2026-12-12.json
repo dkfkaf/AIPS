@@ -1,0 +1,537 @@
+{
+  "experiment": "Flow-v1-IoT23-training",
+  "prior_sha256": "a3f207f3ec66b1bd5aa08b02153c1d898d9800f0762990d45b381a6ef3362f61",
+  "iot_capture_sha256": "92ec7e2f6658ee4b007d0b816986c46cc0338bc5e2bec6ceaaca566c695e4699",
+  "iot_labels_sha256": "7d1d052835439d77dae246b588d7628813bbdef21fdf3b323f4b3eb2c61ef146",
+  "iot_flows": {
+    "BENIGN": 762,
+    "DDoS": 113
+  },
+  "iot_single_packet_ddos": 113,
+  "validation_fp_budget": 31,
+  "schedules": {
+    "baseline": {
+      "interval_us": 2000000,
+      "packet_interval": 20,
+      "extra_packet": null
+    },
+    "B": {
+      "interval_us": 500000,
+      "packet_interval": 5,
+      "extra_packet": null
+    },
+    "C": {
+      "interval_us": 2000000,
+      "packet_interval": 20,
+      "extra_packet": 3
+    }
+  },
+  "policies": {
+    "baseline": {
+      "control": {
+        "model_sha256": "4b65dda39a67bab8dc4e58a57c102386ba956ae83fe0f4af0b2bb186ee6885a2",
+        "training_snapshots": {
+          "BENIGN": 2087,
+          "DoS GoldenEye": 1664
+        },
+        "enabled": true,
+        "validation": {
+          "threshold": 0.9758000793033347,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 12,
+          "early_tp": 12,
+          "fp": 17,
+          "normal_alert_snapshots": 22,
+          "median_early_alert_lead_us": 31897065.0,
+          "median_early_input_lead_us": 31771916,
+          "median_early_attack_score": 0.9758000793033347,
+          "max_early_attack_score": 0.9910383038773137
+        },
+        "test": {
+          "threshold": 0.9758000793033347,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 0,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 1,
+          "normal_alert_snapshots": 1,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": null,
+          "median_early_attack_score": null,
+          "max_early_attack_score": null
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.9868788417777034
+      },
+      "attack_only": {
+        "model_sha256": "cc4402d734db269eae52f80ec067f67d2971ea880088fe644b264ad3575c59fb",
+        "training_snapshots": {
+          "BENIGN": 2087,
+          "DoS GoldenEye": 1664,
+          "DDoS": 113
+        },
+        "enabled": true,
+        "validation": {
+          "threshold": 0.9873815167909228,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 12,
+          "early_tp": 12,
+          "fp": 7,
+          "normal_alert_snapshots": 7,
+          "median_early_alert_lead_us": 31897065.0,
+          "median_early_input_lead_us": 31771916,
+          "median_early_attack_score": 0.9873815167909228,
+          "max_early_attack_score": 0.9889515693218334
+        },
+        "test": {
+          "threshold": 0.9873815167909228,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 0,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 1,
+          "normal_alert_snapshots": 1,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": null,
+          "median_early_attack_score": null,
+          "max_early_attack_score": null
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.9842110191847516
+      },
+      "normal_only": {
+        "model_sha256": "96a55cd5f57da0ae3fb7e7a6ac54b3b3c10ca2d9cfa8ac5cf7f911d62ae12ec5",
+        "training_snapshots": {
+          "BENIGN": 3028,
+          "DoS GoldenEye": 1664
+        },
+        "enabled": false,
+        "validation": {
+          "threshold": 1.0000000000000002,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 31771916,
+          "median_early_attack_score": 0.2550101397438637,
+          "max_early_attack_score": 0.9173130485921968
+        },
+        "test": {
+          "threshold": 1.0000000000000002,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 0,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": null,
+          "median_early_attack_score": null,
+          "max_early_attack_score": null
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.6876908354982514
+      },
+      "both": {
+        "model_sha256": "05e8049605d25fd39e90950a91f870be22d95977d54d62c0e02fb60e4c1ea7a1",
+        "training_snapshots": {
+          "BENIGN": 3028,
+          "DoS GoldenEye": 1664,
+          "DDoS": 113
+        },
+        "enabled": false,
+        "validation": {
+          "threshold": 1.0000000000000002,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 31771916,
+          "median_early_attack_score": 0.7788841834480421,
+          "max_early_attack_score": 0.9120634403285894
+        },
+        "test": {
+          "threshold": 1.0000000000000002,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 0,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": null,
+          "median_early_attack_score": null,
+          "max_early_attack_score": null
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.6893944337433451
+      }
+    },
+    "B": {
+      "control": {
+        "model_sha256": "e456ef9305c93027af22a86a63fe026490da0ad21064155c661ed665f5ffe697",
+        "training_snapshots": {
+          "BENIGN": 3092,
+          "DoS GoldenEye": 2685
+        },
+        "enabled": false,
+        "validation": {
+          "threshold": 1.0000000000000002,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 31911984,
+          "median_early_attack_score": 0.9365049741072404,
+          "max_early_attack_score": 0.937233818169106
+        },
+        "test": {
+          "threshold": 1.0000000000000002,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 1611,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 6847015,
+          "median_early_attack_score": 0.3104132405841869,
+          "max_early_attack_score": 0.9889026996135964
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.9349608092567195
+      },
+      "attack_only": {
+        "model_sha256": "5fc81bf6ebf6464206cd5f54fba7440052f63a79e424a1b761d8aef9a01fa541",
+        "training_snapshots": {
+          "BENIGN": 3092,
+          "DoS GoldenEye": 2685,
+          "DDoS": 113
+        },
+        "enabled": false,
+        "validation": {
+          "threshold": 1.0000000000000002,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 31911984,
+          "median_early_attack_score": 0.9270524710408817,
+          "max_early_attack_score": 0.9270524710408817
+        },
+        "test": {
+          "threshold": 1.0000000000000002,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 1611,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 6847015,
+          "median_early_attack_score": 0.8982768425161928,
+          "max_early_attack_score": 0.9974687756447329
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.9855327871824316
+      },
+      "normal_only": {
+        "model_sha256": "059001f4baf7a054e872f785bf385e7e31107783600b8a0fde3d74b6a0453da4",
+        "training_snapshots": {
+          "BENIGN": 4384,
+          "DoS GoldenEye": 2685
+        },
+        "enabled": true,
+        "validation": {
+          "threshold": 0.9806853707028438,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 19,
+          "early_tp": 19,
+          "fp": 13,
+          "normal_alert_snapshots": 13,
+          "median_early_alert_lead_us": 31911984,
+          "median_early_input_lead_us": 31911984,
+          "median_early_attack_score": 0.9819640387837776,
+          "max_early_attack_score": 0.9819640387837776
+        },
+        "test": {
+          "threshold": 0.9806853707028438,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 1611,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 5,
+          "normal_alert_snapshots": 5,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 6847015,
+          "median_early_attack_score": 0.30533587231614884,
+          "max_early_attack_score": 0.8376841882063899
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.8537435385776195
+      },
+      "both": {
+        "model_sha256": "19a35b373dd94609a13571a0f72347328f9c105113a86d7f817319640d98d9bb",
+        "training_snapshots": {
+          "BENIGN": 4384,
+          "DoS GoldenEye": 2685,
+          "DDoS": 113
+        },
+        "enabled": true,
+        "validation": {
+          "threshold": 0.9569786118242467,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 19,
+          "early_tp": 19,
+          "fp": 25,
+          "normal_alert_snapshots": 26,
+          "median_early_alert_lead_us": 31911984,
+          "median_early_input_lead_us": 31911984,
+          "median_early_attack_score": 0.9799112477202796,
+          "max_early_attack_score": 0.9799112477202796
+        },
+        "test": {
+          "threshold": 0.9569786118242467,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 1611,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 7,
+          "normal_alert_snapshots": 7,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 6847015,
+          "median_early_attack_score": 0.22725858541892105,
+          "max_early_attack_score": 0.9063248212286993
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.8661410840454012
+      }
+    },
+    "C": {
+      "control": {
+        "model_sha256": "2519071fc9af6ce586fa9cdd207dd7246bbf1bcc8d921cef295d1f8647c282f7",
+        "training_snapshots": {
+          "BENIGN": 3408,
+          "DoS GoldenEye": 2136
+        },
+        "enabled": true,
+        "validation": {
+          "threshold": 0.9861680511210403,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 19,
+          "early_tp": 19,
+          "fp": 10,
+          "normal_alert_snapshots": 15,
+          "median_early_alert_lead_us": 34166273,
+          "median_early_input_lead_us": 34166273,
+          "median_early_attack_score": 0.9861680511210403,
+          "max_early_attack_score": 0.9861680511210403
+        },
+        "test": {
+          "threshold": 0.9861680511210403,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 1611,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 6847250,
+          "median_early_attack_score": 0.4551192673828749,
+          "max_early_attack_score": 0.9787412492559099
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.863078829003402
+      },
+      "attack_only": {
+        "model_sha256": "372a47ffdaa91e0590ce304d313a44e26ea396dcb7ee287dff1b3c0a32bcc772",
+        "training_snapshots": {
+          "BENIGN": 3408,
+          "DoS GoldenEye": 2136,
+          "DDoS": 113
+        },
+        "enabled": true,
+        "validation": {
+          "threshold": 0.9850807252673467,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 19,
+          "early_tp": 19,
+          "fp": 2,
+          "normal_alert_snapshots": 2,
+          "median_early_alert_lead_us": 34166273,
+          "median_early_input_lead_us": 34166273,
+          "median_early_attack_score": 0.9850807252673467,
+          "max_early_attack_score": 0.9850807252673467
+        },
+        "test": {
+          "threshold": 0.9850807252673467,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 1611,
+          "tp": 14,
+          "early_tp": 14,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": 6018540.5,
+          "median_early_input_lead_us": 6847250,
+          "median_early_attack_score": 0.7317505105480177,
+          "max_early_attack_score": 0.9850807252673467
+        },
+        "test_early_evidence": {
+          "first_trigger": {
+            "extra_packet": 14
+          },
+          "peak_equals_threshold": 14
+        },
+        "test_average_precision": 0.881174513841511
+      },
+      "normal_only": {
+        "model_sha256": "756350fcc05841269944f07c501a318eb7d505c62ecf7918df4371f78a4f0a45",
+        "training_snapshots": {
+          "BENIGN": 4364,
+          "DoS GoldenEye": 2136
+        },
+        "enabled": true,
+        "validation": {
+          "threshold": 0.9829068461972839,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 19,
+          "early_tp": 19,
+          "fp": 3,
+          "normal_alert_snapshots": 6,
+          "median_early_alert_lead_us": 34166273,
+          "median_early_input_lead_us": 34166273,
+          "median_early_attack_score": 0.9829068461972839,
+          "max_early_attack_score": 0.9829068461972839
+        },
+        "test": {
+          "threshold": 0.9829068461972839,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 1611,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 6847250,
+          "median_early_attack_score": 0.004132529177544947,
+          "max_early_attack_score": 0.9539713936097024
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.7890760424804267
+      },
+      "both": {
+        "model_sha256": "bd7b7af283c4bf9ed1501bf279fab46921f90401403f5bbcfd4240e92aa37a2b",
+        "training_snapshots": {
+          "BENIGN": 4364,
+          "DoS GoldenEye": 2136,
+          "DDoS": 113
+        },
+        "enabled": true,
+        "validation": {
+          "threshold": 0.9714364787027432,
+          "attacks": 19,
+          "normal": 7697,
+          "early_inputs": 19,
+          "tp": 19,
+          "early_tp": 19,
+          "fp": 14,
+          "normal_alert_snapshots": 25,
+          "median_early_alert_lead_us": 34166273,
+          "median_early_input_lead_us": 34166273,
+          "median_early_attack_score": 0.9714364787027432,
+          "max_early_attack_score": 0.9746238905486161
+        },
+        "test": {
+          "threshold": 0.9714364787027432,
+          "attacks": 1611,
+          "normal": 2235,
+          "early_inputs": 1611,
+          "tp": 0,
+          "early_tp": 0,
+          "fp": 0,
+          "normal_alert_snapshots": 0,
+          "median_early_alert_lead_us": null,
+          "median_early_input_lead_us": 6847250,
+          "median_early_attack_score": 0.013447559162958221,
+          "max_early_attack_score": 0.9536575914323169
+        },
+        "test_early_evidence": {
+          "first_trigger": {},
+          "peak_equals_threshold": 0
+        },
+        "test_average_precision": 0.8247439980918592
+      }
+    }
+  }
+}

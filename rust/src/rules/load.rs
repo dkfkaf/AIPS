@@ -5,13 +5,15 @@ use std::collections::HashSet;
 use std::fmt;
 use std::fs::File;
 use std::io::Read;
+use std::num::NonZeroU32;
 use std::path::Path;
 
 use memchr::memmem::FinderRev;
-use serde::de::{self, DeserializeSeed, MapAccess, SeqAccess, Visitor};
+use serde::de::value::{Error as ValueError, StrDeserializer};
+use serde::de::{self, DeserializeOwned, DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Number, Value};
 
-use super::{Rule, RuleAction, RuleProtocol, RuleScope, RuleSet};
+use super::{Rule, RuleProtocol, RuleScope, RuleSet};
 
 const MAX_FILE_BYTES: usize = 1_048_576;
 const MAX_RULES: usize = 1024;
@@ -20,6 +22,7 @@ const INVALID_JSON: &str = "Invalid JSON syntax, type, encoding or numeric range
 const INVALID_ROOT: &str = "Expected one rules array with at most 1024 entries.";
 const EXCESSIVE_DEPTH: &str = "JSON nesting exceeds depth 8.";
 const DUPLICATE_KEY: &str = "Duplicate JSON object key.";
+const INVALID_SCOPE: &str = "scope must be packet, or stream with tcp only.";
 const REQUIRED_FIELDS: [&str; 8] = [
     "sid", "enabled", "priority", "action", "protocol", "scope", "content", "message",
 ];
@@ -53,15 +56,12 @@ impl RuleSet {
             return Err("Unexpected NUL in JSON source.".into());
         }
         let root = parse_json(source.strip_prefix(b"\xef\xbb\xbf").unwrap_or(source))?;
-        let Value::Object(mut root) = root else {
-            return Err(INVALID_ROOT.into());
-        };
-        let Some(Value::Array(items)) = root.remove("rules") else {
-            return Err(INVALID_ROOT.into());
-        };
-        if !root.is_empty() || items.len() > MAX_RULES {
-            return Err(INVALID_ROOT.into());
-        }
+        let items = root
+            .as_object()
+            .filter(|fields| fields.len() == 1)
+            .and_then(|fields| fields.get("rules")?.as_array())
+            .filter(|items| items.len() <= MAX_RULES)
+            .ok_or(INVALID_ROOT)?;
         let mut rules = Vec::with_capacity(items.len());
         let mut sids = HashSet::with_capacity(items.len());
         for (index, item) in items.iter().enumerate() {
@@ -100,40 +100,30 @@ fn parse_rule(item: &Value) -> Result<Rule, RuleLoadError> {
         return Err("Unknown rule field.".into());
     }
 
-    let sid = integer(&fields["sid"], 1, i64::from(u32::MAX), "sid")? as u32;
-    let priority = integer(
-        &fields["priority"],
-        i64::from(i32::MIN),
-        i64::from(i32::MAX),
-        "priority",
-    )? as i32;
+    // Validate in a fixed order so the first error is independent of JSON key order.
+    let sid = integer::<NonZeroU32>(&fields["sid"], "sid")?.get();
+    let priority: i32 = integer(&fields["priority"], "priority")?;
     let enabled = fields["enabled"]
         .as_bool()
         .ok_or("enabled must be boolean.")?;
-    let action = match string_field(fields, "action", 5)? {
-        "alert" => RuleAction::Alert,
-        "drop" => RuleAction::Drop,
-        "pass" => RuleAction::Pass,
-        _ => return Err("Unsupported action.".into()),
+    let text = |key, limit| string_field(fields, key, limit);
+    let action = variant(text("action", 5)?, "Unsupported action.")?;
+    let protocol = variant(text("protocol", 3)?, "Unsupported protocol.")?;
+    let scope = variant(text("scope", 6)?, INVALID_SCOPE)?;
+    if scope == RuleScope::Stream && !matches!(protocol, RuleProtocol::Tcp) {
+        return Err(INVALID_SCOPE.into());
+    }
+    let port = |key: &str| match fields.get(key) {
+        Some(value) => integer::<u16>(value, key).map(Some),
+        None => Ok(None),
     };
-    let protocol = match string_field(fields, "protocol", 3)? {
-        "tcp" => RuleProtocol::Tcp,
-        "udp" => RuleProtocol::Udp,
-        "any" => RuleProtocol::Any,
-        _ => return Err("Unsupported protocol.".into()),
-    };
-    let scope = match string_field(fields, "scope", 6)? {
-        "packet" => RuleScope::Packet,
-        "stream" if matches!(protocol, RuleProtocol::Tcp) => RuleScope::Stream,
-        _ => return Err("scope must be packet, or stream with tcp only.".into()),
-    };
-    let src_port = port(fields, "src_port")?;
-    let dst_port = port(fields, "dst_port")?;
-    let content = string_field(fields, "content", 4096)?;
+    let src_port = port("src_port")?;
+    let dst_port = port("dst_port")?;
+    let content = text("content", 4096)?;
     if !content.bytes().all(|byte| (0x20..=0x7e).contains(&byte)) {
         return Err("content must contain printable ASCII only.".into());
     }
-    let message = string_field(fields, "message", 1024)?.to_owned();
+    let message = text("message", 1024)?.to_owned();
     Ok(Rule {
         sid,
         enabled,
@@ -149,18 +139,13 @@ fn parse_rule(item: &Value) -> Result<Rule, RuleLoadError> {
     })
 }
 
-fn integer(value: &Value, min: i64, max: i64, field: &str) -> Result<i64, RuleLoadError> {
-    value
-        .as_i64()
-        .filter(|number| (min..=max).contains(number))
-        .ok_or_else(|| RuleLoadError(format!("{field} must be an integer in range.")))
+fn integer<T: DeserializeOwned>(value: &Value, field: &str) -> Result<T, RuleLoadError> {
+    T::deserialize(value)
+        .map_err(|_| RuleLoadError(format!("{field} must be an integer in range.")))
 }
 
-fn port(fields: &Map<String, Value>, key: &str) -> Result<Option<u16>, RuleLoadError> {
-    fields
-        .get(key)
-        .map(|value| integer(value, 0, i64::from(u16::MAX), key).map(|number| number as u16))
-        .transpose()
+fn variant<T: DeserializeOwned>(text: &str, error: &str) -> Result<T, RuleLoadError> {
+    T::deserialize(StrDeserializer::<ValueError>::new(text)).map_err(|_| error.into())
 }
 
 fn string_field<'a>(
@@ -182,22 +167,15 @@ fn string_field<'a>(
 fn parse_json(source: &[u8]) -> Result<Value, RuleLoadError> {
     let source = normalize_signed_zero(source);
     let mut reader = serde_json::Deserializer::from_slice(&source);
-    JsonSeed(0)
-        .deserialize(&mut reader)
-        .and_then(|value| {
-            reader.end()?;
-            Ok(value)
-        })
-        .map_err(|error| {
-            let detail = error.to_string();
-            if detail.starts_with(EXCESSIVE_DEPTH) {
-                EXCESSIVE_DEPTH.into()
-            } else if detail.starts_with(DUPLICATE_KEY) {
-                DUPLICATE_KEY.into()
-            } else {
-                INVALID_JSON.into()
-            }
-        })
+    let value = JsonSeed(0).deserialize(&mut reader).map_err(|error| {
+        let detail = error.to_string();
+        [EXCESSIVE_DEPTH, DUPLICATE_KEY]
+            .into_iter()
+            .find(|message| detail.starts_with(message))
+            .unwrap_or(INVALID_JSON)
+    })?;
+    reader.end().map_err(|_| INVALID_JSON)?;
+    Ok(value)
 }
 
 // The C++ loader treats JSON -0 as an integer, while serde_json keeps its float sign.
@@ -205,7 +183,7 @@ fn parse_json(source: &[u8]) -> Result<Value, RuleLoadError> {
 fn normalize_signed_zero(source: &[u8]) -> Cow<'_, [u8]> {
     let mut input = source.iter().enumerate();
     let mut quoted = false;
-    let mut normalized = None;
+    let mut normalized = Cow::Borrowed(source);
     while let Some((index, &byte)) = input.next() {
         match byte {
             b'"' => quoted = !quoted,
@@ -213,22 +191,20 @@ fn normalize_signed_zero(source: &[u8]) -> Cow<'_, [u8]> {
                 input.next();
             }
             b'-' if !quoted
-                && (index == 0
-                    || matches!(
-                        source[index - 1],
-                        b' ' | b'\t' | b'\n' | b'\r' | b':' | b',' | b'['
-                    ))
                 && source.get(index + 1) == Some(&b'0')
-                && source.get(index + 2).is_none_or(|&next| {
-                    matches!(next, b' ' | b'\t' | b'\n' | b'\r' | b',' | b']' | b'}')
-                }) =>
+                && source[..index]
+                    .last()
+                    .is_none_or(|b| b" \t\n\r:,[".contains(b))
+                && source
+                    .get(index + 2)
+                    .is_none_or(|b| b" \t\n\r,]}".contains(b)) =>
             {
-                normalized.get_or_insert_with(|| source.to_vec())[index] = b' ';
+                normalized.to_mut()[index] = b' ';
             }
             _ => {}
         }
     }
-    normalized.map_or(Cow::Borrowed(source), Cow::Owned)
+    normalized
 }
 
 #[derive(Clone, Copy)]
@@ -272,10 +248,6 @@ impl<'de> Visitor<'de> for JsonSeed {
     }
 
     fn visit_str<E: de::Error>(self, value: &str) -> Result<Value, E> {
-        self.scalar(value)
-    }
-
-    fn visit_string<E: de::Error>(self, value: String) -> Result<Value, E> {
         self.scalar(value)
     }
 

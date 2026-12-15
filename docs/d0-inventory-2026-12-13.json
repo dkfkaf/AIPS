@@ -1,0 +1,62 @@
+{
+  "rules_sha256": "09df84f8ff0e4781cfd3a5b8af4656bf323b78fe1ab72a9bda0a3b99c20064b8",
+  "captures": {
+    "train-benign": {
+      "frames": 1240437,
+      "flows": 3889,
+      "rejected_packets": 0,
+      "labeled_flows": {
+        "BENIGN": 1469
+      },
+      "detections": 0
+    },
+    "train-goldeneye": {
+      "frames": 249681,
+      "flows": 8167,
+      "rejected_packets": 0,
+      "labeled_flows": {
+        "DoS GoldenEye": 521,
+        "BENIGN": 261
+      },
+      "detections": 0
+    },
+    "validation-benign": {
+      "frames": 108250,
+      "flows": 3823,
+      "rejected_packets": 0,
+      "labeled_flows": {
+        "BENIGN": 386
+      },
+      "detections": 0
+    },
+    "validation-web-brute-force": {
+      "frames": 196054,
+      "flows": 12848,
+      "rejected_packets": 0,
+      "labeled_flows": {
+        "BENIGN": 7311,
+        "Web Attack - Brute Force": 19
+      },
+      "detections": 0
+    },
+    "test-benign": {
+      "frames": 159651,
+      "flows": 3139,
+      "rejected_packets": 0,
+      "labeled_flows": {
+        "BENIGN": 1492
+      },
+      "detections": 0
+    },
+    "test-ddos": {
+      "frames": 398286,
+      "flows": 21302,
+      "rejected_packets": 44963,
+      "labeled_flows": {
+        "DDoS": 1611,
+        "BENIGN": 743
+      },
+      "detections": 0
+    }
+  }
+}

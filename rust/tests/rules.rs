@@ -1,4 +1,4 @@
-use miniips::flow::{FlowTable, FlowTableConfig};
+use miniips::flow::{FlowDirection, FlowTable, FlowTableConfig};
 use miniips::packet::{ParsedPacket, TcpMetadata, TransportProtocol};
 use miniips::reassembly::{ByteRange, TcpReassembler, TcpReassemblyConfig};
 use miniips::rules::{
@@ -82,6 +82,7 @@ impl Harness {
 
 #[test]
 fn load_rule_document_checks_source_limits_before_schema() {
+    const INVALID_JSON: &str = "Invalid JSON syntax, type, encoding or numeric range.";
     for (source, expected) in [
         (
             &b"{\"rules\":[],\"ru\\u006ces\":[]}"[..],
@@ -89,18 +90,9 @@ fn load_rule_document_checks_source_limits_before_schema() {
         ),
         (&b"{\"rules\":[]}\0"[..], "Unexpected NUL in JSON source."),
         (&b"[[[[[[[[[0]]]]]]]]]"[..], "JSON nesting exceeds depth 8."),
-        (
-            &b"[[[[[[[[[x]]]]]]]]]"[..],
-            "Invalid JSON syntax, type, encoding or numeric range.",
-        ),
-        (
-            &b"{\"rules\":[]} false"[..],
-            "Invalid JSON syntax, type, encoding or numeric range.",
-        ),
-        (
-            &b"{\"rules\":[\"\xff\"]}"[..],
-            "Invalid JSON syntax, type, encoding or numeric range.",
-        ),
+        (&b"[[[[[[[[[x]]]]]]]]]"[..], INVALID_JSON),
+        (&b"{\"rules\":[]} false"[..], INVALID_JSON),
+        (&b"{\"rules\":[\"\xff\"]}"[..], INVALID_JSON),
         (
             &b"{\"rules\":[],\"extra\":1}"[..],
             "Expected one rules array with at most 1024 entries.",
@@ -139,6 +131,28 @@ fn accepts_signed_zero_integer_but_rejects_negative_zero_float() {
             RuleSet::parse(decimal.as_bytes()).unwrap_err().to_string(),
             "Rule index 0: priority must be an integer in range."
         );
+    }
+}
+
+#[test]
+fn rule_fields_keep_integer_bounds_and_report_the_first_invalid_field() {
+    let mut input = rule(u32::MAX, "alert", "packet", "A");
+    input["priority"] = i32::MIN.into();
+    input["src_port"] = 0.into();
+    input["dst_port"] = u16::MAX.into();
+    let parse = |item: &Value| RuleSet::parse(&document(std::slice::from_ref(item)));
+    assert!(parse(&input).is_ok());
+
+    // Add invalid fields in reverse validation order. A missing port is valid, null is not.
+    for (key, value) in [
+        ("dst_port", Value::Null),
+        ("src_port", json!(65536)),
+        ("priority", json!(2147483648_i64)),
+        ("sid", json!(0)),
+    ] {
+        input[key] = value;
+        let expected = format!("Rule index 0: {key} must be an integer in range.");
+        assert_eq!(parse(&input).unwrap_err().to_string(), expected);
     }
 }
 
@@ -279,6 +293,33 @@ fn enforces_watermark_budget_per_direction_and_releases_with_flow() {
     assert_eq!(h.rules.stats().peak_state_bytes, 8);
     let stale = h.inspect(packet(6, 0x18, b"HELLO", false)).unwrap_err();
     assert!(stale.is_state_limit());
+}
+
+#[test]
+fn invalid_packet_checks_precede_flow_consistency() {
+    let mut h = Harness::new(&[rule(1, "drop", "stream", "HELLO")], 8);
+    let data = packet(1, 0x18, b"HELLO", false);
+    let mut flow = h.table.observe(&data, |_| {}).unwrap().unwrap();
+    flow.direction = FlowDirection::Backward;
+
+    let mut invalid = packet(1, 0x18, b"HELLO", false);
+    invalid.ip_header_bytes = usize::MAX;
+    invalid.ip_total_length -= 1;
+    assert_eq!(
+        h.rules.evaluate(&invalid, Some(&flow), None),
+        Err(DetectionError::InvalidPacket)
+    );
+    invalid.ip_header_bytes = data.ip_header_bytes;
+    assert_eq!(
+        h.rules.evaluate(&invalid, Some(&flow), None),
+        Err(DetectionError::InconsistentPayloadLength)
+    );
+    assert_eq!(
+        h.rules.evaluate(&data, Some(&flow), None),
+        Err(DetectionError::InconsistentFlow)
+    );
+    assert_eq!(h.rules.stats().active_flows, 0);
+    assert_eq!(h.rules.stats().packets_evaluated, 0);
 }
 
 #[test]

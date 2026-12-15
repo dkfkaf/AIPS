@@ -281,6 +281,13 @@ fn live_events_record_simulated_decisions_and_finish_metadata() {
             .all(|row| row["mode"] == "live" && row["enforced"] == false)
     );
     assert_eq!(rows[0]["reason"], "created");
+    assert_eq!(
+        rows[0]["fwd"],
+        serde_json::json!({
+            "packets": 0, "bytes": 0, "iat_sum_us": 0, "iat_samples": 0,
+            "syn": 0, "ack": 0, "fin": 0, "rst": 0, "psh": 0
+        })
+    );
     assert!(rows[0].get("reassembly").is_none());
     assert_eq!(rows[1]["event_type"], "verdict");
     assert_eq!(rows[1]["action"], "drop");

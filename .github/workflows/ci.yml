@@ -20,13 +20,19 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential libpcap-dev libnetfilter-queue-dev python3
+            build-essential libpcap-dev libnetfilter-queue-dev python3 python3-jsonschema
       - name: Verify Rust release offline
         run: bash tools/verify-rust-release.sh --offline-only
       - name: Flow feature reference checks
         run: |
           python3 -m unittest discover -s tests -p test_flow_feature_preflight.py
           python3 -m unittest discover -s tests -p test_b1_extract_features.py
+          /usr/bin/python3 -m unittest discover -s tests -p test_ai_protocol.py
+          /usr/bin/python3 -m unittest discover -s tests -p test_ai_server.py
+          /usr/bin/python3 -m unittest discover -s tests -p test_c4_evaluate.py
+          /usr/bin/python3 -m unittest discover -s tests -p test_benchmark_rust.py
+          /usr/bin/python3 -m unittest discover -s tests -p test_review.py
+          PYTHONPATH=. /usr/bin/python3 tests/check_ai_process.py rust/target/release/miniips
       - name: Package Linux executable
         run: tar --mode=0755 -czf miniips-linux-x86_64.tar.gz -C rust/target/release miniips
       - name: Upload Linux executable

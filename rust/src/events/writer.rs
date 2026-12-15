@@ -1,5 +1,6 @@
 //! JSONL destinations, write accounting, and output failure handling.
 
+use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
 use std::os::fd::IntoRawFd;
@@ -26,6 +27,12 @@ pub struct LoggerStats {
     pub finished: bool,
 }
 
+#[derive(Default)]
+struct Review {
+    omitted: u64,
+    diagnostics: BTreeMap<&'static str, u64>,
+}
+
 enum Output<'a> {
     Borrowed(&'a mut dyn Write),
     Owned(File),
@@ -34,6 +41,7 @@ enum Output<'a> {
 
 /// After the first failure, counts later events without trying to append them.
 pub struct EventLogger<'a> {
+    review: Option<Review>,
     output: Output<'a>,
     stats: LoggerStats,
 }
@@ -43,6 +51,7 @@ impl<'a> EventLogger<'a> {
         Self {
             output: Output::Borrowed(output),
             stats: LoggerStats::default(),
+            review: None,
         }
     }
 
@@ -56,7 +65,38 @@ impl<'a> EventLogger<'a> {
         Ok(Self {
             output: Output::Owned(file),
             stats: LoggerStats::default(),
+            review: None,
         })
+    }
+
+    pub(super) fn is_review(&self) -> bool {
+        self.review.is_some()
+    }
+
+    pub fn enable_review(&mut self) {
+        self.review = Some(Review::default());
+    }
+
+    // Filter before constructing the event or reserving its output ID.
+    pub(super) fn omit_for_review(&mut self) -> bool {
+        if let Some(review) = &mut self.review {
+            review.omitted += 1;
+            return true;
+        }
+        false
+    }
+
+    pub(super) fn sample(&mut self, reason: &'static str) -> bool {
+        let Some(review) = &mut self.review else {
+            return true;
+        };
+        let count = review.diagnostics.entry(reason).or_default();
+        *count += 1;
+        if *count > 1 {
+            review.omitted += 1;
+            return false;
+        }
+        true
     }
 
     pub(super) fn emit<'event>(&mut self, make: impl FnOnce() -> Event<'event>) {
@@ -74,7 +114,15 @@ impl<'a> EventLogger<'a> {
             return;
         }
 
-        let event = make();
+        let mut event = make();
+        if let Some(review) = &self.review {
+            event.fields["log_profile"] = "review-v1".into();
+            event.fields["source_event_id"] = (id + review.omitted).into();
+            if event.kind == "stats" {
+                event.fields["log_events_filtered"] = review.omitted.into();
+                event.fields["diagnostics_by_reason"] = serde_json::json!(review.diagnostics);
+            }
+        }
         let alert = event.kind == "alert";
         let Some(line) = line_for(event, id).filter(|line| line.len() <= MAX_LINE_BYTES) else {
             self.fail_event(false);

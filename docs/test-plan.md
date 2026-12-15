@@ -1,10 +1,95 @@
 # 테스트 계획과 실제 검증
 
+## E2·E3 · 2026-12-15
+
+[검증 절차](e23-review.md)에 따라 6개 구간의 원본 행과 판정, 거절 없는 대조군을 비교했다. Rust 엔진 111건, Python E0·E1·검토 22건 통과.
+
+## E1 · 출력과 Flow 검증 — 2026-12-13
+
+[실측](e1-logging-flow.md)에서 두 PCAP을 AIPS 5회, Suricata 4회 재생했다. 구간별 프레임 수와 패킷 번호·SID 조합이 일치했다. Flow 생성·종료, 판정과 경고 연결, 기록 누락, 출력 종류별 용량을 검증했다. `python3 -B -m unittest discover -s tests -p test_e1.py` 7건, 기존 E0 4건과 검토 10건이 통과했다.
+
+## E0 · AIPS와 Suricata 비교 — 2026-12-13
+
+[6개 구간 재생 및 실측](e0-comparison.md)에서 상세 출력 18회와 최소 출력 36회를 완료했다. 단일 구간마다 프레임과 경고 수를 대조했다. `python3 -B -m unittest discover -s tests -p test_e0.py` 4건, 기존 D4 테스트 10건이 통과했다. 양방향 주소·시각 검증, 해석이 생략된 프레임, 중복 및 미확인 경고 처리를 포함한다.
+
+## D0~D4 경고 검토 — 2026-12-13
+
+- [Rust 데스크톱 앱](d4-review.md) 검증에서 `cargo test --lib -- --include-ignored` 8건을 통과했다. 예시, 판정 근거, 잘림과 중복, 시간 경계, 검색과 정렬, 리뷰 보존과 충돌, JSONL·PCAP, 실측 6개 구간별 건수를 대조했다. [화면 테스트](../desktop/src/gui_tests.rs) 1건에서 행 선택, 한글 메모 입력·저장·재조회, 검색과 원본 열기를 확인했다. Windows와 WSL 빌드, 양쪽 Clippy를 확인했다. `AIPS.cmd`로 시작한 WSLg 앱은 Windows 사용자 폴더에 연결됐고 실행 중 TCP·UDP 수신 포트가 없었다. Windows 앱 제어가 서명 없는 실행을 차단해 Windows 네이티브 창은 미검증이다.
+
+- [기준 룰 6개 구간 조사](d0-inventory-2026-12-13.json)와 [관찰 룰 재생·정답 대조](d1-d4-review-2026-12-13.json)를 수행했다. 원본 수, 연결 집합과 우선순위별 상위 20개를 확인했다. [실행 명령과 결과](d4-review.md)
+- `python -m unittest discover -s tests -p test_review.py` 10건 통과. 다중 적중과 중복, 판정 전송 근거, 오류·잘림, 묶음 경계, 분리 후 검토 상태, 재시작·재입력과 정답 집계를 검사했다.
+- 교체 전 웹 버전은 로컬 Edge에서 데스크톱과 모바일 폭을 확인했다. 예시 원본 펼치기와 분리, 메모 저장·새로고침, 검색·페이지 이동, 실제 JSONL 및 PCAP 열기, 수·목·금 실측 자료 전환과 누락 표시, 인증 없는 요청 거부를 확인했다. 해당 검사는 임시 보관 폴더를 사용했다. 라이브·인라인 실행과 AI 학습은 이번 범위에 포함하지 않았다.
+
+## C4 이후 1단계 성능 측정 — 2026-12-13
+
+- [벤치마크와 재현 명령](rust-ai-benchmark.md) · [측정 원자료](rust-ai-benchmark-2026-12-13.json). 중단된 실행은 제외했다. WSL에서 금요일 두 구간을 다섯 조건으로 예열 10회, 본 측정 30회 재생했다. 매회 프레임 수, 연결 생성·거절 수와 룰 탐지 수를 C4 기록과 대조했다. AI 모드에서는 평가 기회와 완료·생략·오류 집계도 대조했다.
+- `cargo fmt --all -- --check`, `cargo test --locked` 기본 107건, `cargo test --locked --features bench-timing --lib` 7건, `cargo clippy --locked --all-targets --all-features -- -D warnings` 통과. Rust 명령에는 `--manifest-path rust/Cargo.toml`을 사용했다. 기본 빌드의 AI 로그에는 `client_us`가 없고 측정 빌드에서만 생성되는지 검사했다.
+- Python unittest의 `test_benchmark_rust.py` 4건, `test_c4*.py` 4건, `test_ai*.py` 12건과 측정용 릴리스의 `tests/check_ai_process.py`가 통과했다. 패킷 판정은 유지됐다. 이번 성능 측정에서는 라이브 인터페이스와 NFQUEUE를 사용하지 않았다.
+
+## C2~C4 Rust 연동과 비교 — 2026-12-12
+
+- WSL Ubuntu 24.04에서 `bash tools/verify-rust-release.sh --offline-only` 통과. Rust 107건, 포맷·Clippy·릴리스 빌드, JSONL 7건과 격리 보호 검사 12건을 확인했다. `python3 -m unittest discover -s tests` 168건 통과.
+- [프로세스 시험](../tests/check_ai_process.py)에서 한 PCAP의 룰·AI 동시 적중, AI 단독, 정상, 추론 오류와 룰 판정 보존을 확인했다. 추가로 응답 분할, 연결 종료, ID 불일치, 재접속, 시간 초과와 큐 포화 76건을 확인했다.
+- 기존 A7 로컬 nft 도구를 사용해 임시 네트워크 네임스페이스 두 곳에서 `check_live_process.py` 13건과 `check_inline_process.py` 16건을 각각 `--check-ai`로 실행해 모두 통과했다. 서버 부재와 무응답 각각에서 라이브 실제 차단 0건, 인라인 허용 23건·차단 1건을 확인했다. 호스트 방화벽 변경은 없었다.
+- [전수 비교와 실제 서버 연결](c2-c4-integration.md)에서 같은 금요일 두 구간을 각각 반복 재생했다. 정확도는 라벨이 연결된 Flow에서, 과부하는 전체 추적 Flow에서 집계한다.
+
+## C1 Python 추론 서버 — 2026-12-12
+
+Ubuntu WSL에서 `python3 -m unittest discover -s tests -p test_ai_server.py -v` 9건과 `python3 -m unittest discover -s tests` 164건을 통과했다. 전용 테스트는 실제 Unix 소켓의 접근 권한과 경계값, 요청 분할과 연속 전송, 오류 후 복구, 단절·재접속, SIGINT·SIGTERM과 파일 정리를 포함한다. 검증된 B5 모델로 경고선에 정확히 일치한 입력이 경고를 내는지도 확인했다.
+
+목요일 기본 주기 입력 20,470개에서 모든 응답 점수와 경고가 B5 기록과 일치했다. 100ms 초과는 없었다. [검증 범위와 시간 측정](c1-ai-server.md#검증) · [소켓 테스트](../tests/test_ai_server.py) · [Rust 클라이언트와 장애 처리](c2-c4-integration.md)
+
+## C0 인터페이스와 모델 보류 — 2026-12-12
+
+공통 예제의 요청을 `parse_request` → `model_input` → 기존 B5 `SnapshotScorer.predict` → `parse_response` 순서로 한 프로세스에서 확인했다. 점수는 `0.0013023741546085827`, 경고는 거짓이었다. 예제 파일의 성공 응답은 경고선 동점 테스트용으로 별도 구성했다.
+
+[다중 패킷 자료](ddos-timing.md) 구간 검사 포함 관련 테스트 5개가 통과했고, 9개 학습 조건의 결과 보고서가 두 번의 실행에서 일치했다. 이후 모델 실험을 보류했다.
+
+[C0 공통 메시지 검증](c0-ai-protocol.md)에서 Rust와 Python이 같은 예제 62개를 모두 통과했다. Rust는 문자열 대신 객체로 표현한 열거형, 배열 형태의 특징과 알 수 없는 요청 필드를 거부하도록 보완했다. WSL에서 `cargo test --locked --manifest-path rust/Cargo.toml` 104건, `cargo fmt` 검사, `cargo clippy --all-targets -- -D warnings`, `python3 -m unittest discover -s tests` 155건 통과. 소켓 통신과 패킷 경로 연동은 미실행이다.
+
+## B5 DDoS 추가 학습 — 2026-12-12
+
+`python3 -m tools.ddos_timing`으로 3개 주기와 4개 학습 조건을 두 번 비교했다. 12개 모델의 해시와 공통 평가 지표가 일치했다. `python3 -m unittest discover -s tests` 150건 통과 후 최초 경고 시점과 동점 검사를 추가하고 `python3 -m unittest discover -s tests -p test_ddos_timing.py` 4건을 통과했다. [실험 결과와 재현 절차](ddos-timing.md)
+
+## B5 특징 추출 시점 비교 — 2026-12-12
+
+`python3 -m unittest discover -s tests` 147건 통과. 짧은 주기, 세 번째 패킷 추가 시 기존 주기 유지, 중복 발행 방지, 마지막 시각과 같은 경고의 제외, 연결별 오탐 집계와 동점 경고선을 검증했다. [실제 패킷 재생과 비교 절차](snapshot-timing.md)
+
 ## Rust 릴리스 검증 명령
 
 새 체크아웃의 Ubuntu 또는 WSL에서 `bash tools/verify-rust-release.sh`를 실행한다. Rust 포맷·테스트·Clippy·릴리스 빌드를 확인한 뒤, 저장소의 합성 PCAP으로 JSONL 검사 7건과 네트워크 격리 조건 검사를 실행한다. 라이브 IDS 11건과 인라인 IPS 14건은 별도의 새 네트워크 네임스페이스에서 실행한다. CI는 `--offline-only`로 같은 오프라인 경로를 실행한다. [공통 검증 명령](../tools/verify-rust-release.sh) · [실행 가이드](ips-test-guide.md#1-릴리스-전체-검증)
 
 이 문서에서 `build-rust-work`를 가리키는 링크는 이전 측정과 대조를 수행한 작업 폴더의 기록이다. 공통 검증 명령은 그 폴더에 의존하지 않는다.
+
+## 최신 Rust 릴리스 검증
+
+2026-12-12에 [열거형 문자열](../rust/src/lib.rs), [콘솔 출력](../rust/src/capture_run/text.rs), [재조립 로그](../rust/src/events/fields.rs)를 정리했다. 열거형 10개의 항목 42개에 대해 이름·순서·숫자 지정값·출력 문자열을 대조했다. Rust 테스트 101건, 포맷, Clippy, 릴리스 빌드, 오프라인 검사 7건, 격리 안전장치 12건이 통과했다. 별도 오프라인 31건에서 변경 전후의 표준 출력·표준 오류·JSONL과 종료 코드가 일치했다.
+
+격리 환경에서 두 버전 모두 라이브 IDS 11건과 NFQUEUE 14건을 통과했다. 실행별 시각·간격, 라이브 수집 카운터와 인라인 출발지 포트를 정규화한 뒤 라이브 24행과 인라인 9행이 각각 일치했다. 호스트 방화벽은 변경하지 않았다.
+
+## Rust 룰 로더 검증 — 2026-12-12
+
+2026-12-12에 [룰 로더](../rust/src/rules/load.rs)를 정리한 뒤 Rust 테스트 101건, 포맷, Clippy, 릴리스 빌드, 오프라인 검사 7건과 격리 안전장치 12건을 통과했다. [룰 테스트](../rust/tests/rules.rs)는 정수 경계, 포트 생략과 `null`의 차이, 여러 필드가 잘못됐을 때의 오류 순서를 확인한다. 별도 비교에서 룰 입력 409건(허용 72건, 거부 337건)의 표준 출력·표준 오류·종료 코드가 변경 전후 같았다. 오프라인 31건도 JSONL을 포함해 일치했다.
+
+첫 격리 검사에서 변경 전 실행 파일의 NFQUEUE 허용 패킷 수신이 한 번 시간 초과됐다. 원인은 확인되지 않았다. 두 실행 파일과 룰을 WSL 임시 디렉터리에 복사해 순차 재검사한 결과 양쪽 모두 라이브 IDS 11건과 NFQUEUE 14건을 통과했다. 실행별 시각·간격, 수집 카운터와 출발지 포트를 정규화한 로그는 라이브 24행, 인라인 9행 모두 일치했다.
+
+## Rust 로그와 종료 통계 검증 — 2026-12-12
+
+2026-12-12에 로그와 통계 처리를 정리한 뒤 WSL에서 포맷, Clippy, 릴리스 빌드, Rust 테스트 100건, 오프라인 검사 7건과 격리 안전장치 12건을 통과했다. [콘솔·JSONL 비교 테스트](../rust/tests/offline_cli.rs)는 한글과 이모지의 표기, 경고와 통과 규칙이 함께 맞을 때의 탐지 건수를 확인한다. 별도 오프라인 31개 사례에서 변경 전후 표준 출력·표준 오류·JSONL이 바이트 단위로 일치했고 종료 코드도 같았다.
+
+두 버전 모두 격리된 라이브 IDS 11건과 NFQUEUE 14건을 통과했다. NFQUEUE 기준 사례는 허용 3개와 실제 차단 1개였다. 시각·간격, 라이브 수집 카운터와 인라인 출발지 포트처럼 실행마다 달라지는 값을 정규화한 뒤 라이브 24행과 인라인 9행이 각각 일치했다. [검증 스크립트](../tools/verify-rust-release.sh) · [종료 통계](../rust/src/events.rs)
+
+## Rust 엔진 직접 검증 — 2026-12-11
+
+합성 패킷을 `Engine::inspect`에 직접 넣어 유휴 Flow가 만료된 뒤 같은 통신에 새 ID가 생기는지, 파싱 실패 시에도 만료가 진행되는지, 룰 상태 한도에 도달하면 실행이 중단되는지 확인한다. `Engine::finish`를 두 번 호출해 첫 종료 사유가 유지되고 Flow 종료 기록이 한 번만 반환되는지도 확인한다. 저장소 루트의 `cargo test --manifest-path rust/Cargo.toml --locked --test engine`으로 네 사례를 실행한다. [엔진 직접 테스트](../rust/tests/engine.rs) · [오류별 점검](rust-engine-troubleshooting.md)
+
+WSL에서 `bash tools/verify-rust-release.sh --offline-only`를 실행해 포맷·Clippy·릴리스 빌드, Rust 테스트 99건, 오프라인 검사 7건과 격리 안전장치 검사 12건을 통과했다.
+
+## Rust 종료 진단과 공통 입력 검사 — 2026-12-11
+
+격리 NFQUEUE에서 콘솔 출력을 실패시키자 기준 커밋 `bde88c5`는 `close_errors=0`과 `close_failed`를 함께 기록했다. 수정 후에는 실행 미완료와 큐 닫기 오류 0건이 기록됐고, 허용된 패킷의 판정은 한 번씩만 집계됐다. Rust 단위 테스트는 최종 콘솔 요약 쓰기가 실패해도 JSONL 마무리 결과를 보고하고 최초 오류를 반환하는지 확인한다. [인라인 회귀 검사](../tests/check_inline_process.py) · [종료 처리 테스트](../rust/src/capture_run.rs)
+
+룰 입력 테스트에서 헤더, 페이로드 길이, Flow 불일치의 오류 순서를 비교했다. 포맷·Clippy·릴리스 빌드, Rust 테스트 95건, 오프라인 7건, 격리 안전장치 12건, 라이브 IDS 11건, 인라인 NFQUEUE 14건이 WSL에서 통과했다. 별도 오프라인 31건에서 기준 커밋과 수정본의 표준 출력·표준 오류·JSONL·종료 코드가 일치했다. [룰 입력 테스트](../rust/tests/rules.rs)
 
 ## Rust Flow 만료 순서 — 2026-12-11
 
@@ -193,7 +278,7 @@ Python `unittest` 61건 통과. 고정 실데이터 정상 Flow의 6패킷을 �
 
 ## B0 등록 접근 확인 — 2026-11-18
 
-실제 등록 브라우저에서 원본 PCAP5개/대응 MD5 파일 목록을 관측했다. 수요일 링크의 별도 HEAD,64byte Range GET,MD5 256byte Range GET은3개 모두 HTTP403으로 거부되어 파일 본문0bytes였다. 부분 다운로드·파일 무결성·라벨 조인 성공으로 집계하지 않는다. [접근 증거](b0-registered-access-2026-11-18.json)와 [남은 결정](b0-registered-access-2026-11-18.md)을 별도로 보존했다. 계산기/기존38개 unittest의 소스는 변경하지 않았다.
+11월 18일 등록 브라우저에서 원본 PCAP 5개와 MD5 파일 목록을 확인했다. 별도로 시도한 수요일 PCAP과 MD5 요청 3건은 모두 HTTP 403이었고 사용자는 당시 다운로드를 보류했다. 이후 사용자의 요청으로 수요일 원본을 받아 공식 MD5를 확인하고 라벨을 대조했다. [초기 접근 기록](b0-registered-access-2026-11-18.json) · [실제 결합 결과](b0-real-validation-2026-11-26.md)
 
 ## 합성16특징 unittest — 2026-11-18
 

@@ -1,1 +1,3 @@
 /tools/verify-rust-release.sh text eol=lf
+/AIPS.cmd text eol=crlf
+/rules/d1-review.json text eol=lf

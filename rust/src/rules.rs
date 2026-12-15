@@ -6,47 +6,35 @@ use memchr::memmem::FinderRev;
 
 use enum_map::EnumMap;
 
-use crate::flow::{FlowDirection, FlowEndpoint, FlowKey, FlowObservation, make_flow_key};
-use crate::packet::{ParsedPacket, TransportProtocol};
+use crate::flow::{FlowDirection, FlowEndpoint, FlowKey, FlowObservation};
+use crate::packet::{PacketShapeError, ParsedPacket, TransportProtocol};
 use crate::reassembly::{ByteRange, ReassemblyIssue, ReassemblyUpdate};
 
 mod load;
 
 pub use load::RuleLoadError;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum RuleAction {
-    Alert,
-    Drop,
-    Pass,
-}
-
-impl RuleAction {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Alert => "alert",
-            Self::Drop => "drop",
-            Self::Pass => "pass",
-        }
+string_enum! {
+    #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum RuleAction {
+        Alert => "alert",
+        Drop => "drop",
+        Pass => "pass",
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum RuleScope {
-    Packet,
-    Stream,
-}
-
-impl RuleScope {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Packet => "packet",
-            Self::Stream => "stream",
-        }
+string_enum! {
+    #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Deserialize)]
+    #[serde(rename_all = "lowercase")]
+    pub enum RuleScope {
+        Packet => "packet",
+        Stream => "stream",
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 enum RuleProtocol {
     Tcp,
     Udp,
@@ -74,19 +62,12 @@ pub struct RuleSet {
     stream_rule_count: usize,
 }
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum DetectionAction {
-    #[default]
-    Allow,
-    Drop,
-}
-
-impl DetectionAction {
-    pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::Allow => "allow",
-            Self::Drop => "drop",
-        }
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+    pub enum DetectionAction {
+        #[default]
+        Allow => "allow",
+        Drop => "drop",
     }
 }
 
@@ -107,6 +88,14 @@ pub struct DetectionDecision {
     pub suppressed: usize,
     /// An eligible stream range was checked. This does not describe coverage of the full stream.
     pub stream_evaluated: bool,
+}
+
+impl DetectionDecision {
+    pub fn detections(&self) -> impl Iterator<Item = &RuleMatch> {
+        self.matches
+            .iter()
+            .filter(|item| item.action != RuleAction::Pass)
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
@@ -351,48 +340,17 @@ fn validate_input(
     flow: Option<&FlowObservation>,
     stream: Option<&ReassemblyUpdate<'_>>,
 ) -> Result<(), DetectionError> {
-    let tcp = packet.protocol == TransportProtocol::Tcp;
-    let transport_size_valid = if tcp {
-        (20..=60).contains(&packet.transport_header_bytes)
-            && packet.transport_header_bytes.is_multiple_of(4)
-    } else {
-        packet.transport_header_bytes == 8
-    };
-    if packet.captured_at_us < 0
-        || tcp != packet.tcp.is_some()
-        || !(20..=60).contains(&packet.ip_header_bytes)
-        || !packet.ip_header_bytes.is_multiple_of(4)
-        || !transport_size_valid
-    {
-        return Err(DetectionError::InvalidPacket);
-    }
-    let headers = packet.ip_header_bytes + packet.transport_header_bytes;
-    let total = usize::from(packet.ip_total_length);
-    if total.checked_sub(headers) != Some(packet.payload.len()) {
-        return Err(DetectionError::InconsistentPayloadLength);
-    }
-    if let Some(flow) = flow {
-        let source = FlowEndpoint {
-            ip: packet.src_ip,
-            port: packet.src_port,
-        };
-        let direction = if source == flow.flow.first_source {
-            FlowDirection::Forward
-        } else {
-            FlowDirection::Backward
-        };
-        if flow.flow.flow_id == 0
-            || flow.flow.key != make_flow_key(packet)
-            || ![flow.flow.key.low, flow.flow.key.high].contains(&flow.flow.first_source)
-            || flow.direction != direction
-        {
-            return Err(DetectionError::InconsistentFlow);
-        }
+    packet.validate_shape().map_err(|error| match error {
+        PacketShapeError::Metadata => DetectionError::InvalidPacket,
+        PacketShapeError::PayloadLength => DetectionError::InconsistentPayloadLength,
+    })?;
+    if flow.is_some_and(|flow| !flow.matches_packet(packet)) {
+        return Err(DetectionError::InconsistentFlow);
     }
     if let Some(stream) = stream {
         let prefix = stream.contiguous_prefix;
         let added = stream.newly_contiguous.len();
-        if !tcp
+        if packet.protocol != TransportProtocol::Tcp
             || flow.is_none_or(|flow| {
                 stream.flow_id != flow.flow.flow_id || stream.direction != flow.direction
             })

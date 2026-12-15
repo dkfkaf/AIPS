@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:miniips:ipc:1.0",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/ok" },
+    { "$ref": "#/$defs/error" }
+  ],
+  "$defs": {
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "value": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1e+30
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "request_id",
+        "flow_id",
+        "snapshot_id",
+        "feature_schema",
+        "captured_at_ms",
+        "protocol",
+        "features"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "request_id": {
+          "type": "string",
+          "pattern": "^req-[0-9a-f]{32}$",
+          "maxLength": 36,
+          "not": {
+            "pattern": "0000000000000000$"
+          }
+        },
+        "flow_id": {
+          "type": "string",
+          "pattern": "^flow-[1-9][0-9]{0,17}$",
+          "maxLength": 23
+        },
+        "snapshot_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "feature_schema": { "const": "flow-v1" },
+        "captured_at_ms": { "$ref": "#/$defs/count" },
+        "protocol": {
+          "enum": [
+            "tcp",
+            "udp"
+          ]
+        },
+        "features": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "duration_ms",
+            "fwd_packets",
+            "bwd_packets",
+            "fwd_bytes",
+            "bwd_bytes",
+            "fwd_pkt_len_mean",
+            "bwd_pkt_len_mean",
+            "fwd_iat_mean_ms",
+            "bwd_iat_mean_ms",
+            "syn_count",
+            "ack_count",
+            "fin_count",
+            "rst_count",
+            "psh_count",
+            "packets_per_second",
+            "bytes_per_second"
+          ],
+          "properties": {
+            "duration_ms": { "$ref": "#/$defs/value" },
+            "fwd_packets": { "$ref": "#/$defs/count" },
+            "bwd_packets": { "$ref": "#/$defs/count" },
+            "fwd_bytes": { "$ref": "#/$defs/count" },
+            "bwd_bytes": { "$ref": "#/$defs/count" },
+            "fwd_pkt_len_mean": { "$ref": "#/$defs/value" },
+            "bwd_pkt_len_mean": { "$ref": "#/$defs/value" },
+            "fwd_iat_mean_ms": { "$ref": "#/$defs/value" },
+            "bwd_iat_mean_ms": { "$ref": "#/$defs/value" },
+            "syn_count": { "$ref": "#/$defs/count" },
+            "ack_count": { "$ref": "#/$defs/count" },
+            "fin_count": { "$ref": "#/$defs/count" },
+            "rst_count": { "$ref": "#/$defs/count" },
+            "psh_count": { "$ref": "#/$defs/count" },
+            "packets_per_second": { "$ref": "#/$defs/value" },
+            "bytes_per_second": { "$ref": "#/$defs/value" }
+          }
+        }
+      }
+    },
+    "ok": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "request_id",
+        "flow_id",
+        "snapshot_id",
+        "feature_schema",
+        "status",
+        "model_version",
+        "score",
+        "threshold",
+        "suspicious"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "request_id": {
+          "type": "string",
+          "pattern": "^req-[0-9a-f]{32}$",
+          "maxLength": 36,
+          "not": {
+            "pattern": "0000000000000000$"
+          }
+        },
+        "flow_id": {
+          "type": "string",
+          "pattern": "^flow-[1-9][0-9]{0,17}$",
+          "maxLength": 23
+        },
+        "snapshot_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "feature_schema": { "const": "flow-v1" },
+        "status": { "const": "ok" },
+        "model_version": { "const": "lightgbm-flow-v1-b5-1" },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "threshold": { "const": 0.9758000793033347 },
+        "suspicious": {
+          "type": "boolean"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "request_id",
+        "flow_id",
+        "snapshot_id",
+        "feature_schema",
+        "status",
+        "error_code"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "request_id": {
+          "type": "string",
+          "pattern": "^req-[0-9a-f]{32}$",
+          "maxLength": 36,
+          "not": {
+            "pattern": "0000000000000000$"
+          }
+        },
+        "flow_id": {
+          "type": "string",
+          "pattern": "^flow-[1-9][0-9]{0,17}$",
+          "maxLength": 23
+        },
+        "snapshot_id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "feature_schema": { "const": "flow-v1" },
+        "status": { "const": "error" },
+        "error_code": {
+          "enum": [
+            "invalid_features",
+            "unavailable",
+            "inference_failed"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {"sid":9101,"enabled":true,"priority":1,"action":"alert","protocol":"tcp","scope":"packet","dst_port":80,"content":"Authorization: Basic ","message":"HTTP 기본 인증 정보 전송"},
+    {"sid":9102,"enabled":true,"priority":2,"action":"alert","protocol":"tcp","scope":"packet","src_port":80,"content":"HTTP/1.1 401 ","message":"HTTP 인증 실패 응답"},
+    {"sid":9103,"enabled":true,"priority":3,"action":"alert","protocol":"tcp","scope":"packet","src_port":80,"content":"HTTP/1.1 403 ","message":"HTTP 접근 거부 응답"},
+    {"sid":9104,"enabled":true,"priority":4,"action":"alert","protocol":"tcp","scope":"packet","src_port":80,"content":"HTTP/1.1 429 ","message":"HTTP 요청 한도 초과"},
+    {"sid":9105,"enabled":true,"priority":5,"action":"alert","protocol":"tcp","scope":"packet","src_port":80,"content":"HTTP/1.1 5","message":"HTTP 서버 오류 응답"},
+    {"sid":9106,"enabled":true,"priority":6,"action":"alert","protocol":"tcp","scope":"packet","dst_port":80,"content":"POST ","message":"HTTP 데이터 제출 요청"},
+    {"sid":9107,"enabled":true,"priority":7,"action":"alert","protocol":"tcp","scope":"packet","dst_port":80,"content":"GET /?","message":"HTTP 루트 쿼리 요청"},
+    {"sid":9108,"enabled":true,"priority":8,"action":"alert","protocol":"tcp","scope":"packet","dst_port":80,"content":"Range: bytes=","message":"HTTP 부분 다운로드 요청"},
+    {"sid":9109,"enabled":true,"priority":9,"action":"alert","protocol":"tcp","scope":"packet","dst_port":80,"content":"HEAD /","message":"HTTP 헤더 조회 요청"}
+  ]
+}

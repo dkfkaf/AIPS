@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::time::Duration;
 
+use crate::ai_protocol::Mode as AiMode;
 use clap::builder::{OsStringValueParser, TypedValueParser};
 use clap::{Parser, ValueEnum};
 
@@ -25,10 +26,14 @@ pub const HELP_TEXT: &str = concat!(
     "  --input PATH Read packets from this capture file.\n",
     "  --max-flows N Limit active flows (default: 10000).\n",
     "  --flow-idle-timeout-seconds N Expire idle flows (default: 120).\n",
+    "  --tcp-grow  Grow TCP buffers on demand (offline only).\n",
     "  --tcp-stream-bytes N Limit each TCP prefix/depth (default: 65536).\n",
     "  --tcp-memory-bytes N Limit TCP payload arrays + bitmaps (default: 134217728).\n",
     "  --rules PATH Load and apply validated JSON rules (optional).\n",
     "  --log PATH  Create a new JSONL file; '-' selects JSONL-only stdout.\n",
+    "  --log-profile full|review  Select full logs (default) or offline rule review.\n",
+    "  --ai-mode off|shadow|alert  Optional AI scoring (default: off; never blocks packets).\n",
+    "  --ai-socket PATH  Absolute local socket path for shadow or alert.\n",
     "  --rule-state-bytes N Limit stream-rule watermark arrays (default: 33554432).\n",
     "\n",
     "A7: PCAP/live are simulated; inline sends real verdicts without editing firewall rules.\n",
@@ -69,13 +74,23 @@ pub enum LogDestination {
     File(PathBuf),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum LogProfile {
+    Full,
+    Review,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct Config {
+    pub log_profile: LogProfile,
+    pub ai_mode: AiMode,
+    pub ai_socket: Option<PathBuf>,
     pub capture: Capture,
     pub rules: Option<PathBuf>,
     pub log: Option<LogDestination>,
     pub max_flows: usize,
     pub flow_idle_timeout: Duration,
+    pub tcp_grow: bool,
     pub tcp_stream_bytes: usize,
     pub tcp_memory_bytes: usize,
     pub rule_state_bytes: usize,
@@ -99,6 +114,10 @@ enum Mode {
     disable_version_flag = true
 )]
 struct Options {
+    #[arg(long, value_enum, default_value = "off")]
+    ai_mode: AiMode,
+    #[arg(long, value_parser = path_value())]
+    ai_socket: Option<PathBuf>,
     #[arg(long, value_enum)]
     mode: Mode,
     #[arg(long, allow_hyphen_values = true, value_parser = path_value())]
@@ -109,8 +128,12 @@ struct Options {
     rules: Option<PathBuf>,
     #[arg(long, allow_hyphen_values = true, value_parser = path_value())]
     log: Option<PathBuf>,
+    #[arg(long, value_enum, default_value = "full")]
+    log_profile: LogProfile,
     #[arg(long)]
     enable_inline: bool,
+    #[arg(long)]
+    tcp_grow: bool,
     #[arg(long, value_parser = |value: &str| decimal(value, 1..=u64::MAX))]
     packet_count: Option<u64>,
     #[arg(long, value_parser = |value: &str| decimal(value, 0..=u16::MAX))]
@@ -166,18 +189,50 @@ fn parse_capture(arguments: Vec<OsString>) -> Result<Config, UsageError> {
         _ => return Err(UsageError),
     };
 
+    if options.tcp_grow && !matches!(capture, Capture::Pcap(_)) {
+        return Err(UsageError);
+    }
+    if options.log_profile == LogProfile::Review
+        && (!matches!(capture, Capture::Pcap(_))
+            || options.rules.is_none()
+            || options.log.is_none()
+            || options.ai_mode != AiMode::Off)
+    {
+        return Err(UsageError);
+    }
+    if options
+        .ai_socket
+        .as_ref()
+        .is_some_and(|p| options.ai_mode == AiMode::Off || !p.is_absolute())
+    {
+        return Err(UsageError);
+    }
+    let ai_socket = (options.ai_mode != AiMode::Off).then(|| {
+        options.ai_socket.unwrap_or_else(|| {
+            // SAFETY: geteuid has no preconditions.
+            let uid = unsafe { libc::geteuid() };
+            PathBuf::from(format!("/run/user/{uid}/miniips-ai.sock"))
+        })
+    });
     Ok(Config {
+        log_profile: options.log_profile,
+        ai_mode: options.ai_mode,
+        ai_socket,
         capture,
         rules: options.rules,
-        log: options.log.map(|path| {
-            if path.as_os_str() == "-" {
-                LogDestination::Stdout
-            } else {
-                LogDestination::File(path)
-            }
-        }),
+        log: options
+            .log
+            .map(|path| {
+                if path.as_os_str() == "-" {
+                    LogDestination::Stdout
+                } else {
+                    LogDestination::File(path)
+                }
+            })
+            .or_else(|| (options.ai_mode != AiMode::Off).then_some(LogDestination::Stdout)),
         max_flows: options.max_flows,
         flow_idle_timeout: Duration::from_secs(options.flow_idle_timeout_seconds),
+        tcp_grow: options.tcp_grow,
         tcp_stream_bytes: options.tcp_stream_bytes,
         tcp_memory_bytes: options.tcp_memory_bytes,
         rule_state_bytes: options.rule_state_bytes.unwrap_or(DEFAULT_RULE_STATE_BYTES),
